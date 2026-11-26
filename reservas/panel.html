@@ -269,7 +269,7 @@ async function cargarReservas(){
     if(r.fecha!==dia){ dia=r.fecha; html+=`<div class="dia">${fechaLarga(r.fecha)}</div>`; }
     const cl=r.clientes||{};
     html+=`<div class="tarjeta" data-id="${r.id}">
-      <div><span class="badge ${r.estado}">${r.estado.replace('_',' ')}</span> <strong>${(r.hora||'').slice(0,5)} · ${esc(cl.nombre)}</strong> · ${r.personas} adultos${r.menores?' + '+r.menores+' menores':''}${r.peques?' + '+r.peques+' peques':''} · ${esc(expNombre(r.experiencia_id))} · ${r.tipo}${r.idioma==='en'?' · EN':''}</div>
+      <div><span class="badge ${r.estado}">${r.estado.replace('_',' ')}</span> <strong>${(r.hora||'').slice(0,5)} · ${esc(cl.nombre)}</strong> · ${r.personas} adultos${r.menores?' + '+r.menores+' menores':''}${r.peques?' + '+r.peques+' peques':''} · ${esc(expNombre(r.experiencia_id))} · ${r.tipo}${r.tipo==='privada'?' · cata en '+(r.idioma_cata==='en'?'inglés':'español'):''}${r.idioma==='en'?' · cliente EN':''}</div>
       <div class="gris">${esc(r.codigo)} · ${cl.email&&!cl.email.endsWith('.local')?esc(cl.email):'sin correo'}${cl.telefono?' · '+esc(cl.telefono):''} · ${r.origen}${cl.acepta_comunicaciones?' · Amigo ✓':''}${r.precio_total!=null?' · '+r.precio_total+' €':''}</div>
       ${r.alergias?`<div><strong>Alergias:</strong> ${esc(r.alergias)}</div>`:''}
       ${r.notas_cliente?`<div><strong>Nota del cliente:</strong> ${esc(r.notas_cliente)}</div>`:''}
