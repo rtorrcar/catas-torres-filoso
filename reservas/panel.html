@@ -201,7 +201,7 @@ document.querySelectorAll('nav [data-vista]').forEach(b=>b.onclick=()=>{
   ({cata:cargarCata,reservas:cargarReservas,sabados:pintarSabados,nueva:prepararNueva,clientes:cargarClientes,ventas:()=>{}})[b.dataset.vista]();
 });
 
-const hoyISO=()=>new Date().toISOString().slice(0,10);
+const hoyISO=()=>{ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
 const fechaLarga=(iso,l='es')=>new Date(iso+'T12:00:00').toLocaleDateString(l==='en'?'en-GB':'es-ES',{weekday:'long',day:'numeric',month:'long'});
 const expNombre=id=>(experiencias.find(e=>e.id===id)||{}).nombre_es||'';
 const esc=s=>(s??'').toString().replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -331,7 +331,12 @@ async function cargarSesiones(){
 async function pintarSabados(){
   await cargarSesiones();
   if(!$('icsUrl').value){ try{ const t=await api('/rest/v1/ajustes?select=valor&clave=eq.ics_token'); if(t[0]) $('icsUrl').value=SUPABASE_URL+'/functions/v1/calendario-reservas?token='+t[0].valor; }catch(e){} }
-  $('listaSabados').innerHTML=sesiones.map(s=>{
+  const privadas=await api('/rest/v1/reservas?select=*,clientes(nombre,telefono)&tipo=eq.privada&fecha=gte.'+hoyISO()+'&estado=in.(solicitada,confirmada)&order=fecha,hora');
+  const tarjetaPrivada=r=>{ const cl=r.clientes||{};
+    return `<div class="tarjeta" style="border-left:5px solid var(--barro)"><strong style="text-transform:capitalize">${fechaLarga(r.fecha)} · ${(r.hora||'').slice(0,5)}</strong> · Visita privada <span class="badge ${r.estado}">${r.estado==='solicitada'?'pendiente de aceptar':'confirmada'}</span>
+      <div><strong>${esc(cl.nombre)}</strong> · ${r.personas} adultos${r.menores?' + '+r.menores+' menores':''}${r.peques?' + '+r.peques+' peques':''} · cata en ${r.idioma_cata==='en'?'inglés':'español'}${r.precio_total!=null?' · '+r.precio_total+' €':''}</div>
+      <div class="acciones">${r.estado==='solicitada'?`<button class="fuerte" onclick="actualizar(${r.id},{estado:'confirmada',confirmada_at:new Date().toISOString()}).then(pintarSabados)">Aceptar</button><button onclick="if(confirm('¿Rechazar esta solicitud?'))actualizar(${r.id},{estado:'cancelada'}).then(pintarSabados)">Rechazar</button>`:''}${cl.telefono?`<a href="tel:${esc(cl.telefono)}">Llamar</a>`:''}</div></div>`; };
+  const tarjetaSesion=s=>{
     const ocup=(s.reservas||[]).filter(r=>['solicitada','confirmada','asistida'].includes(r.estado)).reduce((a,r)=>a+r.personas+r.menores+r.peques,0);
     const adultos=(s.reservas||[]).filter(r=>['solicitada','confirmada','asistida'].includes(r.estado)).reduce((a,r)=>a+r.personas,0);
     const dias=(new Date(s.fecha+'T12:00:00')-new Date())/864e5;
@@ -345,7 +350,10 @@ async function pintarSabados(){
         <button onclick="const n=prompt('Mínimo de adultos',${s.minimo_personas});if(n)editarSesion(${s.id},{minimo_personas:Number(n)})">Cambiar mínimo</button>
         ${ocup>0?`<button class="fuerte" onclick="confirmarFecha(${s.id})">Confirmar todas las reservas de este día</button>`:''}
       </div></div>`;
-  }).join('')||'<p class="gris">No hay sesiones próximas.</p>';
+  };
+  const todo=sesiones.map(x=>({f:x.fecha+(x.hora||''),html:tarjetaSesion(x)})).concat(privadas.map(x=>({f:x.fecha+(x.hora||''),html:tarjetaPrivada(x)})));
+  todo.sort((a,b)=>a.f<b.f?-1:a.f>b.f?1:0);
+  $('listaSabados').innerHTML=todo.map(x=>x.html).join('')||'<p class="gris">No hay fechas próximas.</p>';
 }
 async function confirmarFecha(id){
   if(!confirm('¿Confirmar todas las reservas pendientes de este día?')) return;
