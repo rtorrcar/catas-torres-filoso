@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reserva tu visita · Bodegas Torres Filoso</title>
+<meta name="theme-color" content="#1c1a17">
+<link rel="icon" href="https://torresfiloso.com/wp-content/uploads/2025/10/cropped-tinaja-fondo-blanco-270x270.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--tinta:#1c1a17;--papel:#f6f1e8;--barro:#a5532f;--barro-claro:#f1e2d6;--gris:#6b645b;--linea:#d9cfbf;--ok:#2f6b3a;--error:#a12d2d}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--papel);color:var(--tinta);font-family:Inter,system-ui,sans-serif;font-size:18px;line-height:1.55}
+  header{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;max-width:760px;margin:0 auto}
+  header img{height:64px}
+  .idioma button{background:none;border:1px solid var(--linea);border-radius:20px;padding:6px 12px;font-size:16px;cursor:pointer;color:var(--tinta)}
+  .idioma button.activo{background:var(--tinta);color:var(--papel);border-color:var(--tinta)}
+  main{max-width:760px;margin:0 auto;padding:0 20px 60px}
+  h1{font-family:'Playfair Display',serif;font-size:36px;line-height:1.2;margin:10px 0 8px}
+  h2{font-family:'Playfair Display',serif;font-size:26px;margin:34px 0 12px}
+  p.lead{font-size:19px;color:var(--gris);margin-top:0}
+  .tarjetas{display:grid;gap:12px}
+  .opcion{display:block;border:2px solid var(--linea);border-radius:14px;padding:16px 18px;background:#fff;cursor:pointer;text-align:left;width:100%;font:inherit;color:inherit}
+  .opcion:hover{border-color:var(--barro)}
+  .opcion.sel{border-color:var(--barro);background:var(--barro-claro)}
+  .opcion strong{display:block;font-size:20px}
+  .opcion span{color:var(--gris);font-size:17px}
+  .opcion.llena{opacity:.45;cursor:not-allowed}
+  label{display:block;font-weight:600;margin:16px 0 6px}
+  input,select,textarea{width:100%;font:inherit;padding:12px 14px;border:1.5px solid var(--linea);border-radius:10px;background:#fff;color:var(--tinta)}
+  textarea{min-height:80px}
+  .check{display:flex;gap:12px;align-items:flex-start;font-weight:400;margin:14px 0}
+  .check input{width:24px;height:24px;flex:none;margin-top:2px}
+  .fila{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:560px){.fila{grid-template-columns:1fr}h1{font-size:30px}}
+  .resumen{background:#fff;border-left:5px solid var(--barro);border-radius:10px;padding:14px 18px;margin-top:24px}
+  button.principal{margin-top:26px;width:100%;background:var(--tinta);color:var(--papel);border:0;border-radius:12px;padding:18px;font-size:20px;font-weight:600;cursor:pointer}
+  button.principal:disabled{opacity:.5;cursor:wait}
+  .error{color:var(--error);font-weight:600;margin-top:14px}
+  .oculto{display:none}
+  .exito{text-align:center;padding:30px 10px}
+  .exito .codigo{font-family:'Playfair Display',serif;font-size:34px;letter-spacing:2px;margin:10px 0}
+  .nota{font-size:16px;color:var(--gris)}
+  a{color:var(--barro)}
+  .cargando{color:var(--gris);font-style:italic}
+</style>
+</head>
+<body>
+<header>
+  <a href="https://torresfiloso.com"><img src="https://torresfiloso.com/wp-content/uploads/2026/11/Logo_negro_redondo_WEB_optimizado.svg" alt="Bodegas Torres Filoso"></a>
+  <div class="idioma"><button data-lang="es">ES</button> <button data-lang="en">EN</button></div>
+</header>
+
+<main>
+  <section id="formulario">
+    <h1 data-t="titulo"></h1>
+    <p class="lead" data-t="intro"></p>
+
+    <h2 data-t="paso1"></h2>
+    <div class="tarjetas">
+      <button type="button" class="opcion" data-tipo="compartida"><strong data-t="compartidaT"></strong><span data-t="compartidaD"></span></button>
+      <button type="button" class="opcion" data-tipo="privada"><strong data-t="privadaT"></strong><span data-t="privadaD"></span></button>
+    </div>
+
+    <div id="bloqueCompartida" class="oculto">
+      <h2 data-t="paso2s"></h2>
+      <div id="sabados" class="tarjetas"><p class="cargando" data-t="cargando"></p></div>
+    </div>
+
+    <div id="bloquePrivada" class="oculto">
+      <h2 data-t="paso2p"></h2>
+      <div id="experiencias" class="tarjetas"></div>
+      <div class="fila">
+        <div><label for="fecha" data-t="fecha"></label><input type="date" id="fecha"></div>
+        <div><label for="hora" data-t="hora"></label>
+          <select id="hora">
+            <option value="10:00">10:00</option>
+            <option value="12:00" selected>12:00</option>
+            <option value="17:00" data-t="tarde"></option>
+          </select></div>
+      </div>
+      <p class="nota" data-t="privadaNota"></p>
+    </div>
+
+    <div id="bloqueDatos" class="oculto">
+      <h2 data-t="paso3"></h2>
+      <div class="fila">
+        <div><label for="personas" data-t="personas"></label><select id="personas"></select></div>
+        <div><label for="menores" data-t="menores"></label><select id="menores"></select></div>
+      </div>
+      <label for="peques" data-t="peques"></label><select id="peques"></select>
+      <p class="nota" id="notaTarifa"></p>
+      <div class="fila">
+        <div><label for="nombre" data-t="nombre"></label><input id="nombre" autocomplete="name"></div>
+        <div><label for="telefono" data-t="telefono"></label><input id="telefono" type="tel" autocomplete="tel"></div>
+      </div>
+      <label for="email" data-t="email"></label><input id="email" type="email" autocomplete="email">
+      <label for="alergias" data-t="alergias"></label><input id="alergias">
+      <label for="notas" data-t="notas"></label><textarea id="notas"></textarea>
+
+      <label class="check"><input type="checkbox" id="mayor"><span data-t="mayor"></span></label>
+      <label class="check"><input type="checkbox" id="condiciones"><span data-t="condiciones"></span></label>
+      <label class="check"><input type="checkbox" id="club"><span data-t="club"></span></label>
+
+      <div id="resumen" class="resumen"></div>
+      <button class="principal" id="enviar" data-t="enviar"></button>
+      <p id="error" class="error"></p>
+    </div>
+  </section>
+
+  <section id="hecho" class="oculto exito">
+    <h1 data-t="graciasT"></h1>
+    <p data-t="graciasD"></p>
+    <div class="codigo" id="codigo"></div>
+    <p class="nota" data-t="graciasNota"></p>
+    <p><a href="https://torresfiloso.com" data-t="volver"></a></p>
+  </section>
+</main>
+
+<script>
+const SUPABASE_URL = 'https://rsuhivjxudmghqrqjbub.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_fodpD3-9lvLM4N90-A6-Dg_5ffa9GIj';
+const NOTA_PRECIO = { es: '/ persona, IVA incluido', en: '/ person, VAT included' };
+const POLITICA_URL = 'https://torresfiloso.com/politica-de-privacidad/';
+const MAPS_URL = 'https://maps.app.goo.gl/8Kc5cuT3JJLXF7nj6';
+
+const T = {
+  es:{titulo:'Reserva tu visita',intro:'Recorre las tinajas más grandes del mundo y cata nuestros vinos ecológicos en Villarrobledo.',
+    paso1:'1. ¿Cómo quieres venir?',compartidaT:'Visita con otros grupos',compartidaD:'Sábados y fechas especiales. Visita de 2 h con 3 vinos y quesos manchegos, 24 € por persona.',
+    privadaT:'Solicitud de visita privada, de lunes a viernes',privadaD:'Solo tu grupo, desde 2 personas. Nos pides el día y te confirmamos si podemos.',
+    paso2s:'2. Elige fecha',paso2p:'2. Elige fecha y hora',fecha:'Fecha',hora:'Hora preferida',tarde:'Tarde (17:00)',
+    privadaNota:'Es una solicitud: queda pendiente hasta que te confirmemos por correo.',tarifas:'Visita privada por adulto: 2 personas, 35 €; 3 o 4 personas, 29 €; 5 o más, 24 €. IVA incluido.',tarifaMenores:'Menores de 6 a 17 años: 10 € (mosto y quesos). De 0 a 5 años: gratis.',
+    paso3:'3. Tus datos',personas:'Adultos que catan',menores:'Menores de 6 a 17 años',peques:'Niños de 0 a 5 años (gratis)',nombre:'Nombre',telefono:'Teléfono (opcional)',email:'Correo electrónico',
+    alergias:'Alergias o intolerancias (opcional)',notas:'¿Algo más que debamos saber? (opcional)',
+    mayor:'Confirmo que las personas que van a catar son mayores de 18 años.',
+    condiciones:'Acepto la <a target="_blank" href="'+POLITICA_URL+'">política de privacidad</a> y el tratamiento de mis datos para gestionar la reserva.',
+    club:'Quiero entrar gratis como Amigo de la Bodega y recibir noticias, ofertas para visitantes y la invitación al club de vino.',
+    enviar:'Solicitar reserva',cargando:'Cargando fechas…',plazas:n=>n+' plazas libres',lleno:'Completo',sinSabados:'Ahora mismo no hay fechas abiertas. Escríbenos a hola@torresfiloso.com.',grupoOk:'Grupo confirmado',grupoFalta:(m,f)=>'Se confirma al llegar a '+m+' adultos (faltan '+f+')',notaGrupo:'Las visitas en grupo se hacen a partir de 5 adultos. Si no se llega al mínimo, te avisamos con al menos 72 horas para cambiar de fecha o devolverte lo pagado.',
+    total:'Total',precioConsulta:'Precio a confirmar',min:'min',vinos:n=>n+(n>1?' vinos':' vino'),
+    graciasT:'¡Solicitud recibida!',graciasD:'Este es tu código de reserva:',graciasNota:'Te escribiremos para confirmarla. Si necesitas algo, llámanos al 967 14 44 26 o escríbenos por WhatsApp al 686 93 07 60.',
+    volver:'Volver a la web',
+    err:{email_invalido:'Revisa el correo electrónico.',nombre_obligatorio:'Escribe tu nombre.',mayor_edad_obligatorio:'Necesitamos que confirmes la mayoría de edad.',
+      condiciones_obligatorias:'Para reservar tienes que aceptar la política de privacidad.',sin_plazas:'Ya no quedan plazas suficientes ese día. Elige otro, por favor.',
+      sesion_no_disponible:'Esa fecha ya no está disponible.',fecha_no_valida:'Elige una fecha con al menos 2 días de antelación.',
+      privadas_solo_lunes_a_viernes:'Las visitas privadas son de lunes a viernes.',privada_minimo_dos:'Las visitas privadas son a partir de 2 adultos.',personas_fuera_de_rango:'El máximo por reserva es de 18 personas.',falta_opcion:'Elige una fecha.',general:'No hemos podido guardar la reserva. Inténtalo de nuevo o escríbenos.'}},
+  en:{titulo:'Book your visit',intro:'Walk among the largest clay jars in the world and taste our organic wines in Villarrobledo, Spain.',
+    paso1:'1. How would you like to visit?',compartidaT:'Visit with other groups',compartidaD:'Saturdays and special dates. 2-hour visit with 3 wines and Manchego cheese, €24 per person.',
+    privadaT:'Private visit request, Monday to Friday',privadaD:'Just your group, from 2 people. Tell us the day and we will confirm if we can.',
+    paso2s:'2. Choose a date',paso2p:'2. Choose date and time',fecha:'Date',hora:'Preferred time',tarde:'Afternoon (17:00)',
+    privadaNota:'This is a request: it stays pending until we confirm by email.',tarifas:'Private visit per adult: 2 people, €35; 3 or 4 people, €29; 5 or more, €24. VAT included.',tarifaMenores:'Ages 6 to 17: €10 (grape juice and cheese). Ages 0 to 5: free.',
+    paso3:'3. Your details',personas:'Adults tasting',menores:'Ages 6 to 17',peques:'Ages 0 to 5 (free)',nombre:'Name',telefono:'Phone (optional)',email:'Email',
+    alergias:'Allergies or intolerances (optional)',notas:'Anything else we should know? (optional)',
+    mayor:'I confirm that everyone tasting wine is over 18.',
+    condiciones:'I accept the <a target="_blank" href="'+POLITICA_URL+'">privacy policy</a> and the use of my data to manage the booking.',
+    club:'I would like to join for free as a Friend of the Winery and receive news, visitor offers and the wine club invitation.',
+    enviar:'Request booking',cargando:'Loading dates…',plazas:n=>n+' places left',lleno:'Full',sinSabados:'There are no dates open right now. Write to hola@torresfiloso.com.',grupoOk:'Group confirmed',grupoFalta:(m,f)=>'Confirmed once '+m+' adults join ('+f+' to go)',notaGrupo:'Group visits run from 5 adults. If the minimum is not reached, we will let you know at least 72 hours ahead to change the date or refund you.',
+    total:'Total',precioConsulta:'Price to be confirmed',min:'min',vinos:n=>n+(n>1?' wines':' wine'),
+    graciasT:'Request received!',graciasD:'Your booking code:',graciasNota:'We will write to confirm it. If you need anything, call +34 967 14 44 26 or WhatsApp +34 686 93 07 60.',
+    volver:'Back to the website',
+    err:{email_invalido:'Please check your email.',nombre_obligatorio:'Please write your name.',mayor_edad_obligatorio:'Please confirm everyone tasting is over 18.',
+      condiciones_obligatorias:'Please accept the privacy policy to book.',sin_plazas:'Not enough places left that day. Please choose another.',
+      sesion_no_disponible:'That date is no longer available.',fecha_no_valida:'Please choose a date at least 2 days ahead.',
+      privadas_solo_lunes_a_viernes:'Private visits are Monday to Friday.',privada_minimo_dos:'Private visits start at 2 adults.',personas_fuera_de_rango:'The maximum per booking is 18 people.',falta_opcion:'Choose a date.',general:'We could not save the booking. Please try again or write to us.'}}
+};
+
+let lang = (new URLSearchParams(location.search).get('lang')) || (navigator.language||'es').slice(0,2);
+if(!T[lang]) lang='es';
+const estado = { tipo:null, sesion:null, experiencia:null, sabados:[], experiencias:[] };
+const $ = id => document.getElementById(id);
+
+async function api(path, opts={}){
+  const r = await fetch(SUPABASE_URL+path, {...opts, headers:{apikey:SUPABASE_KEY, Authorization:'Bearer '+SUPABASE_KEY,'Content-Type':'application/json',...(opts.headers||{})}});
+  const txt = await r.text(); const data = txt ? JSON.parse(txt) : null;
+  if(!r.ok){ const e = new Error((data && (data.message||data.hint)) || 'error'); e.data=data; throw e; }
+  return data;
+}
+
+function traducir(){
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-t]').forEach(el=>{ const v=T[lang][el.dataset.t]; if(typeof v==='string') el.innerHTML=v; });
+  document.querySelectorAll('.idioma button').forEach(b=>b.classList.toggle('activo', b.dataset.lang===lang));
+  pintarSabados(); pintarExperiencias(); pintarPersonas(); resumen();
+}
+
+function fechaLarga(iso){
+  return new Date(iso+'T12:00:00').toLocaleDateString(lang==='es'?'es-ES':'en-GB',{weekday:'long',day:'numeric',month:'long'});
+}
+function nombreExp(e){ return lang==='es'?e.nombre_es:e.nombre_en; }
+function expPorId(id){ return estado.experiencias.find(e=>e.id===id); }
+
+function pintarSabados(){
+  const c=$('sabados'); if(!estado.cargado) return;
+  if(!estado.sabados.length){ c.innerHTML='<p>'+T[lang].sinSabados+'</p>'; return; }
+  c.innerHTML='<p class="nota">'+T[lang].notaGrupo+'</p>';
+  estado.sabados.forEach(s=>{
+    const b=document.createElement('button'); b.type='button'; b.className='opcion'+(s.plazas_libres<1?' llena':'')+(estado.sesion&&estado.sesion.sesion_id===s.sesion_id?' sel':'');
+    const grupo = s.adultos>=s.minimo_personas ? T[lang].grupoOk : T[lang].grupoFalta(s.minimo_personas, s.minimo_personas-s.adultos);
+    b.innerHTML='<strong>'+fechaLarga(s.fecha)+' · '+s.hora.slice(0,5)+'</strong><span>'+(s.plazas_libres<1?T[lang].lleno:T[lang].plazas(s.plazas_libres)+' · '+grupo)+'</span>';
+    if(s.plazas_libres>0) b.onclick=()=>{ estado.sesion=s; estado.experiencia=expPorId(s.experiencia_id); pintarSabados(); pintarPersonas(); mostrarDatos(); };
+    c.appendChild(b);
+  });
+}
+
+function pintarExperiencias(){
+  const c=$('experiencias'); c.innerHTML='';
+  if(estado.tipo==='privada' && estado.experiencias.length===1 && !estado.experiencia){ estado.experiencia=estado.experiencias[0]; mostrarDatos(); }
+  estado.experiencias.forEach(e=>{
+    const b=document.createElement('button'); b.type='button'; b.className='opcion'+(estado.experiencia&&estado.tipo==='privada'&&estado.experiencia.id===e.id?' sel':'');
+    const precio = e.precio_persona!=null ? ' · '+Number(e.precio_persona).toLocaleString('es-ES')+' € '+NOTA_PRECIO[lang] : '';
+    b.innerHTML='<strong>'+nombreExp(e)+'</strong><span>'+(lang==='es'?e.descripcion_es:e.descripcion_en)+'<br>'+e.duracion_min+' '+T[lang].min+' · '+T[lang].vinos(e.num_vinos)+precio+'</span>';
+    b.onclick=()=>{ estado.experiencia=e; pintarExperiencias(); mostrarDatos(); };
+    c.appendChild(b);
+  });
+}
+
+function rellenar(id,desde,hasta,actual){
+  const sel=$(id); sel.innerHTML='';
+  for(let i=desde;i<=hasta;i++){ const o=document.createElement('option'); o.value=i; o.textContent=i; if(i===Math.min(Math.max(actual,desde),hasta)) o.selected=true; sel.appendChild(o); }
+}
+function pintarPersonas(){
+  const max = estado.tipo==='compartida' && estado.sesion ? Math.min(18, estado.sesion.plazas_libres) : 18;
+  const minA = estado.tipo==='privada' ? 2 : 1;
+  const a=Number($('personas').value)||2, m=Number($('menores').value)||0, k=Number($('peques').value)||0;
+  rellenar('personas',minA,Math.max(minA,max-m-k),a);
+  const a2=Number($('personas').value);
+  rellenar('menores',0,Math.max(0,max-a2-k),m);
+  rellenar('peques',0,Math.max(0,max-a2-Number($('menores').value)),k);
+  $('notaTarifa').textContent=(estado.tipo==='privada'?T[lang].tarifas+' ':'')+T[lang].tarifaMenores;
+}
+function precioAdulto(e,tipo,n){
+  if(tipo==='privada' && Array.isArray(e.tarifas_privada)){
+    const t=e.tarifas_privada.find(t=>t.hasta==null||n<=t.hasta); if(t) return Number(t.precio);
+  }
+  return e.precio_persona!=null?Number(e.precio_persona):null;
+}
+
+function mostrarDatos(){ $('bloqueDatos').classList.remove('oculto'); resumen(); }
+
+function resumen(){
+  const r=$('resumen'); const e=estado.experiencia; if(!e){ r.innerHTML=''; return; }
+  const n=Number($('personas').value)||1, m=Number($('menores').value)||0, k=Number($('peques').value)||0;
+  const pa=precioAdulto(e,estado.tipo,n);
+  let cuando='';
+  if(estado.tipo==='compartida'&&estado.sesion) cuando=fechaLarga(estado.sesion.fecha)+' · '+estado.sesion.hora.slice(0,5);
+  if(estado.tipo==='privada'&&$('fecha').value) cuando=fechaLarga($('fecha').value)+' · '+$('hora').value;
+  const total = pa!=null ? T[lang].total+': '+(pa*n+Number(e.precio_menor||0)*m).toLocaleString('es-ES')+' € ('+(lang==='es'?'IVA incluido':'VAT included')+')' : T[lang].precioConsulta;
+  const lineas=[n+' × '+(lang==='es'?'adulto':'adult')+(pa!=null?' · '+pa+' €':'')];
+  if(m) lineas.push(m+' × '+(lang==='es'?'menor de 6 a 17':'age 6-17')+' · '+Number(e.precio_menor)+' €');
+  if(k) lineas.push(k+' × '+(lang==='es'?'de 0 a 5 años · gratis':'age 0-5 · free'));
+  r.innerHTML='<strong>'+nombreExp(e)+'</strong><br>'+(cuando?cuando+'<br>':'')+lineas.join('<br>')+'<br>'+total;
+}
+
+document.querySelectorAll('[data-tipo]').forEach(b=>b.onclick=()=>{
+  estado.tipo=b.dataset.tipo; estado.sesion=null; estado.experiencia=null;
+  document.querySelectorAll('[data-tipo]').forEach(x=>x.classList.toggle('sel',x===b));
+  $('bloqueCompartida').classList.toggle('oculto',estado.tipo!=='compartida');
+  $('bloquePrivada').classList.toggle('oculto',estado.tipo!=='privada');
+  $('bloqueDatos').classList.add('oculto');
+  pintarSabados(); pintarExperiencias(); pintarPersonas();
+});
+document.querySelectorAll('.idioma button').forEach(b=>b.onclick=()=>{ lang=b.dataset.lang; traducir(); });
+['personas','menores','peques'].forEach(id=>$(id).addEventListener('change',()=>{pintarPersonas();resumen();}));
+['fecha','hora'].forEach(id=>$(id).addEventListener('change',resumen));
+
+const hoy=new Date(); const min=new Date(hoy.getTime()+2*864e5);
+$('fecha').min=min.toISOString().slice(0,10);
+
+$('enviar').onclick = async ()=>{
+  $('error').textContent='';
+  const err=T[lang].err;
+  if(!estado.experiencia || (estado.tipo==='compartida'&&!estado.sesion) || (estado.tipo==='privada'&&!$('fecha').value)){ $('error').textContent=err.falta_opcion; return; }
+  const p={ tipo:estado.tipo, personas:Number($('personas').value), menores:Number($('menores').value), peques:Number($('peques').value), nombre:$('nombre').value, email:$('email').value, telefono:$('telefono').value,
+    alergias:$('alergias').value, notas:$('notas').value, idioma:lang, mayor_edad:$('mayor').checked, acepta_condiciones:$('condiciones').checked, acepta_comunicaciones:$('club').checked };
+  if(estado.tipo==='compartida') p.sesion_id=estado.sesion.sesion_id; else { p.fecha=$('fecha').value; p.hora=$('hora').value; p.experiencia_id=estado.experiencia.id; }
+  $('enviar').disabled=true;
+  try{
+    const res = await api('/rest/v1/rpc/crear_reserva',{method:'POST',body:JSON.stringify({p})});
+    $('codigo').textContent=res.codigo;
+    $('formulario').classList.add('oculto'); $('hecho').classList.remove('oculto'); window.scrollTo(0,0);
+  }catch(e){
+    const clave=Object.keys(err).find(k=>(e.message||'').includes(k));
+    $('error').textContent=err[clave]||err.general;
+    if(clave==='sin_plazas'||clave==='sesion_no_disponible') cargar();
+  }finally{ $('enviar').disabled=false; }
+};
+
+async function cargar(){
+  const hasta=new Date(Date.now()+120*864e5).toISOString().slice(0,10);
+  try{
+    const [exps, sabs] = await Promise.all([
+      api('/rest/v1/experiencias?select=*&activa=eq.true&order=orden'),
+      api('/rest/v1/rpc/disponibilidad',{method:'POST',body:JSON.stringify({p_desde:new Date().toISOString().slice(0,10),p_hasta:hasta})})
+    ]);
+    estado.experiencias=exps; estado.sabados=sabs; estado.cargado=true;
+  }catch(e){ estado.cargado=true; estado.sabados=[]; }
+  traducir();
+}
+traducir(); cargar();
+</script>
+</body>
+</html>

@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel de reservas · Torres Filoso</title>
+<meta name="theme-color" content="#1c1a17">
+<meta name="robots" content="noindex">
+<link rel="icon" href="https://torresfiloso.com/wp-content/uploads/2025/10/cropped-tinaja-fondo-blanco-270x270.png">
+<style>
+  :root{--tinta:#1c1a17;--papel:#f6f1e8;--barro:#a5532f;--barro-claro:#f1e2d6;--gris:#6b645b;--linea:#d9cfbf;--ok:#2f6b3a;--aviso:#9a6a00;--error:#a12d2d}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--papel);color:var(--tinta);font-family:system-ui,-apple-system,Segoe UI,sans-serif;font-size:18px;line-height:1.5}
+  header{background:var(--tinta);color:var(--papel);padding:14px 18px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  header h1{font-size:22px;margin:0}
+  nav{display:flex;gap:6px;flex-wrap:wrap;padding:12px 14px;background:#fff;border-bottom:1px solid var(--linea);position:sticky;top:0;z-index:2}
+  nav button{font:inherit;font-size:17px;border:1.5px solid var(--linea);background:#fff;border-radius:20px;padding:8px 14px;cursor:pointer}
+  nav button.activo{background:var(--tinta);color:#fff;border-color:var(--tinta)}
+  main{max-width:900px;margin:0 auto;padding:16px}
+  .tarjeta{background:#fff;border:1px solid var(--linea);border-radius:14px;padding:14px 16px;margin:12px 0}
+  .dia{font-weight:700;font-size:20px;margin:26px 0 4px;text-transform:capitalize}
+  .badge{display:inline-block;padding:2px 10px;border-radius:12px;font-size:15px;font-weight:600}
+  .solicitada{background:#fff3d6;color:var(--aviso)} .confirmada{background:#e3f1e5;color:var(--ok)}
+  .cancelada{background:#f6e0e0;color:var(--error)} .asistida{background:#e7eefb;color:#2c4f8f} .no_show{background:#eee;color:#555}
+  .acciones{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .acciones button,.acciones a{font:inherit;font-size:16px;padding:8px 12px;border-radius:10px;border:1.5px solid var(--linea);background:#fff;cursor:pointer;color:var(--tinta);text-decoration:none}
+  .acciones .fuerte{background:var(--tinta);color:#fff;border-color:var(--tinta)}
+  label{display:block;font-weight:600;margin:14px 0 4px}
+  input,select,textarea{width:100%;font:inherit;padding:10px 12px;border:1.5px solid var(--linea);border-radius:10px;background:#fff}
+  .fila{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+  button.principal{margin-top:18px;background:var(--tinta);color:#fff;border:0;border-radius:12px;padding:14px 20px;font-size:18px;font-weight:600;cursor:pointer}
+  .gris{color:var(--gris)} .error{color:var(--error);font-weight:600}
+  .oculto{display:none}
+  table{width:100%;border-collapse:collapse;background:#fff;font-size:16px}
+  th,td{text-align:left;padding:8px;border-bottom:1px solid var(--linea)}
+  .barra{height:10px;background:var(--barro-claro);border-radius:6px;overflow:hidden;margin-top:6px}
+  .barra div{height:100%;background:var(--barro)}
+  #login{max-width:420px;margin:60px auto}
+</style>
+</head>
+<body>
+<header><h1>Reservas · Torres Filoso</h1><span id="usuario" class="gris"></span></header>
+
+<section id="login" class="tarjeta">
+  <h2>Entrar</h2>
+  <label>Correo</label><input id="lEmail" type="email" autocomplete="username">
+  <label>Contraseña</label><input id="lPass" type="password" autocomplete="current-password">
+  <button class="principal" id="lBtn">Entrar</button>
+  <p id="lErr" class="error"></p>
+</section>
+
+<div id="app" class="oculto">
+  <nav>
+    <button data-vista="reservas" class="activo">Reservas</button>
+    <button data-vista="sabados">Fechas</button>
+    <button data-vista="nueva">Nueva reserva</button>
+    <button data-vista="clientes">Clientes</button>
+    <button id="salir">Salir</button>
+  </nav>
+  <main>
+    <section id="v-reservas">
+      <div class="fila">
+        <div><label>Mostrar</label><select id="filtro">
+          <option value="proximas">Próximas</option><option value="pendientes">Pendientes de confirmar</option>
+          <option value="pasadas">Últimos 30 días</option></select></div>
+      </div>
+      <div id="listaReservas"></div>
+    </section>
+
+    <section id="v-sabados" class="oculto">
+      <div class="tarjeta">
+        <strong>Abrir una fecha para grupos (domingo, festivo, día especial…)</strong>
+        <div class="fila">
+          <div><label>Fecha</label><input type="date" id="sFecha"></div>
+          <div><label>Hora</label><input type="time" id="sHora" value="12:00"></div>
+          <div><label>Aforo</label><input type="number" id="sAforo" value="18" min="1"></div>
+          <div><label>Mínimo de adultos</label><input type="number" id="sMin" value="5" min="1"></div>
+        </div>
+        <button class="principal" id="sAdd">Añadir</button>
+      </div>
+      <div id="listaSabados"></div>
+    </section>
+
+    <section id="v-nueva" class="oculto">
+      <div class="tarjeta">
+        <p class="gris">Para reservas de agencias, teléfono o WhatsApp. Quedan confirmadas directamente.</p>
+        <label>Fecha de grupo (o deja vacío para una privada)</label><select id="nSesion"></select>
+        <div class="fila" id="nPrivada">
+          <div><label>Formato</label><select id="nExp"></select></div>
+          <div><label>Fecha</label><input type="date" id="nFecha"></div>
+          <div><label>Hora</label><input type="time" id="nHora" value="12:00"></div>
+        </div>
+        <div class="fila">
+          <div><label>Nombre</label><input id="nNombre"></div>
+          <div><label>Adultos</label><input id="nPersonas" type="number" min="1" value="2"></div>
+          <div><label>Menores 6-17</label><input id="nMenores" type="number" min="0" value="0"></div>
+          <div><label>Niños 0-5</label><input id="nPeques" type="number" min="0" value="0"></div>
+          <div><label>Origen</label><select id="nOrigen"><option value="telefono">Teléfono</option><option value="whatsapp">WhatsApp</option><option value="agencia">Agencia</option><option value="otro">Otro</option></select></div>
+        </div>
+        <div class="fila">
+          <div><label>Correo</label><input id="nEmail" type="email"></div>
+          <div><label>Teléfono</label><input id="nTel"></div>
+          <div><label>Precio total (opcional)</label><input id="nPrecio" type="number" step="0.01"></div>
+        </div>
+        <label>Alergias</label><input id="nAlergias">
+        <label>Notas internas</label><textarea id="nNotas"></textarea>
+        <label style="font-weight:400"><input type="checkbox" id="nConsent" style="width:auto"> Ha aceptado recibir comunicaciones (Amigo de la Bodega)</label>
+        <button class="principal" id="nGuardar">Guardar reserva</button>
+        <p id="nMsg"></p>
+      </div>
+    </section>
+
+    <section id="v-clientes" class="oculto">
+      <div class="acciones"><button class="fuerte" id="csv">Descargar contactos con permiso (CSV para MailPoet)</button></div>
+      <div id="listaClientes"></div>
+    </section>
+  </main>
+</div>
+
+<script>
+const SUPABASE_URL='https://rsuhivjxudmghqrqjbub.supabase.co';
+const SUPABASE_KEY='sb_publishable_fodpD3-9lvLM4N90-A6-Dg_5ffa9GIj';
+const MAPS='https://maps.app.goo.gl/8Kc5cuT3JJLXF7nj6';
+const PARKING='https://maps.app.goo.gl/52wijkhJGVecuZWr9';
+const RESENA='https://g.page/r/CUksIh43PmKjEBE/review';
+const SORTEO='https://docs.google.com/forms/d/1gGKbBQAye5RQemRHjgp6YziSsgMUHCy75gT4Tc4vuxg/viewform';
+const $=id=>document.getElementById(id);
+let sesion=null, experiencias=[], sesiones=[];
+
+function guardarSesion(s){ sesion=s; try{ s?localStorage.setItem('tf_panel',JSON.stringify(s)):localStorage.removeItem('tf_panel'); }catch(e){} }
+function leerSesion(){ try{ return JSON.parse(localStorage.getItem('tf_panel')); }catch(e){ return null; } }
+
+async function auth(body,grant){
+  const r=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type='+grant,{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const d=await r.json(); if(!r.ok) throw new Error(d.error_description||d.msg||'Error de acceso'); return d;
+}
+async function api(path,opts={},reintento=true){
+  const r=await fetch(SUPABASE_URL+path,{...opts,headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+sesion.access_token,'Content-Type':'application/json',Prefer:'return=representation',...(opts.headers||{})}});
+  if(r.status===401&&reintento){ try{ guardarSesion(await auth({refresh_token:sesion.refresh_token},'refresh_token')); return api(path,opts,false); }catch(e){ salir(); throw e; } }
+  const t=await r.text(); const d=t?JSON.parse(t):null; if(!r.ok) throw new Error((d&&d.message)||'Error'); return d;
+}
+
+$('lBtn').onclick=async()=>{
+  $('lErr').textContent='';
+  try{ guardarSesion(await auth({email:$('lEmail').value,password:$('lPass').value},'password')); iniciar(); }
+  catch(e){ $('lErr').textContent=e.message; }
+};
+function salir(){ guardarSesion(null); $('app').classList.add('oculto'); $('login').classList.remove('oculto'); }
+$('salir').onclick=salir;
+
+async function iniciar(){
+  const esAdmin=await api('/rest/v1/rpc/es_admin',{method:'POST',body:'{}'});
+  if(!esAdmin){ $('lErr').textContent='Este usuario no tiene acceso al panel.'; salir(); return; }
+  $('login').classList.add('oculto'); $('app').classList.remove('oculto');
+  $('usuario').textContent=sesion.user&&sesion.user.email||'';
+  experiencias=await api('/rest/v1/experiencias?select=*&order=orden');
+  await cargarSesiones(); cargarReservas();
+}
+
+document.querySelectorAll('nav [data-vista]').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav [data-vista]').forEach(x=>x.classList.toggle('activo',x===b));
+  ['reservas','sabados','nueva','clientes'].forEach(v=>$('v-'+v).classList.toggle('oculto',v!==b.dataset.vista));
+  ({reservas:cargarReservas,sabados:pintarSabados,nueva:prepararNueva,clientes:cargarClientes})[b.dataset.vista]();
+});
+
+const hoyISO=()=>new Date().toISOString().slice(0,10);
+const fechaLarga=(iso,l='es')=>new Date(iso+'T12:00:00').toLocaleDateString(l==='en'?'en-GB':'es-ES',{weekday:'long',day:'numeric',month:'long'});
+const expNombre=id=>(experiencias.find(e=>e.id===id)||{}).nombre_es||'';
+const esc=s=>(s??'').toString().replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const nombreCorto=n=>(n||'').split(' ')[0];
+
+// ---------- Plantillas de mensajes ----------
+function duracionTexto(r,l){ const m=(experiencias.find(e=>e.id===r.experiencia_id)||{}).duracion_min||120; const h=m/60;
+  return l==='en' ? (h===1?'1 hour':h+' hours') : (h===1?'1 hora':(h===1.5?'1 hora y media':h+' horas')); }
+function plantillaConfirmacion(r){
+  const c=r.clientes, l=r.idioma, hora=(r.hora||'').slice(0,5), comp=r.tipo==='compartida';
+  if(l==='en') return {asunto:'Your visit to Bodegas Torres Filoso · '+r.codigo, texto:
+`Hi ${nombreCorto(c.nombre)}!
+
+Your visit to Bodegas Torres Filoso is just around the corner, and we wanted to share a few details so you enjoy it to the full.
+
+We look forward to seeing you on ${fechaLarga(r.fecha,'en')} at ${hora} at C/ Nueva, 9, Villarrobledo.
+Location: ${MAPS}
+
+The experience lasts about ${duracionTexto(r,'en')}.${comp?' Other guests will join, so please be on time.':''} Please avoid strong perfumes, as they can interfere with the tasting.
+
+If you have any allergy or intolerance, let us know in advance so we can adapt.
+
+If you come by car, there is usually space in the nearby streets, especially here: ${PARKING}
+
+If you would like a recommendation for lunch nearby, we will be happy to share ours.
+
+Booking code: ${r.codigo}
+
+See you very soon!`};
+  return {asunto:'Tu visita a Bodegas Torres Filoso · '+r.codigo, texto:
+`¡Hola ${nombreCorto(c.nombre)}!
+
+Ya queda muy poquito para tu visita a Bodegas Torres Filoso y queríamos enviarte unos detalles para que disfrutes al máximo.
+
+Te esperamos el ${fechaLarga(r.fecha)} a las ${hora} en C/ Nueva, 9, Villarrobledo.
+Ubicación: ${MAPS}
+
+La experiencia dura unas ${duracionTexto(r,'es')}${comp?', y asistirá más gente, por lo que rogamos puntualidad':''}. Te pedimos evitar el uso de perfumes fuertes, ya que pueden interferir en la cata.
+
+Si tienes alguna alergia o intolerancia, avísanos con antelación para poder adaptarnos.
+
+Si venís en coche, para aparcar siempre suele haber hueco en las calles de alrededor, en especial aquí: ${PARKING}
+
+Si necesitas alguna recomendación para comer por la zona, estaremos encantados de compartir nuestra opinión.
+
+Tu código de reserva: ${r.codigo}
+
+¡Nos vemos muy pronto!`};
+}
+function plantillaGracias(r){
+  const c=r.clientes, l=r.idioma, amigo=c.acepta_comunicaciones;
+  if(l==='en') return {asunto:'Thank you for visiting Bodegas Torres Filoso', texto:
+`Hi ${nombreCorto(c.nombre)}!
+
+Thank you so much for coming to Bodegas Torres Filoso 🍷 We loved sharing our winery, our stories, our wines and, best of all, such a good time with you ❤️
+
+${amigo?'🍇 You are now Friends of the Winery: you are in our big annual giveaway, and very soon you will receive the invitation to our wine club, with points, exclusive tastings and wines that are never sold in shops.':'🎁 You can join our big annual giveaway here, it only takes a minute:\n👉 '+SORTEO}
+
+⭐ If you feel like telling others about the experience, a Google review helps us a lot:
+👉 ${RESENA}
+
+Which wine stayed with you? We would love to know 😊
+
+This is your home whenever you want. A big hug!`};
+  return {asunto:'Gracias por venir a Bodegas Torres Filoso', texto:
+`¡Hola ${nombreCorto(c.nombre)}!
+
+Muchísimas gracias por venir a Bodegas Torres Filoso 🍷 Nos encantó compartir nuestra bodega, historias, vinos y lo mejor, tan buen rato con vosotr@s ❤️
+
+${amigo?'🍇 Ya sois Amigos de la Bodega: estáis dentro de nuestro Gran Sorteo anual y muy pronto os llegará la invitación a nuestro club de vino, con puntos, catas exclusivas y vinos que no salen a la venta.':'🎁 Por haber venido, ya podéis participar en nuestro Gran Sorteo anual. Solo hay que rellenar este formulario, es un minutito:\n👉 '+SORTEO}
+
+⭐ Y si os apetece contarle a más gente cómo fue la experiencia, vuestra opinión en Google nos ayuda muchísimo a que más personas nos descubran:
+👉 ${RESENA}
+
+¿Qué vino se os quedó en la memoria? Nos encantaría saberlo 😊
+
+Aquí tenéis vuestra casa siempre que queráis. ¡Un abrazo fuerte!`};
+}
+function telWA(t){ let d=(t||'').replace(/\D/g,''); if(!d) return null; if(d.length===9) d='34'+d; return d; }
+function enlaces(r,tipo){
+  const p=tipo==='conf'?plantillaConfirmacion(r):plantillaGracias(r);
+  const mail='mailto:'+encodeURIComponent(r.clientes.email.endsWith('.local')?'':r.clientes.email)+'?subject='+encodeURIComponent(p.asunto)+'&body='+encodeURIComponent(p.texto);
+  const wa=telWA(r.clientes.telefono); const etiqueta=tipo==='conf'?'Confirmación':'Gracias';
+  return `<a href="${mail}">✉ ${etiqueta}</a>`+(wa?`<a target="_blank" href="https://wa.me/${wa}?text=${encodeURIComponent(p.texto)}">WhatsApp ${etiqueta}</a>`:'');
+}
+
+// ---------- Reservas ----------
+async function cargarReservas(){
+  const f=$('filtro').value; let q='/rest/v1/reservas?select=*,clientes(nombre,email,telefono,acepta_comunicaciones)';
+  if(f==='proximas') q+='&fecha=gte.'+hoyISO()+'&estado=neq.cancelada&order=fecha,hora';
+  if(f==='pendientes') q+='&estado=eq.solicitada&order=fecha,hora';
+  if(f==='pasadas') q+='&fecha=lt.'+hoyISO()+'&fecha=gte.'+new Date(Date.now()-30*864e5).toISOString().slice(0,10)+'&order=fecha.desc,hora';
+  const lista=await api(q); const c=$('listaReservas');
+  if(!lista.length){ c.innerHTML='<p class="gris">No hay reservas en esta vista.</p>'; return; }
+  let html='', dia='';
+  lista.forEach(r=>{
+    if(r.fecha!==dia){ dia=r.fecha; html+=`<div class="dia">${fechaLarga(r.fecha)}</div>`; }
+    const cl=r.clientes||{};
+    html+=`<div class="tarjeta" data-id="${r.id}">
+      <div><span class="badge ${r.estado}">${r.estado.replace('_',' ')}</span> <strong>${(r.hora||'').slice(0,5)} · ${esc(cl.nombre)}</strong> · ${r.personas} adultos${r.menores?' + '+r.menores+' menores':''}${r.peques?' + '+r.peques+' peques':''} · ${esc(expNombre(r.experiencia_id))} · ${r.tipo}${r.idioma==='en'?' · EN':''}</div>
+      <div class="gris">${esc(r.codigo)} · ${cl.email&&!cl.email.endsWith('.local')?esc(cl.email):'sin correo'}${cl.telefono?' · '+esc(cl.telefono):''} · ${r.origen}${cl.acepta_comunicaciones?' · Amigo ✓':''}${r.precio_total!=null?' · '+r.precio_total+' €':''}</div>
+      ${r.alergias?`<div><strong>Alergias:</strong> ${esc(r.alergias)}</div>`:''}
+      ${r.notas_cliente?`<div><strong>Nota del cliente:</strong> ${esc(r.notas_cliente)}</div>`:''}
+      <label>Notas internas</label><input value="${esc(r.notas_internas)}" onchange="actualizar(${r.id},{notas_internas:this.value})">
+      <div class="acciones">
+        ${r.estado==='solicitada'?`<button class="fuerte" onclick="actualizar(${r.id},{estado:'confirmada',confirmada_at:new Date().toISOString()})">Confirmar</button>`:''}
+        <button onclick="actualizar(${r.id},{estado:'asistida'})">Asistió</button>
+        <button onclick="actualizar(${r.id},{estado:'no_show'})">No vino</button>
+        <button onclick="if(confirm('¿Cancelar esta reserva?'))actualizar(${r.id},{estado:'cancelada'})">Cancelar</button>
+        <button onclick="actualizar(${r.id},{pagado:${!r.pagado}})">${r.pagado?'Pagado ✓':'Marcar pagado'}</button>
+      </div>
+      <div class="acciones">${enlaces(r,'conf')}${enlaces(r,'gracias')}</div>
+    </div>`;
+  });
+  c.innerHTML=html;
+}
+$('filtro').onchange=cargarReservas;
+async function actualizar(id,cambios){
+  try{ await api('/rest/v1/reservas?id=eq.'+id,{method:'PATCH',body:JSON.stringify(cambios)}); cargarReservas(); }
+  catch(e){ alert('No se ha podido guardar: '+e.message); }
+}
+
+// ---------- Sábados ----------
+async function cargarSesiones(){
+  sesiones=await api('/rest/v1/sesiones?select=*,reservas(personas,menores,peques,estado)&fecha=gte.'+hoyISO()+'&order=fecha,hora');
+}
+async function pintarSabados(){
+  await cargarSesiones();
+  $('listaSabados').innerHTML=sesiones.map(s=>{
+    const ocup=(s.reservas||[]).filter(r=>['solicitada','confirmada','asistida'].includes(r.estado)).reduce((a,r)=>a+r.personas+r.menores+r.peques,0);
+    const adultos=(s.reservas||[]).filter(r=>['solicitada','confirmada','asistida'].includes(r.estado)).reduce((a,r)=>a+r.personas,0);
+    const dias=(new Date(s.fecha+'T12:00:00')-new Date())/864e5;
+    const minimo = adultos>=s.minimo_personas ? '<span class="badge confirmada">mínimo alcanzado</span>'
+      : (adultos>0 && dias<=3 ? `<span class="badge cancelada">¡Faltan ${s.minimo_personas-adultos} adultos para el mínimo y quedan menos de 72 h!</span>` : `<span class="badge solicitada">faltan ${s.minimo_personas-adultos} adultos para el mínimo</span>`);
+    return `<div class="tarjeta"><strong style="text-transform:capitalize">${fechaLarga(s.fecha)} · ${s.hora.slice(0,5)}</strong> · ${ocup}/${s.aforo_max} personas ${s.estado==='cerrada'?'· <span class="badge cancelada">cerrada</span>':'· '+minimo}
+      <div class="barra"><div style="width:${Math.min(100,ocup/s.aforo_max*100)}%"></div></div>
+      <div class="acciones">
+        <button onclick="editarSesion(${s.id},{estado:'${s.estado==='abierta'?'cerrada':'abierta'}'})">${s.estado==='abierta'?'Cerrar (no se puede reservar)':'Volver a abrir'}</button>
+        <button onclick="const n=prompt('Nuevo aforo',${s.aforo_max});if(n)editarSesion(${s.id},{aforo_max:Number(n)})">Cambiar aforo</button>
+        <button onclick="const n=prompt('Mínimo de adultos',${s.minimo_personas});if(n)editarSesion(${s.id},{minimo_personas:Number(n)})">Cambiar mínimo</button>
+        ${ocup>0?`<button class="fuerte" onclick="confirmarFecha(${s.id})">Confirmar todas las reservas de este día</button>`:''}
+      </div></div>`;
+  }).join('')||'<p class="gris">No hay sesiones próximas.</p>';
+}
+async function confirmarFecha(id){
+  if(!confirm('¿Confirmar todas las reservas pendientes de este día?')) return;
+  try{ await api('/rest/v1/reservas?sesion_id=eq.'+id+'&estado=eq.solicitada',{method:'PATCH',body:JSON.stringify({estado:'confirmada',confirmada_at:new Date().toISOString()})}); pintarSabados(); }
+  catch(e){ alert(e.message); }
+}
+async function editarSesion(id,c){ try{ await api('/rest/v1/sesiones?id=eq.'+id,{method:'PATCH',body:JSON.stringify(c)}); pintarSabados(); }catch(e){ alert(e.message); } }
+$('sAdd').onclick=async()=>{
+  try{ await api('/rest/v1/sesiones',{method:'POST',body:JSON.stringify({fecha:$('sFecha').value,hora:$('sHora').value,aforo_max:Number($('sAforo').value),minimo_personas:Number($('sMin').value),
+    experiencia_id:(experiencias.find(e=>e.slug==='completa')||experiencias[0]).id,tipo:'compartida'})}); pintarSabados(); }
+  catch(e){ alert('No se ha podido añadir: '+e.message); }
+};
+
+// ---------- Nueva reserva ----------
+async function prepararNueva(){
+  await cargarSesiones();
+  $('nSesion').innerHTML='<option value="">Privada (elige formato, fecha y hora)</option>'+sesiones.filter(s=>s.estado==='abierta').map(s=>`<option value="${s.id}">${fechaLarga(s.fecha)} ${s.hora.slice(0,5)}</option>`).join('');
+  $('nExp').innerHTML=experiencias.filter(e=>e.activa).map(e=>`<option value="${e.id}">${esc(e.nombre_es)}</option>`).join('');
+  $('nSesion').onchange=()=>$('nPrivada').classList.toggle('oculto',!!$('nSesion').value);
+}
+$('nGuardar').onclick=async()=>{
+  $('nMsg').textContent='';
+  const p={sesion_id:$('nSesion').value,experiencia_id:$('nExp').value,fecha:$('nFecha').value,hora:$('nHora').value,nombre:$('nNombre').value,
+    personas:Number($('nPersonas').value),menores:Number($('nMenores').value),peques:Number($('nPeques').value),origen:$('nOrigen').value,email:$('nEmail').value,telefono:$('nTel').value,precio_total:$('nPrecio').value,
+    alergias:$('nAlergias').value,notas:$('nNotas').value,acepta_comunicaciones:$('nConsent').checked};
+  try{ const r=await api('/rest/v1/rpc/crear_reserva_admin',{method:'POST',body:JSON.stringify({p})}); $('nMsg').innerHTML='<strong>Guardada: '+r.codigo+'</strong>';
+    ['nNombre','nEmail','nTel','nPrecio','nAlergias','nNotas'].forEach(i=>$(i).value=''); }
+  catch(e){ $('nMsg').innerHTML='<span class="error">'+esc(e.message)+'</span>'; }
+};
+
+// ---------- Clientes ----------
+let clientes=[];
+async function cargarClientes(){
+  clientes=await api('/rest/v1/clientes?select=*,reservas(fecha,estado)&order=created_at.desc');
+  $('listaClientes').innerHTML='<table><tr><th>Nombre</th><th>Correo</th><th>Teléfono</th><th>Amigo</th><th>Visitas</th></tr>'+
+    clientes.map(c=>`<tr><td>${esc(c.nombre)}</td><td>${c.email.endsWith('.local')?'':esc(c.email)}</td><td>${esc(c.telefono)}</td><td>${c.acepta_comunicaciones?'✓':''}</td><td>${(c.reservas||[]).filter(r=>r.estado==='asistida').length}</td></tr>`).join('')+'</table>';
+}
+$('csv').onclick=()=>{
+  const filas=[['email','first_name','language']].concat(clientes.filter(c=>c.acepta_comunicaciones&&!c.email.endsWith('.local')).map(c=>[c.email,c.nombre,c.idioma]));
+  const csv=filas.map(f=>f.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download='amigos-de-la-bodega.csv'; a.click();
+};
+
+sesion=leerSesion(); if(sesion) iniciar().catch(salir);
+</script>
+</body>
+</html>
