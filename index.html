@@ -274,7 +274,8 @@ function estadoVacio(){
     notas:'',
     direccion:'',
     editandoId:null,
-    fechaOriginal:null
+    fechaOriginal:null,
+    reservaId:null
   };
 }
 let estado = estadoVacio();
@@ -652,6 +653,7 @@ function textoFormaPago(forma){
 }
 function renderConfirmacion(){
   const v = ultimaVentaConfirmada;
+  if(EMBEBIDA){ try{ parent.postMessage({tipo:'venta-guardada', total:v.total, nombre:v.nombre}, location.origin); }catch(e){} }
   const esPendiente = v.forma_pago === 'pendiente';
   const esEdicion = !!v._editada;
   let msg = esPendiente ? 'Pedido guardado' : 'Venta guardada';
@@ -1538,6 +1540,7 @@ function cargarVentaParaEditar(id){
   estado.email = v.email || '';
   estado.editandoId = v.id;
   estado.fechaOriginal = v.fecha;
+  estado.reservaId = v.reserva_id || null;
   ir('revision');
 }
 
@@ -1684,20 +1687,34 @@ function ocultarCargando(){
   if(el) el.remove();
 }
 
-/* ==================== SUPABASE (REST directo con fetch) ==================== */
+/* ==================== SUPABASE (REST directo con fetch) ====================
+   Desde noviembre de 2026 las ventas solo se pueden leer y guardar con la sesión
+   del panel de reservas (reservas/panel.html). Ambas apps comparten esa sesión. */
+const SB_URL = 'https://rsuhivjxudmghqrqjbub.supabase.co';
+const SB_KEY = 'sb_publishable_fodpD3-9lvLM4N90-A6-Dg_5ffa9GIj';
+function sesionPanel(){ try{ return JSON.parse(localStorage.getItem('tf_panel')); }catch(e){ return null; } }
 function cfgSupabase(){
-  return {
-    url: localStorage.getItem('cfg_supabase_url') || '',
-    anon: localStorage.getItem('cfg_supabase_anon') || ''
-  };
+  return { url: SB_URL, anon: SB_KEY };
 }
 function supaHeaders(anon, extra){
+  const s = sesionPanel();
   return Object.assign({
     'apikey': anon,
-    'Authorization': 'Bearer ' + anon,
+    'Authorization': 'Bearer ' + ((s && s.access_token) || anon),
     'Content-Type': 'application/json'
   }, extra||{});
 }
+async function refrescarSesionPanel(){
+  const s = sesionPanel(); if(!s || !s.refresh_token) return;
+  const caduca = (s.expires_at||0)*1000;
+  if(caduca && caduca - Date.now() > 10*60*1000) return;
+  try{
+    const r = await fetch(SB_URL + '/auth/v1/token?grant_type=refresh_token', {method:'POST', headers:{apikey:SB_KEY,'Content-Type':'application/json'}, body: JSON.stringify({refresh_token:s.refresh_token})});
+    if(r.ok){ localStorage.setItem('tf_panel', JSON.stringify(await r.json())); }
+  }catch(e){}
+}
+refrescarSesionPanel();
+setInterval(refrescarSesionPanel, 5*60*1000);
 
 async function cobrarVenta(formaPago){
   const t = calcularTotales();
@@ -1727,7 +1744,8 @@ async function cobrarVenta(formaPago){
     forma_pago: formaPago,
     email: estado.email || '',
     notas: estado.notas || '',
-    direccion: estado.direccion || ''
+    direccion: estado.direccion || '',
+    reserva_id: estado.reservaId || null
   };
 
   let sinSincronizar = false;
@@ -1883,9 +1901,10 @@ setInterval(reintentarPendientes, 30000);
    código de la página podría ver la contraseña. Suficiente para uso
    familiar/interno, no para proteger datos sensibles de verdad. */
 const CLAVE_ACCESO = 'catas2026';
+const EMBEBIDA = new URLSearchParams(location.search).get('embebida') === '1';
 
 function accesoConcedido(){
-  return localStorage.getItem('acceso_catas_ok') === 'si';
+  return localStorage.getItem('acceso_catas_ok') === 'si' || !!sesionPanel();
 }
 
 function mostrarPantallaAcceso(mensajeError){
@@ -1928,6 +1947,23 @@ ACCIONES['comprobar-clave-acceso'] = function(){ comprobarClaveAcceso(); };
 function iniciarApp(){
   const btnAjustes = document.getElementById('btn-ajustes');
   if(btnAjustes) btnAjustes.style.display = '';
+  if(!sesionPanel()){
+    app.innerHTML = '<div class="top-title"><h1>Torres Filoso</h1><div class="sub">Cobro de catas</div></div><div class="card"><p style="font-size:18px;">Para ver y guardar ventas, entra primero en el panel de reservas con tu usuario. Las dos apps comparten la sesión.</p></div><a class="btn verde" style="display:block;text-align:center;text-decoration:none;" href="reservas/panel.html">Ir al panel de reservas</a>';
+    return;
+  }
+  const q = new URLSearchParams(location.search);
+  if(q.get('nueva')==='1'){
+    estado = estadoVacio();
+    estado.nombre = q.get('nombre') || '';
+    estado.email = q.get('email') || '';
+    estado.reservaId = q.get('reserva') ? Number(q.get('reserva')) : null;
+    if(q.get('catas')){ estado.numCatas = Number(q.get('catas'))||0; }
+    if(q.get('precioCata')){ estado.precioCata = Number(q.get('precioCata'))||estado.precioCata; }
+    if(q.get('pagada')==='1') estado.estadoCata = 'yapagada';
+    try{ history.replaceState({pantalla:'revision'}, '', location.pathname + location.search + '#revision'); }catch(e){}
+    pantallaActual = 'revision'; render(); reintentarPendientes();
+    return;
+  }
   try{ history.replaceState({pantalla:'inicio'}, '', '#inicio'); }catch(e){}
   render();
   reintentarPendientes();

@@ -34,6 +34,7 @@
   button.principal{margin-top:18px;background:var(--tinta);color:#fff;border:0;border-radius:12px;padding:14px 20px;font-size:18px;font-weight:600;cursor:pointer}
   .gris{color:var(--gris)} .error{color:var(--error);font-weight:600}
   .oculto{display:none}
+  #marco:not(.oculto){display:flex}
   table{width:100%;border-collapse:collapse;background:#fff;font-size:16px}
   th,td{text-align:left;padding:8px;border-bottom:1px solid var(--linea)}
   .barra{height:10px;background:var(--barro-claro);border-radius:6px;overflow:hidden;margin-top:6px}
@@ -52,15 +53,36 @@
   <p id="lErr" class="error"></p>
 </section>
 
+<div id="marco" class="oculto" style="position:fixed;inset:0;z-index:50;background:var(--papel);flex-direction:column">
+  <div style="background:var(--tinta);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:12px">
+    <button id="cerrarMarco" style="font:inherit;font-size:18px;background:#fff;color:var(--tinta);border:0;border-radius:10px;padding:8px 14px;cursor:pointer">← Volver</button>
+    <strong id="tituloMarco" style="font-size:18px"></strong>
+  </div>
+  <iframe id="iframeMarco" style="flex:1;border:0;width:100%;background:#fff"></iframe>
+</div>
+
 <div id="app" class="oculto">
   <nav>
+    <button data-vista="cata">Cata de hoy</button>
     <button data-vista="reservas" class="activo">Reservas</button>
     <button data-vista="sabados">Fechas</button>
     <button data-vista="nueva">Nueva reserva</button>
     <button data-vista="clientes">Clientes</button>
+    <button data-vista="ventas">Ventas y pedidos</button>
     <button id="salir">Salir</button>
   </nav>
   <main>
+    <section id="v-cata" class="oculto">
+      <div class="fila"><div><label>Día</label><input type="date" id="cataDia"></div></div>
+      <div id="listaCata"></div>
+      <div class="acciones" style="margin-top:16px"><button class="fuerte" id="cataSinReserva">+ Persona sin reserva</button></div>
+    </section>
+
+    <section id="v-ventas" class="oculto">
+      <p class="gris">Tu app de catas de siempre: historial, cobros pendientes, preparación de pedidos, calculadora y PDF.</p>
+      <div class="acciones"><button class="fuerte" id="abrirVentas">Abrir ventas y pedidos</button></div>
+    </section>
+
     <section id="v-reservas">
       <div class="tarjeta" id="cajaAvisos">
         <strong>Avisos en este móvil</strong>
@@ -173,8 +195,8 @@ async function iniciar(){
 
 document.querySelectorAll('nav [data-vista]').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('nav [data-vista]').forEach(x=>x.classList.toggle('activo',x===b));
-  ['reservas','sabados','nueva','clientes'].forEach(v=>$('v-'+v).classList.toggle('oculto',v!==b.dataset.vista));
-  ({reservas:cargarReservas,sabados:pintarSabados,nueva:prepararNueva,clientes:cargarClientes})[b.dataset.vista]();
+  ['cata','reservas','sabados','nueva','clientes','ventas'].forEach(v=>$('v-'+v).classList.toggle('oculto',v!==b.dataset.vista));
+  ({cata:cargarCata,reservas:cargarReservas,sabados:pintarSabados,nueva:prepararNueva,clientes:cargarClientes,ventas:()=>{}})[b.dataset.vista]();
 });
 
 const hoyISO=()=>new Date().toISOString().slice(0,10);
@@ -366,6 +388,54 @@ $('csv').onclick=()=>{
   const csv=filas.map(f=>f.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download='amigos-de-la-bodega.csv'; a.click();
 };
+
+// ---------- Cata de hoy (ventas enlazadas a cada reserva) ----------
+let datosCata=[];
+const eur=v=>Number(v||0).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+async function cargarCata(){
+  if(!$('cataDia').value) $('cataDia').value=hoyISO();
+  const dia=$('cataDia').value;
+  const lista=await api('/rest/v1/reservas?select=*,clientes(nombre,email,telefono)&fecha=eq.'+dia+'&estado=neq.cancelada&order=hora,id');
+  const ids=lista.map(r=>r.id);
+  const ventas=ids.length?await api('/rest/v1/ventas_catas?select=id,nombre,total,forma_pago,reserva_id&reserva_id=in.('+ids.join(',')+')&order=id'):[];
+  const sueltas=await api('/rest/v1/ventas_catas?select=id,nombre,total,forma_pago&reserva_id=is.null&fecha=eq.'+dia+'&order=id');
+  const fp=f=>({efectivo:'efectivo',tarjeta:'tarjeta',pendiente:'pendiente de cobro'}[f]||f||'');
+  const lineaVenta=v=>`<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px dashed var(--linea)"><span>${esc(v.nombre||'Sin nombre')} · ${fp(v.forma_pago)}</span><b>${eur(v.total)}</b></div>`;
+  let h=''; datosCata=[];
+  if(!lista.length) h+='<p class="gris">No hay reservas para este día.</p>';
+  let hora='';
+  lista.forEach(r=>{
+    const hh=(r.hora||'').slice(0,5)||'sin hora';
+    if(hh!==hora){ hora=hh; h+=`<div class="dia">${hh}${r.tipo==='compartida'?' · grupo':''}</div>`; }
+    const cl=r.clientes||{}; const vs=ventas.filter(v=>v.reserva_id===r.id); const tot=vs.reduce((a,v)=>a+Number(v.total||0),0);
+    h+=`<div class="tarjeta">
+      <div><strong style="font-size:20px">${esc(cl.nombre)}</strong> · ${r.personas} adultos${r.menores?' + '+r.menores+' menores':''}${r.peques?' + '+r.peques+' peques':''} <span class="badge ${r.estado}">${r.estado.replace('_',' ')}</span></div>
+      ${r.alergias?`<div><strong>Alergias:</strong> ${esc(r.alergias)}</div>`:''}
+      <div style="margin-top:8px">${vs.map(lineaVenta).join('')||'<span class="gris">Todavía no ha comprado nada.</span>'}</div>
+      ${vs.length?`<div style="text-align:right;font-weight:700;margin-top:4px">Total compras: ${eur(tot)}</div>`:''}
+      <div class="acciones">
+        <button class="fuerte" onclick="anotarCompra(datosCata[${datosCata.push({reserva:r.id,nombre:cl.nombre||'',email:(cl.email||'').endsWith('.local')?'':cl.email,catas:vs.length?0:r.personas,precioCata:r.personas&&r.precio_total!=null?(Number(r.precio_total)-r.menores*Number((experiencias.find(e=>e.id===r.experiencia_id)||{}).precio_menor||10))/r.personas:'',pagada:r.pagado})-1}])">Anotar compra</button>
+        ${r.estado!=='asistida'?`<button onclick="actualizar(${r.id},{estado:'asistida'}).then(cargarCata)">Ha venido ✓</button>`:''}
+      </div>
+    </div>`;
+  });
+  if(sueltas.length) h+='<div class="dia" style="text-transform:none">Personas sin reserva</div><div class="tarjeta">'+sueltas.map(lineaVenta).join('')+'</div>';
+  $('listaCata').innerHTML=h;
+}
+$('cataDia').onchange=cargarCata;
+function abrirMarco(url,titulo){ $('tituloMarco').textContent=titulo; $('iframeMarco').src=url; $('marco').classList.remove('oculto'); }
+function cerrarMarco(){ $('marco').classList.add('oculto'); $('iframeMarco').src='about:blank'; if(!$('v-cata').classList.contains('oculto')) cargarCata(); }
+$('cerrarMarco').onclick=cerrarMarco;
+async function sesionFresca(){ try{ if((sesion.expires_at||0)*1000-Date.now()<15*60*1000) guardarSesion(await auth({refresh_token:sesion.refresh_token},'refresh_token')); }catch(e){} }
+async function anotarCompra(d){
+  await sesionFresca();
+  const q=new URLSearchParams({nueva:'1',embebida:'1',nombre:d.nombre||'',email:d.email||''});
+  if(d.reserva){ q.set('reserva',d.reserva); q.set('catas',d.catas||0); if(d.precioCata) q.set('precioCata',Number(d.precioCata).toFixed(2)); if(d.pagada) q.set('pagada','1'); }
+  abrirMarco('../index.html?'+q.toString(), d.nombre?'Compra de '+d.nombre:'Compra sin reserva');
+}
+$('cataSinReserva').onclick=()=>anotarCompra({});
+$('abrirVentas').onclick=async()=>{ await sesionFresca(); abrirMarco('../index.html?embebida=1','Ventas y pedidos'); };
+window.addEventListener('message',e=>{ if(e.origin===location.origin && e.data && e.data.tipo==='venta-guardada'){ setTimeout(cerrarMarco,1200); } });
 
 // ---------- Avisos (notificaciones push) ----------
 const VAPID_PUBLICA='BOD0f7nGWb3G2U4MF5L4iF60ef-lReC4KW18Cid1qK4nC2cOUEi0Esuedq8pgi18qszMITKXN6ITf-628Rab-40';
