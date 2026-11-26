@@ -284,7 +284,7 @@ let pantallaActual = 'inicio';
 /* ==================== UTILIDADES ==================== */
 function euros(n){ return n.toLocaleString('es-ES', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' €'; }
 function clamp0(n){ return n<0?0:n; }
-function escapeHtml(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function escapeHtml(s){ return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
 
 function comboMasBarato(n, precioUnidad, precio4, precio6){
   let mejor = {coste: n*precioUnidad, c6:0, c4:0, sueltas:n};
@@ -529,7 +529,7 @@ function renderRevision(){
     <div class="card">
       <div class="campo" style="margin-bottom:0;">
         <label>Nombre</label>
-        <input type="text" id="input-nombre" value="${estado.nombre.replace(/"/g,'&quot;')}" placeholder="Nombre del cliente">
+        <input type="text" id="input-nombre" value="${escapeHtml(estado.nombre)}" placeholder="Nombre del cliente">
       </div>
     </div>
 
@@ -594,7 +594,7 @@ function renderRevision(){
     <div class="card">
       <div class="campo" style="margin-bottom:0;">
         <label>Notas</label>
-        <input type="text" id="input-notas" value="${(estado.notas||'').replace(/"/g,'&quot;')}" placeholder="Envío a casa, regalo, lo que necesites">
+        <input type="text" id="input-notas" value="${escapeHtml(estado.notas||'')}" placeholder="Envío a casa, regalo, lo que necesites">
       </div>
     </div>
 
@@ -625,7 +625,7 @@ function renderCobro(){
     ${estado.editandoId ? '<div class="card" style="background:#fff7ec; border:2px solid var(--pendiente);"><strong>&#9998; Editando pedido guardado</strong><div class="aviso" style="margin-top:4px;">Al pulsar un botón de abajo se actualizará esta venta, no se creará una nueva.</div></div>' : ''}
 
     <div class="card">
-      <h3 style="margin-bottom:10px;">${estado.nombre || 'Sin nombre'}</h3>
+      <h3 style="margin-bottom:10px;">${escapeHtml(estado.nombre) || 'Sin nombre'}</h3>
       ${lineasHtml.join('') || '<div class="ticket-linea"><span>Sin productos</span><span>0,00 €</span></div>'}
       ${estado.numCatas>0 ? `<div class="ticket-linea"><span>Catas (${estado.numCatas})<span class="desc">${estado.estadoCata==='sinpagar'?'sin pagar':estado.estadoCata==='mediapagada'?'media pagada':'ya pagada'}</span></span><span>${euros(t.subtotalCatas)}</span></div>` : ''}
       ${t.descuentoExtra>0 ? `<div class="ticket-linea"><span>Descuento extra</span><span>− ${euros(t.descuentoExtra)}</span></div>` : ''}
@@ -664,7 +664,7 @@ function renderConfirmacion(){
     <div class="confirmacion ${esPendiente ? 'pendiente' : ''}">
       <div class="check">${esPendiente ? '&#128221;' : '&#10004;'}</div>
       <div class="msg">${msg}</div>
-      <div style="font-size:20px;">${v.nombre || 'Sin nombre'} · ${euros(v.total)} · ${textoFormaPago(v.forma_pago)}</div>
+      <div style="font-size:20px;">${escapeHtml(v.nombre) || 'Sin nombre'} · ${euros(v.total)} · ${textoFormaPago(v.forma_pago)}</div>
       ${esPendiente ? '<div class="aviso">Recuerda cobrarlo luego desde el historial de ventas.</div>' : ''}
       ${v.sinSincronizar ? '<div class="aviso">Guardado localmente. Se sincronizará cuando haya conexión.</div>' : ''}
       ${v.direccion ? `<div class="card" style="text-align:left; margin-top:20px;"><strong>Dirección de envío guardada:</strong><div style="white-space:pre-wrap; margin-top:6px;">${escapeHtml(v.direccion)}</div></div>` : ''}
@@ -787,7 +787,7 @@ function pintarHistorial(ventas){
             <span>${escapeHtml(v.nombre||'Sin nombre')}</span>
             <span style="display:flex; align-items:center; gap:8px;">${esPendiente ? '<span class="badge-pendiente">Pendiente de pago</span>' : ''}${euros(Number(v.total||0))}</span>
           </div>
-          <div class="fila2">${textoFormaPago(v.forma_pago)}${v.email? ' · '+v.email:''}${resumen? ' · '+resumen:''}${v.sinSincronizar? ' · sin sincronizar':''}</div>
+          <div class="fila2">${textoFormaPago(v.forma_pago)}${v.email? ' · '+escapeHtml(v.email):''}${resumen? ' · '+escapeHtml(resumen):''}${v.sinSincronizar? ' · sin sincronizar':''}</div>
           ${v.direccion ? `<div class="fila2" style="white-space:pre-wrap;">&#128230; ${escapeHtml(v.direccion)}</div>` : ''}
           ${v.notas ? `<div class="fila2" style="white-space:pre-wrap;">&#128221; ${escapeHtml(v.notas)}</div>` : ''}
         </div>

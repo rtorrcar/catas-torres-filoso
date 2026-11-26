@@ -7,7 +7,7 @@ self.addEventListener('push', (event) => {
   let d = { titulo: 'Reservas Torres Filoso', texto: 'Hay novedades en las reservas', url: './panel.html' };
   try { d = Object.assign(d, event.data.json()); } catch (e) {}
   event.waitUntil(self.registration.showNotification(d.titulo, {
-    body: d.texto, icon: '../icon-192.png', badge: '../icon-192.png',
+    body: d.texto, icon: 'icono-192.png', badge: 'icono-192.png',
     data: { url: d.url }, vibrate: [200, 100, 200], requireInteraction: true
   }));
 });
