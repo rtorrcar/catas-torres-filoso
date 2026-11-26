@@ -1,0 +1,13 @@
+{
+  "name": "Reservas Torres Filoso",
+  "short_name": "Reservas TF",
+  "start_url": "./panel.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f1e8",
+  "theme_color": "#1c1a17",
+  "icons": [
+    { "src": "../icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "../icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

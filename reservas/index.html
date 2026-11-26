@@ -27,6 +27,12 @@
   .opcion.sel{border-color:var(--barro);background:var(--barro-claro)}
   .opcion strong{display:block;font-size:20px}
   .opcion span{color:var(--gris);font-size:17px}
+  .precios{margin-top:12px;border-radius:10px;overflow:hidden;border:1.5px solid var(--linea);background:#fff}
+  .precios .pt{background:var(--tinta);color:var(--papel);font-weight:600;padding:8px 12px;font-size:16px}
+  .precios .pf{display:flex;justify-content:space-between;gap:10px;padding:8px 12px;border-top:1px solid var(--linea);font-size:17px;color:var(--tinta)}
+  .precios .pf b{font-size:19px;white-space:nowrap}
+  .precios .pf.actual{background:var(--barro-claro);font-weight:700}
+  .precios.grande{margin:18px 0 6px}
   .opcion.llena{opacity:.45;cursor:not-allowed}
   label{display:block;font-weight:600;margin:16px 0 6px}
   input,select,textarea{width:100%;font:inherit;padding:12px 14px;border:1.5px solid var(--linea);border-radius:10px;background:#fff;color:var(--tinta)}
@@ -81,8 +87,8 @@
 
     <h2 data-t="paso1"></h2>
     <div class="tarjetas">
-      <button type="button" class="opcion" data-tipo="compartida"><strong data-t="compartidaT"></strong><span data-t="compartidaD"></span></button>
-      <button type="button" class="opcion" data-tipo="privada"><strong data-t="privadaT"></strong><span data-t="privadaD"></span></button>
+      <button type="button" class="opcion" data-tipo="compartida"><strong data-t="compartidaT"></strong><span data-t="compartidaD"></span><div class="precios" data-precios="compartida"></div></button>
+      <button type="button" class="opcion" data-tipo="privada"><strong data-t="privadaT"></strong><span data-t="privadaD"></span><div class="precios" data-precios="privada"></div></button>
     </div>
 
     <div id="bloqueFecha" class="oculto">
@@ -110,7 +116,7 @@
         <div><label for="menores" data-t="menores"></label><select id="menores"></select></div>
       </div>
       <label for="peques" data-t="peques"></label><select id="peques"></select>
-      <p class="nota" id="notaTarifa"></p>
+      <div class="precios grande" id="notaTarifa"></div>
       <div class="fila">
         <div><label for="nombre" data-t="nombre"></label><input id="nombre" autocomplete="name"></div>
         <div><label for="telefono" data-t="telefono"></label><input id="telefono" type="tel" autocomplete="tel"></div>
@@ -147,8 +153,8 @@ const MAPS_URL = 'https://maps.app.goo.gl/8Kc5cuT3JJLXF7nj6';
 
 const T = {
   es:{titulo:'Reserva tu visita',intro:'Recorre las tinajas más grandes del mundo y cata nuestros vinos ecológicos en Villarrobledo.',
-    paso1:'1. ¿Cómo quieres venir?',compartidaT:'Visita con otros grupos',compartidaD:'Sábados y fechas especiales. Visita de 2 h con 3 vinos y quesos manchegos, 24 € por persona.',
-    privadaT:'Solicitud de visita privada, de lunes a viernes',privadaD:'Solo tu grupo, desde 2 adultos, en español o inglés. 35 € por adulto si sois 2, 29 € si sois 3 o 4 y 24 € a partir de 5. Nos pides el día y te confirmamos si podemos.',
+    paso1:'1. ¿Cómo quieres venir?',compartidaT:'Visita con otros grupos',compartidaD:'Sábados y fechas especiales, junto a otros grupos. 2 horas, 3 vinos y quesos manchegos.',ptitulo:'Precios por persona, IVA incluido',padulto:'Adulto',p2:'2 adultos',p34:'3 o 4 adultos',p5:'5 adultos o más',pcada:' / adulto',pmenor:'De 6 a 17 años',ppeque:'De 0 a 5 años',pgratis:'Gratis',
+    privadaT:'Solicitud de visita privada, de lunes a viernes',privadaD:'Solo tu grupo, de lunes a viernes, en español o inglés. 2 horas, 3 vinos y quesos manchegos. Nos pides el día y te confirmamos si podemos.',
     paso2:'2. Elige fecha',libre:'Disponible',completo:'Completo',notaPriv:'Elige un día de lunes a viernes. Es una solicitud que te confirmamos.',fecha:'Fecha',hora:'Hora preferida',tarde:'Tarde (17:00)',
     privadaNota:'Es una solicitud: la reserva y el pago quedan pendientes hasta que te confirmemos por correo.',idiomaCata:'Idioma de la cata',enviarPriv:'Enviar solicitud',graciasTPriv:'¡Solicitud enviada!',graciasNotaPriv:'Te escribiremos en cuanto la revisemos para confirmarla y explicarte cómo pagar. Si necesitas algo, llámanos al 967 14 44 26 o escríbenos por WhatsApp al 686 93 07 60.',tuReserva:'Tu reserva',tuSolicitud:'Tu solicitud',fechaL:'Fecha',horaL:'Hora',visitaL:'Visita',idiomaL:'Idioma',adultosL:'Adultos',menoresL:'De 6 a 17 años',pequesL:'De 0 a 5 años',gratis:'gratis',ivaInc:'IVA incluido',telefono_obligatorio:'',tarifas:'Visita privada por adulto: 2 personas, 35 €; 3 o 4 personas, 29 €; 5 o más, 24 €. IVA incluido.',tarifaMenores:'Menores de 6 a 17 años: 10 € (mosto y quesos). De 0 a 5 años: gratis.',
     paso3:'3. Tus datos',personas:'Adultos que catan',menores:'Menores de 6 a 17 años',peques:'Niños de 0 a 5 años (gratis)',nombre:'Nombre',telefono:'Teléfono',email:'Correo electrónico',
@@ -165,8 +171,8 @@ const T = {
       sesion_no_disponible:'Esa fecha ya no está disponible.',fecha_no_valida:'Elige una fecha con al menos 2 días de antelación.',
       privadas_solo_lunes_a_viernes:'Las visitas privadas son de lunes a viernes.',privada_minimo_dos:'Las visitas privadas son a partir de 2 adultos.',telefono_obligatorio:'Necesitamos un teléfono por si surge algo.',personas_fuera_de_rango:'El máximo por reserva es de 18 personas.',falta_opcion:'Elige una fecha.',general:'No hemos podido guardar la reserva. Inténtalo de nuevo o escríbenos.'}},
   en:{titulo:'Book your visit',intro:'Walk among the largest clay jars in the world and taste our organic wines in Villarrobledo, Spain.',
-    paso1:'1. How would you like to visit?',compartidaT:'Visit with other groups',compartidaD:'Saturdays and special dates. 2-hour visit with 3 wines and Manchego cheese, €24 per person.',
-    privadaT:'Private visit request, Monday to Friday',privadaD:'Just your group, from 2 adults, in Spanish or English. €35 per adult for 2, €29 for 3 or 4 and €24 from 5. Tell us the day and we will confirm if we can.',
+    paso1:'1. How would you like to visit?',compartidaT:'Visit with other groups',compartidaD:'Saturdays and special dates, together with other groups. 2 hours, 3 wines and Manchego cheese.',ptitulo:'Prices per person, VAT included',padulto:'Adult',p2:'2 adults',p34:'3 or 4 adults',p5:'5 adults or more',pcada:' / adult',pmenor:'Ages 6 to 17',ppeque:'Ages 0 to 5',pgratis:'Free',
+    privadaT:'Private visit request, Monday to Friday',privadaD:'Just your group, Monday to Friday, in Spanish or English. 2 hours, 3 wines and Manchego cheese. Tell us the day and we will confirm if we can.',
     paso2:'2. Choose a date',libre:'Available',completo:'Full',notaPriv:'Choose a weekday, Monday to Friday. It is a request we will confirm.',fecha:'Date',hora:'Preferred time',tarde:'Afternoon (17:00)',
     privadaNota:'This is a request: the booking and payment stay pending until we confirm by email.',idiomaCata:'Tasting language',enviarPriv:'Send request',graciasTPriv:'Request sent!',graciasNotaPriv:'We will write as soon as we review it to confirm and explain how to pay. If you need anything, call +34 967 14 44 26 or WhatsApp +34 686 93 07 60.',tuReserva:'Your booking',tuSolicitud:'Your request',fechaL:'Date',horaL:'Time',visitaL:'Visit',idiomaL:'Language',adultosL:'Adults',menoresL:'Ages 6 to 17',pequesL:'Ages 0 to 5',gratis:'free',ivaInc:'VAT included',telefono_obligatorio:'',tarifas:'Private visit per adult: 2 people, €35; 3 or 4 people, €29; 5 or more, €24. VAT included.',tarifaMenores:'Ages 6 to 17: €10 (grape juice and cheese). Ages 0 to 5: free.',
     paso3:'3. Your details',personas:'Adults tasting',menores:'Ages 6 to 17',peques:'Ages 0 to 5 (free)',nombre:'Name',telefono:'Phone',email:'Email',
@@ -200,6 +206,7 @@ function traducir(){
   document.documentElement.lang = lang;
   document.querySelectorAll('[data-t]').forEach(el=>{ const v=T[lang][el.dataset.t]; if(typeof v==='string') el.innerHTML=v; });
   document.querySelectorAll('.idioma button').forEach(b=>b.classList.toggle('activo', b.dataset.lang===lang));
+  document.querySelectorAll('[data-precios]').forEach(d=>d.innerHTML=tablaPrecios(d.dataset.precios,0,0,0));
   pintarSabados(); pintarExperiencias(); pintarPersonas(); resumen();
 }
 
@@ -288,7 +295,23 @@ function pintarPersonas(){
   const a2=Number($('personas').value);
   rellenar('menores',0,Math.max(0,max-a2-k),m);
   rellenar('peques',0,Math.max(0,max-a2-Number($('menores').value)),k);
-  $('notaTarifa').textContent=(estado.tipo==='privada'?T[lang].tarifas+' ':'')+T[lang].tarifaMenores;
+  $('notaTarifa').innerHTML=tablaPrecios(estado.tipo, Number($('personas').value)||0, Number($('menores').value)||0, Number($('peques').value)||0);
+}
+function tablaPrecios(tipo,a,m,k){
+  const L=T[lang]; const e=estado.experiencias[0]||{precio_persona:24,precio_menor:10,tarifas_privada:[{hasta:2,precio:35},{hasta:4,precio:29},{hasta:null,precio:24}]};
+  const eur=v=>Number(v).toLocaleString('es-ES')+' €';
+  const f=(txt,precio,actual)=>'<div class="pf'+(actual?' actual':'')+'"><span>'+txt+'</span><b>'+precio+'</b></div>';
+  let h='<div class="pt">'+L.ptitulo+'</div>';
+  if(tipo==='privada'){
+    const t=e.tarifas_privada||[];
+    const tr=n=>t.find(x=>x.hasta==null||n<=x.hasta);
+    const sel=a?tr(a):null;
+    h+=f(L.p2, eur(tr(2).precio)+L.pcada, sel===tr(2)) + f(L.p34, eur(tr(3).precio)+L.pcada, sel===tr(3)) + f(L.p5, eur(tr(5).precio)+L.pcada, sel===tr(5));
+  } else {
+    h+=f(L.padulto, eur(e.precio_persona), a>0);
+  }
+  h+=f(L.pmenor, eur(e.precio_menor), m>0) + f(L.ppeque, L.pgratis, k>0);
+  return h;
 }
 function precioAdulto(e,tipo,n){
   if(tipo==='privada' && Array.isArray(e.tarifas_privada)){

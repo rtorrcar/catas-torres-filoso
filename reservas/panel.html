@@ -6,6 +6,8 @@
 <title>Panel de reservas · Torres Filoso</title>
 <meta name="theme-color" content="#1c1a17">
 <meta name="robots" content="noindex">
+<link rel="manifest" href="manifest-panel.json">
+<link rel="apple-touch-icon" href="../icon-192.png">
 <link rel="icon" href="https://torresfiloso.com/wp-content/uploads/2025/10/cropped-tinaja-fondo-blanco-270x270.png">
 <style>
   :root{--tinta:#1c1a17;--papel:#f6f1e8;--barro:#a5532f;--barro-claro:#f1e2d6;--gris:#6b645b;--linea:#d9cfbf;--ok:#2f6b3a;--aviso:#9a6a00;--error:#a12d2d}
@@ -17,6 +19,7 @@
   nav button{font:inherit;font-size:17px;border:1.5px solid var(--linea);background:#fff;border-radius:20px;padding:8px 14px;cursor:pointer}
   nav button.activo{background:var(--tinta);color:#fff;border-color:var(--tinta)}
   main{max-width:900px;margin:0 auto;padding:16px}
+  .destacada{outline:3px solid var(--barro)}
   .tarjeta{background:#fff;border:1px solid var(--linea);border-radius:14px;padding:14px 16px;margin:12px 0}
   .dia{font-weight:700;font-size:20px;margin:26px 0 4px;text-transform:capitalize}
   .badge{display:inline-block;padding:2px 10px;border-radius:12px;font-size:15px;font-weight:600}
@@ -59,6 +62,11 @@
   </nav>
   <main>
     <section id="v-reservas">
+      <div class="tarjeta" id="cajaAvisos">
+        <strong>Avisos en este móvil</strong>
+        <p class="gris" id="estadoAvisos">Actívalos para que te llegue una notificación con cada reserva o solicitud nueva.</p>
+        <div class="acciones"><button class="fuerte" id="activarAvisos">Activar avisos</button><button id="probarAvisos">Enviar aviso de prueba</button></div>
+      </div>
       <div class="fila">
         <div><label>Mostrar</label><select id="filtro">
           <option value="proximas">Próximas</option><option value="pendientes">Pendientes de confirmar</option>
@@ -268,7 +276,7 @@ async function cargarReservas(){
   lista.forEach(r=>{
     if(r.fecha!==dia){ dia=r.fecha; html+=`<div class="dia">${fechaLarga(r.fecha)}</div>`; }
     const cl=r.clientes||{};
-    html+=`<div class="tarjeta" data-id="${r.id}">
+    html+=`<div class="tarjeta${r.codigo===codigoAbrir?' destacada':''}" data-id="${r.id}" data-codigo="${r.codigo}">
       <div><span class="badge ${r.estado}">${r.estado.replace('_',' ')}</span> <strong>${(r.hora||'').slice(0,5)} · ${esc(cl.nombre)}</strong> · ${r.personas} adultos${r.menores?' + '+r.menores+' menores':''}${r.peques?' + '+r.peques+' peques':''} · ${esc(expNombre(r.experiencia_id))} · ${r.tipo}${r.tipo==='privada'?' · cata en '+(r.idioma_cata==='en'?'inglés':'español'):''}${r.idioma==='en'?' · cliente EN':''}</div>
       <div class="gris">${esc(r.codigo)} · ${cl.email&&!cl.email.endsWith('.local')?esc(cl.email):'sin correo'}${cl.telefono?' · '+esc(cl.telefono):''} · ${r.origen}${cl.acepta_comunicaciones?' · Amigo ✓':''}${r.precio_total!=null?' · '+r.precio_total+' €':''}</div>
       ${r.alergias?`<div><strong>Alergias:</strong> ${esc(r.alergias)}</div>`:''}
@@ -359,7 +367,37 @@ $('csv').onclick=()=>{
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download='amigos-de-la-bodega.csv'; a.click();
 };
 
-sesion=leerSesion(); if(sesion) iniciar().catch(salir);
+// ---------- Avisos (notificaciones push) ----------
+const VAPID_PUBLICA='BOD0f7nGWb3G2U4MF5L4iF60ef-lReC4KW18Cid1qK4nC2cOUEi0Esuedq8pgi18qszMITKXN6ITf-628Rab-40';
+const codigoAbrir=new URLSearchParams(location.search).get('reserva');
+let registroSW=null;
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw-panel.js').then(r=>{registroSW=r; estadoAvisos();}).catch(()=>{}); }
+function b64aUint8(b){ const p='='.repeat((4-b.length%4)%4); const s=atob((b+p).replace(/-/g,'+').replace(/_/g,'/')); return Uint8Array.from([...s].map(c=>c.charCodeAt(0))); }
+async function estadoAvisos(){
+  if(!('PushManager' in window)||!registroSW){ $('estadoAvisos').textContent='Este navegador no admite avisos. En Android usa Chrome e instala el panel en la pantalla de inicio.'; return; }
+  const sub=await registroSW.pushManager.getSubscription();
+  if(sub&&Notification.permission==='granted'){ $('estadoAvisos').textContent='✓ Avisos activados en este móvil.'; $('activarAvisos').textContent='Volver a activar'; }
+}
+$('activarAvisos').onclick=async()=>{
+  try{
+    if(!registroSW) registroSW=await navigator.serviceWorker.register('sw-panel.js');
+    const perm=await Notification.requestPermission();
+    if(perm!=='granted'){ $('estadoAvisos').textContent='Has bloqueado las notificaciones. Actívalas en los ajustes del navegador para esta página.'; return; }
+    const sub=(await registroSW.pushManager.getSubscription())||await registroSW.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64aUint8(VAPID_PUBLICA)});
+    const j=sub.toJSON();
+    await api('/rest/v1/push_suscripciones?on_conflict=endpoint',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},
+      body:JSON.stringify({email:(sesion.user&&sesion.user.email)||'',endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,dispositivo:navigator.userAgent.slice(0,120)})});
+    $('estadoAvisos').textContent='✓ Avisos activados en este móvil. Pulsa «Enviar aviso de prueba» para comprobarlo.';
+  }catch(e){ $('estadoAvisos').textContent='No se han podido activar: '+e.message; }
+};
+$('probarAvisos').onclick=async()=>{
+  try{
+    const r=await fetch(SUPABASE_URL+'/functions/v1/aviso-reserva',{method:'POST',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+sesion.access_token,'Content-Type':'application/json'},body:'{}'});
+    const d=await r.json(); $('estadoAvisos').textContent= d.enviados ? '✓ Aviso enviado a '+d.enviados+' dispositivo(s).' : 'No hay ningún móvil con avisos activados todavía.';
+  }catch(e){ $('estadoAvisos').textContent='Error al enviar la prueba: '+e.message; }
+};
+
+sesion=leerSesion(); if(sesion) iniciar().then(()=>{ if(codigoAbrir){ const el=document.querySelector('[data-codigo="'+codigoAbrir+'"]'); if(el) el.scrollIntoView({behavior:'smooth',block:'center'}); } }).catch(salir);
 </script>
 </body>
 </html>
