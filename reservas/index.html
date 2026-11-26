@@ -44,6 +44,21 @@
   .nota{font-size:16px;color:var(--gris)}
   a{color:var(--barro)}
   .cargando{color:var(--gris);font-style:italic}
+  .calendario{background:#fff;border:1.5px solid var(--linea);border-radius:14px;padding:12px;max-width:460px}
+  .cal-cab{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+  .cal-cab strong{font-family:'Playfair Display',serif;font-size:22px}
+  .cal-cab button{font:inherit;font-size:22px;width:44px;height:44px;border-radius:50%;border:1.5px solid var(--linea);background:#fff;cursor:pointer;color:var(--tinta)}
+  .cal-cab button:disabled{opacity:.3;cursor:default}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+  .cal-grid .dsem{font-size:14px;color:var(--gris);font-weight:600;padding:4px 0}
+  .cal-grid .d{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:10px;font-size:18px;color:#bdb5a8;border:0;background:none;font-family:inherit;padding:0}
+  .cal-grid .d.libre{background:var(--barro-claro);color:var(--tinta);font-weight:600;cursor:pointer}
+  .cal-grid .d.libre:hover{outline:2px solid var(--barro)}
+  .cal-grid .d.lleno{text-decoration:line-through;color:#a39a8d}
+  .cal-grid .d.sel{background:var(--barro);color:#fff}
+  .cal-leyenda{display:flex;gap:16px;font-size:15px;color:var(--gris);margin-top:10px;flex-wrap:wrap}
+  .cal-leyenda i{display:inline-block;width:14px;height:14px;border-radius:4px;background:var(--barro-claro);vertical-align:-2px;margin-right:6px}
+  #detalleDia{margin-top:14px}
 </style>
 </head>
 <body>
@@ -63,24 +78,21 @@
       <button type="button" class="opcion" data-tipo="privada"><strong data-t="privadaT"></strong><span data-t="privadaD"></span></button>
     </div>
 
-    <div id="bloqueCompartida" class="oculto">
-      <h2 data-t="paso2s"></h2>
-      <div id="sabados" class="tarjetas"><p class="cargando" data-t="cargando"></p></div>
-    </div>
-
-    <div id="bloquePrivada" class="oculto">
-      <h2 data-t="paso2p"></h2>
-      <div id="experiencias" class="tarjetas"></div>
-      <div class="fila">
-        <div><label for="fecha" data-t="fecha"></label><input type="date" id="fecha"></div>
-        <div><label for="hora" data-t="hora"></label>
-          <select id="hora">
-            <option value="10:00">10:00</option>
-            <option value="12:00" selected>12:00</option>
-            <option value="17:00" data-t="tarde"></option>
-          </select></div>
+    <div id="bloqueFecha" class="oculto">
+      <h2 data-t="paso2"></h2>
+      <p class="nota" id="notaFecha"></p>
+      <div id="calendario" class="calendario"><p class="cargando" data-t="cargando"></p></div>
+      <div id="detalleDia"></div>
+      <div id="bloquePrivada" class="oculto">
+        <input type="hidden" id="fecha">
+        <label for="hora" data-t="hora"></label>
+        <select id="hora">
+          <option value="10:00">10:00</option>
+          <option value="12:00" selected>12:00</option>
+          <option value="17:00" data-t="tarde"></option>
+        </select>
+        <p class="nota" data-t="privadaNota"></p>
       </div>
-      <p class="nota" data-t="privadaNota"></p>
     </div>
 
     <div id="bloqueDatos" class="oculto">
@@ -129,13 +141,13 @@ const T = {
   es:{titulo:'Reserva tu visita',intro:'Recorre las tinajas más grandes del mundo y cata nuestros vinos ecológicos en Villarrobledo.',
     paso1:'1. ¿Cómo quieres venir?',compartidaT:'Visita con otros grupos',compartidaD:'Sábados y fechas especiales. Visita de 2 h con 3 vinos y quesos manchegos, 24 € por persona.',
     privadaT:'Solicitud de visita privada, de lunes a viernes',privadaD:'Solo tu grupo, desde 2 personas. Nos pides el día y te confirmamos si podemos.',
-    paso2s:'2. Elige fecha',paso2p:'2. Elige fecha y hora',fecha:'Fecha',hora:'Hora preferida',tarde:'Tarde (17:00)',
+    paso2:'2. Elige fecha',libre:'Disponible',completo:'Completo',notaPriv:'Elige un día de lunes a viernes. Es una solicitud que te confirmamos.',fecha:'Fecha',hora:'Hora preferida',tarde:'Tarde (17:00)',
     privadaNota:'Es una solicitud: queda pendiente hasta que te confirmemos por correo.',tarifas:'Visita privada por adulto: 2 personas, 35 €; 3 o 4 personas, 29 €; 5 o más, 24 €. IVA incluido.',tarifaMenores:'Menores de 6 a 17 años: 10 € (mosto y quesos). De 0 a 5 años: gratis.',
     paso3:'3. Tus datos',personas:'Adultos que catan',menores:'Menores de 6 a 17 años',peques:'Niños de 0 a 5 años (gratis)',nombre:'Nombre',telefono:'Teléfono (opcional)',email:'Correo electrónico',
     alergias:'Alergias o intolerancias (opcional)',notas:'¿Algo más que debamos saber? (opcional)',
     mayor:'Confirmo que las personas que van a catar son mayores de 18 años.',
     condiciones:'Acepto la <a target="_blank" href="'+POLITICA_URL+'">política de privacidad</a> y el tratamiento de mis datos para gestionar la reserva.',
-    club:'Quiero entrar gratis como Amigo de la Bodega y recibir noticias, ofertas para visitantes y la invitación al club de vino.',
+    club:'Quiero entrar gratis en el Club de Amigos de la Bodega: acumular puntos que se convierten en regalos y descuentos exclusivos, y recibir sus novedades por correo.',
     enviar:'Solicitar reserva',cargando:'Cargando fechas…',plazas:n=>n+' plazas libres',lleno:'Completo',sinSabados:'Ahora mismo no hay fechas abiertas. Escríbenos a hola@torresfiloso.com.',grupoOk:'Grupo confirmado',grupoFalta:(m,f)=>'Se confirma al llegar a '+m+' adultos (faltan '+f+')',notaGrupo:'Las visitas en grupo se hacen a partir de 5 adultos. Si no se llega al mínimo, te avisamos con al menos 72 horas para cambiar de fecha o devolverte lo pagado.',
     total:'Total',precioConsulta:'Precio a confirmar',min:'min',vinos:n=>n+(n>1?' vinos':' vino'),
     graciasT:'¡Solicitud recibida!',graciasD:'Este es tu código de reserva:',graciasNota:'Te escribiremos para confirmarla. Si necesitas algo, llámanos al 967 14 44 26 o escríbenos por WhatsApp al 686 93 07 60.',
@@ -147,13 +159,13 @@ const T = {
   en:{titulo:'Book your visit',intro:'Walk among the largest clay jars in the world and taste our organic wines in Villarrobledo, Spain.',
     paso1:'1. How would you like to visit?',compartidaT:'Visit with other groups',compartidaD:'Saturdays and special dates. 2-hour visit with 3 wines and Manchego cheese, €24 per person.',
     privadaT:'Private visit request, Monday to Friday',privadaD:'Just your group, from 2 people. Tell us the day and we will confirm if we can.',
-    paso2s:'2. Choose a date',paso2p:'2. Choose date and time',fecha:'Date',hora:'Preferred time',tarde:'Afternoon (17:00)',
+    paso2:'2. Choose a date',libre:'Available',completo:'Full',notaPriv:'Choose a weekday, Monday to Friday. It is a request we will confirm.',fecha:'Date',hora:'Preferred time',tarde:'Afternoon (17:00)',
     privadaNota:'This is a request: it stays pending until we confirm by email.',tarifas:'Private visit per adult: 2 people, €35; 3 or 4 people, €29; 5 or more, €24. VAT included.',tarifaMenores:'Ages 6 to 17: €10 (grape juice and cheese). Ages 0 to 5: free.',
     paso3:'3. Your details',personas:'Adults tasting',menores:'Ages 6 to 17',peques:'Ages 0 to 5 (free)',nombre:'Name',telefono:'Phone (optional)',email:'Email',
     alergias:'Allergies or intolerances (optional)',notas:'Anything else we should know? (optional)',
     mayor:'I confirm that everyone tasting wine is over 18.',
     condiciones:'I accept the <a target="_blank" href="'+POLITICA_URL+'">privacy policy</a> and the use of my data to manage the booking.',
-    club:'I would like to join for free as a Friend of the Winery and receive news, visitor offers and the wine club invitation.',
+    club:'I want to join the Friends of the Winery Club for free: collect points that turn into gifts and exclusive discounts, and receive its news by email.',
     enviar:'Request booking',cargando:'Loading dates…',plazas:n=>n+' places left',lleno:'Full',sinSabados:'There are no dates open right now. Write to hola@torresfiloso.com.',grupoOk:'Group confirmed',grupoFalta:(m,f)=>'Confirmed once '+m+' adults join ('+f+' to go)',notaGrupo:'Group visits run from 5 adults. If the minimum is not reached, we will let you know at least 72 hours ahead to change the date or refund you.',
     total:'Total',precioConsulta:'Price to be confirmed',min:'min',vinos:n=>n+(n>1?' wines':' wine'),
     graciasT:'Request received!',graciasD:'Your booking code:',graciasNota:'We will write to confirm it. If you need anything, call +34 967 14 44 26 or WhatsApp +34 686 93 07 60.',
@@ -189,29 +201,71 @@ function fechaLarga(iso){
 function nombreExp(e){ return lang==='es'?e.nombre_es:e.nombre_en; }
 function expPorId(id){ return estado.experiencias.find(e=>e.id===id); }
 
-function pintarSabados(){
-  const c=$('sabados'); if(!estado.cargado) return;
-  if(!estado.sabados.length){ c.innerHTML='<p>'+T[lang].sinSabados+'</p>'; return; }
-  c.innerHTML='<p class="nota">'+T[lang].notaGrupo+'</p>';
-  estado.sabados.forEach(s=>{
+const isoLocal=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const sumarDias=(n)=>{ const d=new Date(); d.setHours(12,0,0,0); d.setDate(d.getDate()+n); return d; };
+const MIN_PRIV=isoLocal(sumarDias(2)), MAX_DIA=isoLocal(sumarDias(365));
+function sesionesDia(f){ return estado.sabados.filter(s=>s.fecha===f); }
+function diaLibre(f){
+  if(estado.tipo==='compartida') return sesionesDia(f).some(s=>s.plazas_libres>0);
+  if(estado.tipo==='privada'){ const dw=new Date(f+'T12:00:00').getDay(); return dw>=1&&dw<=5&&f>=MIN_PRIV&&f<=MAX_DIA; }
+  return false;
+}
+function diaLleno(f){ return estado.tipo==='compartida' && sesionesDia(f).length>0 && !diaLibre(f); }
+
+function pintarSabados(){ pintarCalendario(); pintarDetalle(); }
+function pintarCalendario(){
+  const c=$('calendario'); if(!estado.cargado||!estado.tipo) return;
+  $('notaFecha').textContent = estado.tipo==='compartida' ? T[lang].notaGrupo : T[lang].notaPriv;
+  if(estado.tipo==='compartida' && !estado.sabados.some(s=>s.plazas_libres>0)){ c.innerHTML='<p>'+T[lang].sinSabados+'</p>'; return; }
+  if(!estado.mes){
+    const primero = estado.tipo==='compartida' ? (estado.sabados.find(s=>s.plazas_libres>0)||{}).fecha : MIN_PRIV;
+    const d=new Date((primero||isoLocal(new Date()))+'T12:00:00'); estado.mes=new Date(d.getFullYear(),d.getMonth(),1,12);
+  }
+  const m=estado.mes, y=m.getFullYear(), mo=m.getMonth();
+  const hoyMes=new Date(); const puedeAtras = (y>hoyMes.getFullYear()) || (y===hoyMes.getFullYear() && mo>hoyMes.getMonth());
+  const puedeAdelante = new Date(y,mo+1,1) <= sumarDias(365);
+  let titulo=m.toLocaleDateString(lang==='es'?'es-ES':'en-GB',{month:'long',year:'numeric'}); titulo=titulo.charAt(0).toUpperCase()+titulo.slice(1);
+  const dsem = lang==='es'?['L','M','X','J','V','S','D']:['M','T','W','T','F','S','S'];
+  let h='<div class="cal-cab"><button type="button" id="calAtras" aria-label="anterior" '+(puedeAtras?'':'disabled')+'>‹</button><strong>'+titulo+'</strong><button type="button" id="calAdelante" aria-label="siguiente" '+(puedeAdelante?'':'disabled')+'>›</button></div><div class="cal-grid">';
+  dsem.forEach(x=>h+='<div class="dsem">'+x+'</div>');
+  const offset=(new Date(y,mo,1).getDay()+6)%7; for(let i=0;i<offset;i++) h+='<div></div>';
+  const dias=new Date(y,mo+1,0).getDate();
+  for(let d=1;d<=dias;d++){
+    const f=isoLocal(new Date(y,mo,d,12)); const libre=diaLibre(f), lleno=diaLleno(f);
+    const cls='d'+(libre?' libre':'')+(lleno?' lleno':'')+(estado.diaSel===f?' sel':'');
+    h+= libre ? '<button type="button" class="'+cls+'" data-dia="'+f+'">'+d+'</button>' : '<div class="'+cls+'">'+d+'</div>';
+  }
+  h+='</div><div class="cal-leyenda"><span><i></i>'+T[lang].libre+'</span>'+(estado.tipo==='compartida'?'<span><s>15</s> '+T[lang].completo+'</span>':'')+'</div>';
+  c.innerHTML=h;
+  if(puedeAtras) $('calAtras').onclick=()=>{ estado.mes=new Date(y,mo-1,1,12); pintarCalendario(); };
+  if(puedeAdelante) $('calAdelante').onclick=()=>{ estado.mes=new Date(y,mo+1,1,12); pintarCalendario(); };
+  c.querySelectorAll('[data-dia]').forEach(b=>b.onclick=()=>elegirDia(b.dataset.dia));
+}
+function elegirDia(f){
+  estado.diaSel=f;
+  if(estado.tipo==='compartida'){
+    const libres=sesionesDia(f).filter(s=>s.plazas_libres>0);
+    estado.sesion = libres.length===1 ? libres[0] : null;
+    if(estado.sesion){ estado.experiencia=expPorId(estado.sesion.experiencia_id); pintarPersonas(); mostrarDatos(); }
+  } else {
+    $('fecha').value=f; $('bloquePrivada').classList.remove('oculto'); mostrarDatos();
+  }
+  pintarCalendario(); pintarDetalle(); resumen();
+}
+function pintarDetalle(){
+  const c=$('detalleDia'); c.innerHTML='';
+  if(!estado.diaSel || estado.tipo!=='compartida') return;
+  sesionesDia(estado.diaSel).forEach(s=>{
     const b=document.createElement('button'); b.type='button'; b.className='opcion'+(s.plazas_libres<1?' llena':'')+(estado.sesion&&estado.sesion.sesion_id===s.sesion_id?' sel':'');
     const grupo = s.adultos>=s.minimo_personas ? T[lang].grupoOk : T[lang].grupoFalta(s.minimo_personas, s.minimo_personas-s.adultos);
     b.innerHTML='<strong>'+fechaLarga(s.fecha)+' · '+s.hora.slice(0,5)+'</strong><span>'+(s.plazas_libres<1?T[lang].lleno:T[lang].plazas(s.plazas_libres)+' · '+grupo)+'</span>';
-    if(s.plazas_libres>0) b.onclick=()=>{ estado.sesion=s; estado.experiencia=expPorId(s.experiencia_id); pintarSabados(); pintarPersonas(); mostrarDatos(); };
+    if(s.plazas_libres>0) b.onclick=()=>{ estado.sesion=s; estado.experiencia=expPorId(s.experiencia_id); pintarDetalle(); pintarPersonas(); mostrarDatos(); };
     c.appendChild(b);
   });
 }
 
 function pintarExperiencias(){
-  const c=$('experiencias'); c.innerHTML='';
-  if(estado.tipo==='privada' && estado.experiencias.length===1 && !estado.experiencia){ estado.experiencia=estado.experiencias[0]; mostrarDatos(); }
-  estado.experiencias.forEach(e=>{
-    const b=document.createElement('button'); b.type='button'; b.className='opcion'+(estado.experiencia&&estado.tipo==='privada'&&estado.experiencia.id===e.id?' sel':'');
-    const precio = e.precio_persona!=null ? ' · '+Number(e.precio_persona).toLocaleString('es-ES')+' € '+NOTA_PRECIO[lang] : '';
-    b.innerHTML='<strong>'+nombreExp(e)+'</strong><span>'+(lang==='es'?e.descripcion_es:e.descripcion_en)+'<br>'+e.duracion_min+' '+T[lang].min+' · '+T[lang].vinos(e.num_vinos)+precio+'</span>';
-    b.onclick=()=>{ estado.experiencia=e; pintarExperiencias(); mostrarDatos(); };
-    c.appendChild(b);
-  });
+  if(estado.tipo==='privada' && !estado.experiencia && estado.experiencias.length) estado.experiencia=estado.experiencias[0];
 }
 
 function rellenar(id,desde,hasta,actual){
@@ -252,19 +306,17 @@ function resumen(){
 }
 
 document.querySelectorAll('[data-tipo]').forEach(b=>b.onclick=()=>{
-  estado.tipo=b.dataset.tipo; estado.sesion=null; estado.experiencia=null;
+  estado.tipo=b.dataset.tipo; estado.sesion=null; estado.experiencia=null; estado.diaSel=null; estado.mes=null; $('fecha').value='';
   document.querySelectorAll('[data-tipo]').forEach(x=>x.classList.toggle('sel',x===b));
-  $('bloqueCompartida').classList.toggle('oculto',estado.tipo!=='compartida');
-  $('bloquePrivada').classList.toggle('oculto',estado.tipo!=='privada');
+  $('bloqueFecha').classList.remove('oculto');
+  $('bloquePrivada').classList.add('oculto');
   $('bloqueDatos').classList.add('oculto');
-  pintarSabados(); pintarExperiencias(); pintarPersonas();
+  pintarExperiencias(); pintarSabados(); pintarPersonas();
 });
 document.querySelectorAll('.idioma button').forEach(b=>b.onclick=()=>{ lang=b.dataset.lang; traducir(); });
 ['personas','menores','peques'].forEach(id=>$(id).addEventListener('change',()=>{pintarPersonas();resumen();}));
-['fecha','hora'].forEach(id=>$(id).addEventListener('change',resumen));
+$('hora').addEventListener('change',resumen);
 
-const hoy=new Date(); const min=new Date(hoy.getTime()+2*864e5);
-$('fecha').min=min.toISOString().slice(0,10);
 
 $('enviar').onclick = async ()=>{
   $('error').textContent='';

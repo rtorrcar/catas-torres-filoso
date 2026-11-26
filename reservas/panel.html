@@ -69,6 +69,12 @@
 
     <section id="v-sabados" class="oculto">
       <div class="tarjeta">
+        <strong>Ver las reservas en Google Calendar</strong>
+        <p class="gris">Copia este enlace y pégalo en Google Calendar › Otros calendarios › «Desde URL». No lo compartas: lleva los datos de los clientes.</p>
+        <input id="icsUrl" readonly onclick="this.select()">
+        <div class="acciones"><button class="fuerte" id="icsCopiar">Copiar enlace</button><a target="_blank" href="https://calendar.google.com/calendar/u/0/r/settings/addbyurl">Abrir Google Calendar</a></div>
+      </div>
+      <div class="tarjeta">
         <strong>Abrir una fecha para grupos (domingo, festivo, día especial…)</strong>
         <div class="fila">
           <div><label>Fecha</label><input type="date" id="sFecha"></div>
@@ -292,6 +298,7 @@ async function cargarSesiones(){
 }
 async function pintarSabados(){
   await cargarSesiones();
+  if(!$('icsUrl').value){ try{ const t=await api('/rest/v1/ajustes?select=valor&clave=eq.ics_token'); if(t[0]) $('icsUrl').value=SUPABASE_URL+'/functions/v1/calendario-reservas?token='+t[0].valor; }catch(e){} }
   $('listaSabados').innerHTML=sesiones.map(s=>{
     const ocup=(s.reservas||[]).filter(r=>['solicitada','confirmada','asistida'].includes(r.estado)).reduce((a,r)=>a+r.personas+r.menores+r.peques,0);
     const adultos=(s.reservas||[]).filter(r=>['solicitada','confirmada','asistida'].includes(r.estado)).reduce((a,r)=>a+r.personas,0);
@@ -319,6 +326,8 @@ $('sAdd').onclick=async()=>{
     experiencia_id:(experiencias.find(e=>e.slug==='completa')||experiencias[0]).id,tipo:'compartida'})}); pintarSabados(); }
   catch(e){ alert('No se ha podido añadir: '+e.message); }
 };
+
+$('icsCopiar').onclick=async()=>{ try{ await navigator.clipboard.writeText($('icsUrl').value); $('icsCopiar').textContent='Copiado ✓'; }catch(e){ $('icsUrl').select(); } };
 
 // ---------- Nueva reserva ----------
 async function prepararNueva(){

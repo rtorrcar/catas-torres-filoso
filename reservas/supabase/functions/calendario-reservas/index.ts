@@ -1,0 +1,135 @@
+import { createClient } from 'jsr:@supabase/supabase-js@2';
+
+// Feed iCal de reservas para suscribirse desde Google Calendar.
+// Protegido con un token secreto guardado en la tabla ajustes (clave ics_token).
+
+const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+
+function esc(t: string) {
+  return (t ?? '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+}
+function plegar(linea: string) {
+  const out: string[] = [];
+  let l = linea;
+  while (new TextEncoder().encode(l).length > 74) {
+    let corte = 74;
+    while (new TextEncoder().encode(l.slice(0, corte)).length > 74) corte--;
+    out.push(l.slice(0, corte));
+    l = ' ' + l.slice(corte);
+  }
+  out.push(l);
+  return out.join('\r\n');
+}
+const fechaCompacta = (f: string) => f.replaceAll('-', '');
+const horaCompacta = (h: string) => h.slice(0, 5).replace(':', '') + '00';
+function sumarMinutos(fecha: string, hora: string, min: number) {
+  const [hh, mm] = hora.split(':').map(Number);
+  const total = hh * 60 + mm + min;
+  const h2 = String(Math.floor(total / 60) % 24).padStart(2, '0');
+  const m2 = String(total % 60).padStart(2, '0');
+  return fechaCompacta(fecha) + 'T' + h2 + m2 + '00';
+}
+function diaSiguiente(fecha: string) {
+  const d = new Date(fecha + 'T12:00:00Z');
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10).replaceAll('-', '');
+}
+function personasTexto(r: any) {
+  let t = `${r.personas} adultos`;
+  if (r.menores) t += ` + ${r.menores} menores`;
+  if (r.peques) t += ` + ${r.peques} peques`;
+  return t;
+}
+function lineaReserva(r: any) {
+  const c = r.clientes || {};
+  const partes = [`${c.nombre ?? ''} · ${personasTexto(r)} · ${r.estado}${r.pagado ? ' · pagado' : ''} · ${r.codigo}`];
+  if (c.telefono) partes.push(`Tel: ${c.telefono}`);
+  if (c.email && !c.email.endsWith('.local')) partes.push(`Email: ${c.email}`);
+  if (r.alergias) partes.push(`Alergias: ${r.alergias}`);
+  if (r.notas_cliente) partes.push(`Nota: ${r.notas_cliente}`);
+  if (r.notas_internas) partes.push(`Interno: ${r.notas_internas}`);
+  return partes.join('\n');
+}
+
+Deno.serve(async (req) => {
+  const token = new URL(req.url).searchParams.get('token') ?? '';
+  const { data: aj } = await sb.from('ajustes').select('valor').eq('clave', 'ics_token').single();
+  if (!aj || !token || token !== aj.valor) return new Response('No autorizado', { status: 401 });
+
+  const desde = new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10);
+  const { data: reservas, error } = await sb
+    .from('reservas')
+    .select('*, clientes(nombre,email,telefono), experiencias(nombre_es,duracion_min)')
+    .gte('fecha', desde)
+    .neq('estado', 'cancelada')
+    .order('fecha');
+  if (error) return new Response('Error', { status: 500 });
+
+  const ahora = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+  const eventos: string[] = [];
+
+  // Sesiones de grupo: un evento por sesión con todas sus reservas
+  const porSesion = new Map<number, any[]>();
+  for (const r of reservas ?? []) {
+    if (r.sesion_id) {
+      if (!porSesion.has(r.sesion_id)) porSesion.set(r.sesion_id, []);
+      porSesion.get(r.sesion_id)!.push(r);
+    }
+  }
+  for (const [sid, lista] of porSesion) {
+    const r0 = lista[0];
+    const adultos = lista.reduce((a, r) => a + r.personas, 0);
+    const total = lista.reduce((a, r) => a + r.personas + r.menores + r.peques, 0);
+    const pendientes = lista.filter((r) => r.estado === 'solicitada').length;
+    const dur = r0.experiencias?.duracion_min ?? 120;
+    eventos.push([
+      'BEGIN:VEVENT',
+      `UID:sesion-${sid}@torresfiloso`,
+      `DTSTAMP:${ahora}`,
+      `DTSTART;TZID=Europe/Madrid:${fechaCompacta(r0.fecha)}T${horaCompacta(r0.hora)}`,
+      `DTEND;TZID=Europe/Madrid:${sumarMinutos(r0.fecha, r0.hora, dur)}`,
+      plegar(`SUMMARY:${esc(`Cata en grupo · ${adultos} adultos (${total} en total)${pendientes ? ` · ${pendientes} pendientes` : ''}`)}`),
+      plegar(`DESCRIPTION:${esc(lista.map(lineaReserva).join('\n\n'))}`),
+      'LOCATION:C/ Nueva\\, 9\\, Villarrobledo',
+      'END:VEVENT',
+    ].join('\r\n'));
+  }
+
+  // Visitas privadas: un evento por reserva
+  for (const r of (reservas ?? []).filter((r) => !r.sesion_id)) {
+    const c = r.clientes || {};
+    const dur = r.experiencias?.duracion_min ?? 120;
+    const titulo = `${r.estado === 'solicitada' ? '¿? Solicitud privada' : 'Visita privada'} · ${c.nombre ?? ''} · ${personasTexto(r)}`;
+    const inicio = r.hora
+      ? [`DTSTART;TZID=Europe/Madrid:${fechaCompacta(r.fecha)}T${horaCompacta(r.hora)}`, `DTEND;TZID=Europe/Madrid:${sumarMinutos(r.fecha, r.hora, dur)}`]
+      : [`DTSTART;VALUE=DATE:${fechaCompacta(r.fecha)}`, `DTEND;VALUE=DATE:${diaSiguiente(r.fecha)}`];
+    eventos.push([
+      'BEGIN:VEVENT',
+      `UID:reserva-${r.id}@torresfiloso`,
+      `DTSTAMP:${ahora}`,
+      ...inicio,
+      plegar(`SUMMARY:${esc(titulo)}`),
+      plegar(`DESCRIPTION:${esc(lineaReserva(r))}`),
+      'LOCATION:C/ Nueva\\, 9\\, Villarrobledo',
+      'END:VEVENT',
+    ].join('\r\n'));
+  }
+
+  const ics = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Torres Filoso//Reservas//ES',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    'X-WR-CALNAME:Reservas Torres Filoso',
+    'X-WR-TIMEZONE:Europe/Madrid',
+    'REFRESH-INTERVAL;VALUE=DURATION:PT1H',
+    'X-PUBLISHED-TTL:PT1H',
+    ...eventos,
+    'END:VCALENDAR',
+  ].join('\r\n') + '\r\n';
+
+  return new Response(ics, {
+    headers: { 'Content-Type': 'text/calendar; charset=utf-8', 'Cache-Control': 'no-cache' },
+  });
+});
