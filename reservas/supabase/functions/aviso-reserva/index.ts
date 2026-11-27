@@ -19,7 +19,7 @@ async function esAdmin(req: Request) {
   if (!jwt) return false;
   const { data } = await sb.auth.getUser(jwt);
   const email = data?.user?.email?.toLowerCase();
-  if (!email) return false;
+  if (!email || !data?.user?.email_confirmed_at) return false;
   const { data: a } = await sb.from('admins').select('email').eq('email', email).maybeSingle();
   return !!a;
 }
@@ -46,6 +46,10 @@ Deno.serve(async (req) => {
     titulo = r.tipo === 'privada' ? '🍷 Nueva solicitud privada' : '🍷 Nueva reserva de grupo';
     texto = `${r.clientes?.nombre ?? ''} · ${gente}\n${fechaLarga(r.fecha)}${hora}${r.tipo === 'privada' ? ` · cata en ${r.idioma_cata === 'en' ? 'inglés' : 'español'}` : ''}${r.precio_total != null ? ` · ${r.precio_total} €` : ''}`;
     url = './panel.html?reserva=' + r.codigo;
+    if (body.evento === 'pago') {
+      titulo = body.entorno === 'pruebas' ? '💳 Pago de PRUEBA recibido' : '💳 Pago recibido';
+      texto = `${r.clientes?.nombre ?? ''} · ${Number(body.importe ?? r.precio_total).toLocaleString('es-ES')} € · ${r.codigo}\n${fechaLarga(r.fecha)}${hora}`;
+    }
   }
 
   webpush.setVapidDetails('mailto:rocio@torresfiloso.com', (await secreto('vapid_public'))!, (await secreto('vapid_private'))!);

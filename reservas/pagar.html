@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Pago de tu visita · Bodegas Torres Filoso</title>
+<meta name="theme-color" content="#1c1a17">
+<link rel="icon" href="icono-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--tinta:#1c1a17;--papel:#f6f1e8;--barro:#a5532f;--barro-claro:#f1e2d6;--gris:#6b645b;--linea:#d9cfbf;--ok:#2f6b3a;--error:#a12d2d}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--papel);color:var(--tinta);font-family:Inter,system-ui,sans-serif;font-size:19px;line-height:1.55}
+  main{max-width:620px;margin:0 auto;padding:22px 20px 60px}
+  .logo{display:block;margin:0 auto 10px;height:130px}
+  h1{font-family:'Playfair Display',serif;font-size:34px;line-height:1.2;margin:10px 0 14px;text-align:center}
+  .caja{background:#fff;border:2px solid var(--barro);border-radius:16px;padding:20px 22px;margin:18px 0}
+  .fila{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #eee4d6}
+  .fila span:first-child{color:var(--gris)}
+  .fila span:last-child{font-weight:600;text-align:right}
+  .total{display:flex;justify-content:space-between;font-size:26px;font-weight:700;padding-top:14px}
+  .total small{display:block;font-size:15px;font-weight:400;color:var(--gris)}
+  button{width:100%;background:var(--barro);color:#fff;border:0;border-radius:999px;padding:18px;font-size:21px;font-weight:700;cursor:pointer;font-family:inherit;margin-top:8px}
+  button:disabled{opacity:.6;cursor:default}
+  .nota{color:var(--gris);font-size:16px;text-align:center}
+  .aviso{border-radius:14px;padding:16px 18px;margin:16px 0;font-size:19px}
+  .aviso.ok{background:#e4f0e3;color:var(--ok);border:2px solid var(--ok)}
+  .aviso.ko{background:#f6e1e1;color:var(--error);border:2px solid var(--error)}
+  .aviso.info{background:var(--barro-claro);border:2px solid var(--barro)}
+  .pruebas{background:#fff3c4;border:2px dashed #b38a00;border-radius:12px;padding:10px 14px;font-size:16px;text-align:center;margin-bottom:12px}
+  .oculto{display:none}
+  .idioma{text-align:right}
+  .idioma button{width:auto;background:none;color:var(--tinta);border:1px solid var(--linea);padding:6px 12px;font-size:16px;font-weight:500;margin:0}
+  .idioma button.activo{background:var(--tinta);color:var(--papel)}
+</style>
+</head>
+<body>
+<main>
+  <div class="idioma"><button data-lang="es">ES</button> <button data-lang="en">EN</button></div>
+  <img class="logo" src="https://torresfiloso.com/wp-content/uploads/2026/11/Logo_negro_redondo_WEB_optimizado.svg" alt="Bodegas Torres Filoso">
+  <h1 id="titulo"></h1>
+  <div id="pruebas" class="pruebas oculto"></div>
+  <div id="resultado" class="aviso oculto"></div>
+  <div id="detalle" class="caja oculto"></div>
+  <button id="pagar" class="oculto"></button>
+  <p id="seguro" class="nota oculto"></p>
+  <p id="error" class="aviso ko oculto"></p>
+  <p class="nota" id="contacto"></p>
+</main>
+<form id="tpv" method="POST" class="oculto"></form>
+<script>
+const FN = 'https://rsuhivjxudmghqrqjbub.supabase.co/functions/v1/redsys-pago';
+const KEY = 'sb_publishable_fodpD3-9lvLM4N90-A6-Dg_5ffa9GIj';
+const q = new URLSearchParams(location.search);
+const codigo = (q.get('c')||'').toUpperCase(), token = q.get('t')||'', vuelta = (q.get('r')||'').slice(0,2) || null;
+// Quitamos de la barra los datos que añade el banco a la vuelta
+if (q.has('Ds_MerchantParameters') || (q.get('r')||'').length>2) history.replaceState(null,'',`pagar.html?c=${encodeURIComponent(codigo)}&t=${encodeURIComponent(token)}${vuelta?'&r='+vuelta:''}`);
+
+const T = {
+  es:{titulo:'Pago de tu visita', tituloOk:'¡Pago completado!', pagar:'Pagar {t} con tarjeta', yendo:'Abriendo el pago seguro…',
+    seguro:'Pago seguro con tarjeta a través de la pasarela de tu banco (Redsys). No guardamos los datos de tu tarjeta.',
+    contacto:'¿Alguna duda? Llámanos al 967 14 44 26 o escríbenos por WhatsApp al 686 93 07 60.',
+    codigo:'Código de reserva', visita:'Visita', visitaTxt:'Visita completa: 2 horas, 3 vinos y quesos manchegos', fecha:'Fecha', personas:'Personas',
+    adultos:'adultos', menores:'de 6 a 17 años', peques:'de 0 a 5 años', total:'Total', iva:'IVA incluido',
+    ok:'Gracias, {n}. Hemos recibido tu pago y tu visita queda reservada. ¡Nos vemos muy pronto en la bodega!',
+    comprobando:'Gracias, {n}. Estamos comprobando el pago con el banco… esto tarda unos segundos.',
+    tarda:'El banco aún no nos ha confirmado el pago. Si te ha llegado el cargo, está todo bien: te escribiremos para confirmarlo. Si no, puedes volver a intentarlo.',
+    ko:'El pago no se ha completado y no se ha hecho ningún cargo. Puedes intentarlo de nuevo.',
+    pruebas:'Modo de pruebas: no se cobra nada real.',
+    motivos:{ya_pagada:'Esta reserva ya está pagada. ¡Gracias!', pendiente_confirmar:'Tu solicitud aún está pendiente. Te escribiremos en cuanto la confirmemos, con el enlace para pagar.',
+      no_disponible:'Esta reserva ya no está activa. Si crees que es un error, llámanos.', fecha_pasada:'La fecha de esta reserva ya ha pasado.', sin_importe:'Esta reserva no tiene importe pendiente.',
+      enlace_no_valido:'Este enlace de pago no es válido. Revisa que lo has copiado entero o escríbenos.', general:'No hemos podido cargar el pago. Inténtalo de nuevo en un momento.'}},
+  en:{titulo:'Pay for your visit', tituloOk:'Payment complete!', pagar:'Pay {t} by card', yendo:'Opening secure payment…',
+    seguro:'Secure card payment through our bank’s gateway (Redsys). We never store your card details.',
+    contacto:'Any questions? Call +34 967 14 44 26 or WhatsApp +34 686 93 07 60.',
+    codigo:'Booking code', visita:'Visit', visitaTxt:'Full visit: 2 hours, 3 wines and Manchego cheese', fecha:'Date', personas:'Guests',
+    adultos:'adults', menores:'aged 6-17', peques:'aged 0-5', total:'Total', iva:'VAT included',
+    ok:'Thank you, {n}. We have received your payment and your visit is booked. See you very soon at the winery!',
+    comprobando:'Thank you, {n}. We are checking the payment with the bank… this takes a few seconds.',
+    tarda:'The bank has not confirmed the payment yet. If you see the charge, all is well: we will write to confirm. Otherwise you can try again.',
+    ko:'The payment was not completed and nothing was charged. You can try again.',
+    pruebas:'Test mode: nothing real is charged.',
+    motivos:{ya_pagada:'This booking is already paid. Thank you!', pendiente_confirmar:'Your request is still pending. We will write as soon as we confirm it, with the payment link.',
+      no_disponible:'This booking is no longer active. If you think this is a mistake, please call us.', fecha_pasada:'The date of this booking has passed.', sin_importe:'This booking has nothing left to pay.',
+      enlace_no_valido:'This payment link is not valid. Check you copied it in full, or write to us.', general:'We could not load the payment. Please try again in a moment.'}},
+};
+let lang = 'es', datos = null;
+const $ = (id)=>document.getElementById(id);
+const eur = (v)=>Number(v).toLocaleString(lang==='en'?'en-GB':'es-ES',{minimumFractionDigits:0,maximumFractionDigits:2})+' €';
+const fechaLarga = (iso,h)=>new Date(iso+'T12:00:00Z').toLocaleDateString(lang==='en'?'en-GB':'es-ES',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})+(h?' · '+h:'');
+
+async function llamar(cuerpo){
+  const r = await fetch(FN,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({codigo,token,...cuerpo})});
+  const j = await r.json().catch(()=>({error:'general'}));
+  if (!r.ok && !j.codigo) throw new Error(j.error||'general');
+  return j;
+}
+function fila(a,b){ const d=document.createElement('div'); d.className='fila'; const x=document.createElement('span'); x.textContent=a; const y=document.createElement('span'); y.textContent=b; d.append(x,y); return d; }
+
+function pintar(){
+  const t = T[lang];
+  document.documentElement.lang = lang;
+  document.querySelectorAll('.idioma button').forEach(b=>b.classList.toggle('activo',b.dataset.lang===lang));
+  $('contacto').textContent = t.contacto; $('seguro').textContent = t.seguro;
+  $('titulo').textContent = datos && (datos.pagado) ? t.tituloOk : t.titulo;
+  if (!datos) return;
+  const det = $('detalle'); det.replaceChildren();
+  const gente = `${datos.personas} ${t.adultos}${datos.menores?` + ${datos.menores} ${t.menores}`:''}${datos.peques?` + ${datos.peques} ${t.peques}`:''}`;
+  det.append(fila(t.codigo,datos.codigo), fila(t.visita,t.visitaTxt), fila(t.fecha,fechaLarga(datos.fecha,datos.hora)), fila(t.personas,gente));
+  const tot=document.createElement('div'); tot.className='total';
+  const a=document.createElement('span'); a.textContent=t.total; const s=document.createElement('small'); s.textContent=t.iva; a.append(s);
+  const b=document.createElement('span'); b.textContent=eur(datos.total); tot.append(a,b); det.append(tot);
+  det.classList.remove('oculto');
+  const puede = datos.puede_pagar;
+  $('pagar').textContent = t.pagar.replace('{t}', eur(datos.total));
+  $('pagar').classList.toggle('oculto', !puede); $('seguro').classList.toggle('oculto', !puede);
+  const res = $('resultado'); res.className='aviso oculto';
+  const n = datos.nombre || '';
+  if (datos.pagado) { res.className='aviso ok'; res.textContent = t.ok.replace('{n}',n).replace(', .','.'); }
+  else if (vuelta==='ok' && datos.comprobando) { res.className='aviso info'; res.textContent = t.comprobando.replace('{n}',n); }
+  else if (vuelta==='ok' && datos.tarda) { res.className='aviso info'; res.textContent = t.tarda; }
+  else if (vuelta==='ko') { res.className='aviso ko'; res.textContent = t.ko; }
+  else if (datos.motivo && datos.motivo!=='ya_pagada') { res.className='aviso info'; res.textContent = t.motivos[datos.motivo]||t.motivos.general; }
+}
+function error(clave){ const e=$('error'); e.textContent = T[lang].motivos[clave]||T[lang].motivos.general; e.classList.remove('oculto'); }
+
+async function cargar(){
+  try{
+    datos = await llamar({accion:'ver'});
+    if (!q.has('lang')) lang = datos.idioma==='en' ? 'en' : 'es';
+    // Al volver del banco, esperamos unos segundos a que llegue la confirmación
+    if (vuelta==='ok' && !datos.pagado){
+      datos.comprobando = true; pintar();
+      for (let i=0;i<8 && !datos.pagado;i++){ await new Promise(r=>setTimeout(r,2500)); datos = await llamar({accion:'ver'}); }
+      if (!datos.pagado) datos.tarda = true;
+    }
+    pintar();
+  }catch(e){ pintar(); error(e.message); }
+}
+
+$('pagar').onclick = async ()=>{
+  $('pagar').disabled = true; $('pagar').textContent = T[lang].yendo; $('error').classList.add('oculto');
+  try{
+    const j = await llamar({accion:'pagar'});
+    if (!j.url || !j.campos) throw new Error(j.error||'general');
+    if (j.entorno==='pruebas'){ $('pruebas').textContent=T[lang].pruebas; $('pruebas').classList.remove('oculto'); }
+    const f = $('tpv'); f.action = j.url; f.replaceChildren();
+    for (const [k,v] of Object.entries(j.campos)){ const i=document.createElement('input'); i.type='hidden'; i.name=k; i.value=v; f.append(i); }
+    f.submit();
+  }catch(e){ $('pagar').disabled=false; pintar(); error(e.message); }
+};
+document.querySelectorAll('.idioma button').forEach(b=>b.onclick=()=>{ lang=b.dataset.lang; pintar(); });
+if (q.get('lang')==='en') lang='en';
+pintar();
+if (!/^TF-[A-F0-9]{6}$/.test(codigo) || !/^[a-f0-9]{32}$/.test(token)) error('enlace_no_valido'); else cargar();
+</script>
+</body>
+</html>

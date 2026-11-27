@@ -56,6 +56,7 @@
   .exito .codigo{font-family:'Playfair Display',serif;font-size:34px;letter-spacing:2px;margin:10px 0}
   .nota{font-size:16px;color:var(--gris)}
   a{color:var(--barro)}
+  .boton-pago{display:inline-block;background:var(--barro);color:#fff;text-decoration:none;font-weight:700;font-size:21px;padding:16px 34px;border-radius:999px;margin:4px 0 6px}
   .cargando{color:var(--gris);font-style:italic}
   .calendario{background:#fff;border:1.5px solid var(--linea);border-radius:14px;padding:12px;max-width:460px}
   .cal-cab{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
@@ -139,6 +140,11 @@
     <h1 data-t="graciasT"></h1>
     <p data-t="graciasD"></p>
     <div class="codigo" id="codigo"></div>
+    <div id="bloquePago" class="oculto">
+      <p data-t="pagoTexto"></p>
+      <a id="botonPago" class="boton-pago" href="#" data-t="pagoBoton"></a>
+      <p class="nota" data-t="pagoSeguro"></p>
+    </div>
     <p class="nota" data-t="graciasNota"></p>
     <p><a href="https://torresfiloso.com" data-t="volver"></a></p>
   </section>
@@ -146,6 +152,7 @@
 
 <script>
 const SUPABASE_URL = 'https://rsuhivjxudmghqrqjbub.supabase.co';
+const EMBEBIDA_PAGO = ()=>new URLSearchParams(location.search).has('embebida');
 const SUPABASE_KEY = 'sb_publishable_fodpD3-9lvLM4N90-A6-Dg_5ffa9GIj';
 const NOTA_PRECIO = { es: '/ persona, IVA incluido', en: '/ person, VAT included' };
 const POLITICA_URL = 'https://torresfiloso.com/politica-de-privacidad/';
@@ -164,7 +171,7 @@ const T = {
     club:'Quiero entrar gratis en el Club de Amigos de la Bodega: acumular puntos que se convierten en regalos y descuentos exclusivos, y recibir sus novedades por correo.',
     enviar:'Reservar',cargando:'Cargando fechas…',plazas:n=>n+' plazas libres',lleno:'Completo',sinSabados:'Ahora mismo no hay fechas abiertas. Escríbenos a hola@torresfiloso.com.',grupoOk:'Grupo confirmado',grupoFalta:(m,f)=>'Se confirma al llegar a '+m+' adultos (faltan '+f+')',notaGrupo:'Las visitas en grupo se hacen a partir de 5 adultos. Si no se llega al mínimo, te avisamos con al menos 72 horas para cambiar de fecha o devolverte lo pagado.',
     total:'Total',precioConsulta:'Precio a confirmar',min:'min',vinos:n=>n+(n>1?' vinos':' vino'),
-    graciasT:'¡Reserva recibida!',graciasD:'Este es tu código de reserva:',graciasNota:'Te enviaremos la confirmación por correo. Si necesitas algo, llámanos al 967 14 44 26 o escríbenos por WhatsApp al 686 93 07 60.',
+    graciasT:'¡Reserva recibida!',pagoTexto:'Para asegurar tus plazas, completa ahora el pago. Si no se llega al mínimo de personas, te devolvemos el importe íntegro.',pagoBoton:'Pagar ahora',pagoSeguro:'Pago seguro con tarjeta a través de la pasarela del banco. También te enviamos el enlace por correo.',graciasD:'Este es tu código de reserva:',graciasNota:'Te enviaremos la confirmación por correo. Si necesitas algo, llámanos al 967 14 44 26 o escríbenos por WhatsApp al 686 93 07 60.',
     volver:'Volver a la web',
     err:{email_invalido:'Revisa el correo electrónico.',nombre_obligatorio:'Escribe tu nombre.',mayor_edad_obligatorio:'Necesitamos que confirmes la mayoría de edad.',
       condiciones_obligatorias:'Para reservar tienes que aceptar la política de privacidad.',sin_plazas:'Ya no quedan plazas suficientes ese día. Elige otro, por favor.',
@@ -182,7 +189,7 @@ const T = {
     club:'I want to join the Friends of the Winery Club for free: collect points that turn into gifts and exclusive discounts, and receive its news by email.',
     enviar:'Book',cargando:'Loading dates…',plazas:n=>n+' places left',lleno:'Full',sinSabados:'There are no dates open right now. Write to hola@torresfiloso.com.',grupoOk:'Group confirmed',grupoFalta:(m,f)=>'Confirmed once '+m+' adults join ('+f+' to go)',notaGrupo:'Group visits run from 5 adults. If the minimum is not reached, we will let you know at least 72 hours ahead to change the date or refund you.',
     total:'Total',precioConsulta:'Price to be confirmed',min:'min',vinos:n=>n+(n>1?' wines':' wine'),
-    graciasT:'Booking received!',graciasD:'Your booking code:',graciasNota:'We will send you the confirmation by email. If you need anything, call +34 967 14 44 26 or WhatsApp +34 686 93 07 60.',
+    graciasT:'Booking received!',pagoTexto:'To secure your places, please complete the payment now. If the minimum group size is not reached, we refund you in full.',pagoBoton:'Pay now',pagoSeguro:'Secure card payment through the bank’s gateway. We have also emailed you the link.',graciasD:'Your booking code:',graciasNota:'We will send you the confirmation by email. If you need anything, call +34 967 14 44 26 or WhatsApp +34 686 93 07 60.',
     volver:'Back to the website',
     err:{email_invalido:'Please check your email.',nombre_obligatorio:'Please write your name.',mayor_edad_obligatorio:'Please confirm everyone tasting is over 18.',
       condiciones_obligatorias:'Please accept the privacy policy to book.',sin_plazas:'Not enough places left that day. Please choose another.',
@@ -368,6 +375,10 @@ $('enviar').onclick = async ()=>{
   try{
     const res = await api('/rest/v1/rpc/crear_reserva',{method:'POST',body:JSON.stringify({p})});
     $('codigo').textContent=res.codigo;
+    if(estado.tipo==='compartida' && res.pago_token && Number(res.total)>0 && !EMBEBIDA_PAGO()){
+      $('botonPago').href='pagar.html?c='+encodeURIComponent(res.codigo)+'&t='+encodeURIComponent(res.pago_token)+(lang==='en'?'&lang=en':'');
+      $('bloquePago').classList.remove('oculto');
+    }
     if(estado.tipo==='privada'){ document.querySelector('[data-t=graciasT]').textContent=T[lang].graciasTPriv; document.querySelector('[data-t=graciasNota]').textContent=T[lang].graciasNotaPriv; }
     $('formulario').classList.add('oculto'); $('hecho').classList.remove('oculto'); window.scrollTo(0,0);
   }catch(e){

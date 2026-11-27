@@ -34,7 +34,7 @@
   input,select,textarea{width:100%;font:inherit;padding:10px 12px;border:1.5px solid var(--linea);border-radius:10px;background:#fff}
   .fila{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
   button.principal{margin-top:18px;background:var(--tinta);color:#fff;border:0;border-radius:12px;padding:14px 20px;font-size:18px;font-weight:600;cursor:pointer}
-  .gris{color:var(--gris)} .error{color:var(--error);font-weight:600}
+  .gris{color:var(--gris)} .pagado-ok{color:#2f6b3a;font-weight:700;margin:4px 0} .pendiente-pago{color:#a5532f;font-weight:700;margin:4px 0} .error{color:var(--error);font-weight:600}
   .oculto{display:none}
   #marco:not(.oculto){display:flex}
   table{width:100%;border-collapse:collapse;background:#fff;font-size:16px}
@@ -211,6 +211,28 @@ const nombreCorto=n=>(n||'').split(' ')[0];
 // ---------- Plantillas de mensajes ----------
 function duracionTexto(r,l){ const m=(experiencias.find(e=>e.id===r.experiencia_id)||{}).duracion_min||120; const h=m/60;
   return l==='en' ? (h===1?'1 hour':h+' hours') : (h===1?'1 hora':(h===1.5?'1 hora y media':h+' horas')); }
+const PAGAR_URL='https://rtorrcar.github.io/catas-torres-filoso/reservas/pagar.html';
+function enlacePago(r){ return PAGAR_URL+'?c='+encodeURIComponent(r.codigo)+'&t='+encodeURIComponent(r.pago_token||''); }
+async function copiarPago(id){
+  const r=reservasCache[id]; if(!r) return; const url=enlacePago(r);
+  try{ await navigator.clipboard.writeText(url); alert('Enlace de pago copiado. Pégalo donde quieras.'); }catch(e){ prompt('Copia el enlace de pago:',url); }
+}
+function waPago(r){
+  const wa=telWA(r.clientes.telefono); if(!wa) return '';
+  const t=r.idioma==='en'
+    ? `Hi ${nombreCorto(r.clientes.nombre)}! Here is the link to pay for your visit to Bodegas Torres Filoso (${r.codigo}, ${r.precio_total} €): ${enlacePago(r)}`
+    : `¡Hola ${nombreCorto(r.clientes.nombre)}! Te paso el enlace para pagar tu visita a Bodegas Torres Filoso (${r.codigo}, ${r.precio_total} €): ${enlacePago(r)}`;
+  return `<a target="_blank" href="https://wa.me/${wa}?text=${encodeURIComponent(t)}">WhatsApp enlace de pago</a>`;
+}
+async function cambiarPagado(id){
+  const r=reservasCache[id]; if(!r) return;
+  if(r.pagado){
+    if(!confirm(r.pago_metodo==='tarjeta online'?'Esta reserva se pagó online con tarjeta. ¿Seguro que quieres marcarla como NO pagada? (Si hay que devolver el dinero, se hace desde el portal de Redsys.)':'¿Marcar como no pagada?')) return;
+    return actualizar(id,{pagado:false,pagado_at:null,pago_metodo:null});
+  }
+  actualizar(id,{pagado:true,pagado_at:new Date().toISOString(),pago_metodo:'en bodega'});
+}
+const reservasCache={};
 function plantillaConfirmacion(r){
   const c=r.clientes, l=r.idioma, hora=(r.hora||'').slice(0,5), comp=r.tipo==='compartida';
   if(l==='en') return {asunto:'Your visit to Bodegas Torres Filoso · '+r.codigo, texto:
@@ -230,6 +252,7 @@ If you come by car, there is usually space in the nearby streets, especially her
 If you would like a recommendation for lunch nearby, we will be happy to share ours.
 
 Booking code: ${r.codigo}
+${r.pagado?'Your payment is confirmed. Thank you!':'You can pay securely by card here: '+enlacePago(r)}
 
 See you very soon!`};
   return {asunto:'Tu visita a Bodegas Torres Filoso · '+r.codigo, texto:
@@ -249,6 +272,7 @@ Si venís en coche, para aparcar siempre suele haber hueco en las calles de alre
 Si necesitas alguna recomendación para comer por la zona, estaremos encantados de compartir nuestra opinión.
 
 Tu código de reserva: ${r.codigo}
+${r.pagado?'Tu pago está confirmado. ¡Gracias!':'Puedes pagar de forma segura con tarjeta aquí: '+enlacePago(r)}
 
 ¡Nos vemos muy pronto!`};
 }
@@ -299,11 +323,13 @@ async function cargarReservas(){
   if(!lista.length){ c.innerHTML='<p class="gris">No hay reservas en esta vista.</p>'; return; }
   let html='', dia='';
   lista.forEach(r=>{
+    reservasCache[r.id]=r;
     if(r.fecha!==dia){ dia=r.fecha; html+=`<div class="dia">${fechaLarga(r.fecha)}</div>`; }
     const cl=r.clientes||{};
     html+=`<div class="tarjeta${r.codigo===codigoAbrir?' destacada':''}" data-id="${r.id}" data-codigo="${r.codigo}">
       <div><span class="badge ${r.estado}">${r.estado.replace('_',' ')}</span> <strong>${(r.hora||'').slice(0,5)} · ${esc(cl.nombre)}</strong> · ${r.personas} adultos${r.menores?' + '+r.menores+' menores':''}${r.peques?' + '+r.peques+' peques':''} · ${esc(expNombre(r.experiencia_id))} · ${r.tipo}${r.tipo==='privada'?' · cata en '+(r.idioma_cata==='en'?'inglés':'español'):''}${r.idioma==='en'?' · cliente EN':''}</div>
       <div class="gris">${esc(r.codigo)} · ${cl.email&&!cl.email.endsWith('.local')?esc(cl.email):'sin correo'}${cl.telefono?' · '+esc(cl.telefono):''} · ${r.origen}${cl.acepta_comunicaciones?' · Amigo ✓':''}${r.precio_total!=null?' · '+r.precio_total+' €':''}</div>
+      ${r.pagado?`<div class="pagado-ok">💳 Pagado${r.pago_metodo?' ('+esc(r.pago_metodo)+')':''}${r.pagado_at?' el '+new Date(r.pagado_at).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}</div>`:(r.precio_total>0&&r.estado!=='cancelada'?`<div class="pendiente-pago">Pendiente de pago</div>`:'')}
       ${r.alergias?`<div><strong>Alergias:</strong> ${esc(r.alergias)}</div>`:''}
       ${r.notas_cliente?`<div><strong>Nota del cliente:</strong> ${esc(r.notas_cliente)}</div>`:''}
       <label>Notas internas</label><input value="${esc(r.notas_internas)}" onchange="actualizar(${r.id},{notas_internas:this.value})">
@@ -312,9 +338,10 @@ async function cargarReservas(){
         <button onclick="actualizar(${r.id},{estado:'asistida'})">Asistió</button>
         <button onclick="actualizar(${r.id},{estado:'no_show'})">No vino</button>
         <button onclick="if(confirm('¿Cancelar esta reserva?'))actualizar(${r.id},{estado:'cancelada'})">Cancelar</button>
-        <button onclick="actualizar(${r.id},{pagado:${!r.pagado}})">${r.pagado?'Pagado ✓':'Marcar pagado'}</button>
+        <button onclick="cambiarPagado(${r.id})">${r.pagado?'Pagado ✓':'Marcar pagado'}</button>
       </div>
       <div class="acciones">${r.estado!=='cancelada'?`<button onclick="enviarConfirmacionPreguntando(${r.id}).then(cargarReservas)">✉ ${r.confirmacion_enviada_at?'Reenviar':'Enviar'} confirmación</button>`:''}${enlaces(r,'conf').replace(/<a href="mailto:[^>]*>[^<]*<\/a>/,'')}${enlaces(r,'gracias')}</div>
+      ${!r.pagado&&r.precio_total>0&&r.estado!=='cancelada'&&(r.tipo==='compartida'||r.estado==='confirmada')?`<div class="acciones"><button onclick="copiarPago(${r.id})">🔗 Copiar enlace de pago</button>${waPago(r)}</div>`:''}
       ${r.confirmacion_enviada_at?`<div class="gris">Confirmación enviada el ${new Date(r.confirmacion_enviada_at).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</div>`:''}
     </div>`;
   });

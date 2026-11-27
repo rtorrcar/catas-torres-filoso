@@ -15,6 +15,10 @@ const RESPONDER_A = 'rocio@torresfiloso.com';
 const MAPS = 'https://maps.app.goo.gl/8Kc5cuT3JJLXF7nj6';
 const PARKING = 'https://maps.app.goo.gl/52wijkhJGVecuZWr9';
 const LOGO = 'https://rtorrcar.github.io/catas-torres-filoso/reservas/icono-192.png';
+const PAGAR = 'https://rtorrcar.github.io/catas-torres-filoso/reservas/pagar.html';
+const enlacePago = (r: any) => `${PAGAR}?c=${encodeURIComponent(r.codigo)}&t=${r.pago_token}`;
+const boton = (href: string, txt: string) =>
+  `<a href="${href}" style="display:inline-block;background:#a5532f;color:#ffffff;text-decoration:none;font-weight:700;font-size:19px;padding:14px 30px;border-radius:999px">${txt}</a>`;
 
 const transporte = nodemailer.createTransport({
   host: 'smtp.serviciodecorreo.es', port: 465, secure: true,
@@ -83,13 +87,15 @@ function componer(tipo: string, r: any) {
       ? [`Hi ${nombre}!`,
         grupo ? `We have received your booking for ${fecha} at ${hora}. Thank you for choosing Bodegas Torres Filoso.`
               : `We have received your private visit request for ${fecha} at ${hora}. We will review it and confirm as soon as possible.`,
-        grupo ? 'Group visits run from 5 adults. We will send you the confirmation with every detail; if the minimum is not reached, we will let you know at least 72 hours ahead.'
-              : 'This is a request: the booking and payment stay pending until we confirm by email.']
+        grupo ? 'Group visits run from 5 adults. We will send you the confirmation with every detail; if the minimum is not reached, we will let you know at least 72 hours ahead and refund your payment in full.'
+              : 'This is a request: the booking and payment stay pending until we confirm by email.',
+        ...(grupo && !r.pagado ? [`To secure your places, please complete the payment here:<br><br>${boton(enlacePago(r), 'Pay now')}`] : [])]
       : [`¡Hola ${nombre}!`,
         grupo ? `Hemos recibido tu reserva para el ${fecha} a las ${hora}. Gracias por elegir Bodegas Torres Filoso.`
               : `Hemos recibido tu solicitud de visita privada para el ${fecha} a las ${hora}. La revisamos y te confirmamos en cuanto podamos.`,
-        grupo ? 'Las visitas en grupo se hacen a partir de 5 adultos. Te enviaremos la confirmación con todos los detalles y, si no se llega al mínimo, te avisamos con al menos 72 horas.'
-              : 'Es una solicitud: la reserva y el pago quedan pendientes hasta que te confirmemos por correo.'];
+        grupo ? 'Las visitas en grupo se hacen a partir de 5 adultos. Te enviaremos la confirmación con todos los detalles y, si no se llega al mínimo, te avisamos con al menos 72 horas y te devolvemos el importe íntegro.'
+              : 'Es una solicitud: la reserva y el pago quedan pendientes hasta que te confirmemos por correo.',
+        ...(grupo && !r.pagado ? [`Para asegurar tus plazas, completa el pago aquí:<br><br>${boton(enlacePago(r), 'Pagar ahora')}`] : [])];
     return {
       asunto: en ? (grupo ? `Booking received · ${r.codigo}` : `Request received · ${r.codigo}`) : (grupo ? `Reserva recibida · ${r.codigo}` : `Solicitud recibida · ${r.codigo}`),
       html: plantilla(p, resumen, en),
@@ -99,7 +105,8 @@ function componer(tipo: string, r: any) {
   // confirmación (texto de Rocío)
   const pago = r.pagado
     ? (en ? 'Your payment is confirmed. Thank you!' : 'Tu pago está confirmado. ¡Gracias!')
-    : (en ? 'We will send you the payment details shortly.' : 'En breve te enviamos las indicaciones para el pago.');
+    : (en ? `You can pay securely by card here:<br><br>${boton(enlacePago(r), 'Pay now')}`
+          : `Puedes pagar de forma segura con tarjeta aquí:<br><br>${boton(enlacePago(r), 'Pagar ahora')}`);
   const p = en
     ? [`Hi ${nombre}!`,
       'Your visit to Bodegas Torres Filoso is just around the corner, and we wanted to share a few details so you enjoy it to the full.',
