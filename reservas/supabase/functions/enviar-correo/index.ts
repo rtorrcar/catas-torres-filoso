@@ -1,0 +1,166 @@
+import { createClient } from 'jsr:@supabase/supabase-js@2';
+import nodemailer from 'npm:nodemailer@6.9.16';
+
+// Envía los correos a clientes desde enoturismo@torresfiloso.com.
+// tipos: 'recibida' (al reservar en la web), 'confirmacion' (cuando la bodega confirma), 'prueba'.
+// La llama el trigger de reservas (x-aviso-token) o el panel (sesión de una administradora).
+
+const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+const cors = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-aviso-token',
+};
+const REMITE = 'enoturismo@torresfiloso.com';
+const RESPONDER_A = 'rocio@torresfiloso.com';
+const MAPS = 'https://maps.app.goo.gl/8Kc5cuT3JJLXF7nj6';
+const PARKING = 'https://maps.app.goo.gl/52wijkhJGVecuZWr9';
+const LOGO = 'https://rtorrcar.github.io/catas-torres-filoso/reservas/icono-192.png';
+
+const transporte = nodemailer.createTransport({
+  host: 'smtp.serviciodecorreo.es', port: 465, secure: true,
+  auth: { user: REMITE, pass: Deno.env.get('SMTP_PASSWORD') },
+});
+
+async function secreto(clave: string) {
+  const { data } = await sb.from('secretos').select('valor').eq('clave', clave).single();
+  return data?.valor as string | undefined;
+}
+async function esAdmin(req: Request) {
+  const jwt = (req.headers.get('authorization') || '').replace('Bearer ', '');
+  if (!jwt) return false;
+  const { data } = await sb.auth.getUser(jwt);
+  const u = data?.user;
+  if (!u?.email || !u.email_confirmed_at) return false;
+  const { data: a } = await sb.from('admins').select('email').eq('email', u.email.toLowerCase()).maybeSingle();
+  return !!a;
+}
+const esc = (s: unknown) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const nombreCorto = (n: string) => (n || '').trim().split(/\s+/)[0] || '';
+const fechaLarga = (iso: string, en: boolean) =>
+  new Date(iso + 'T12:00:00Z').toLocaleDateString(en ? 'en-GB' : 'es-ES', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+const eur = (v: number) => Number(v).toLocaleString('es-ES', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' €';
+
+function plantilla(parrafos: string[], resumen: [string, string][], en: boolean) {
+  const filas = resumen.map(([a, b]) =>
+    `<tr><td style="padding:8px 0;border-bottom:1px solid #e5dccd;color:#6b645b">${esc(a)}</td><td style="padding:8px 0;border-bottom:1px solid #e5dccd;text-align:right;font-weight:700">${esc(b)}</td></tr>`).join('');
+  const cuerpo = parrafos.map((p) => `<p style="margin:0 0 16px">${p}</p>`).join('');
+  return `<!DOCTYPE html><html><body style="margin:0;background:#f6f1e8;font-family:Georgia,'Times New Roman',serif;color:#1c1a17">
+  <div style="max-width:600px;margin:0 auto;padding:24px 18px">
+    <div style="text-align:center;margin-bottom:18px"><img src="${LOGO}" width="110" height="110" alt="Bodegas Torres Filoso"></div>
+    <div style="background:#ffffff;border-radius:14px;padding:26px 24px;font-size:18px;line-height:1.6">
+      ${cuerpo}
+      <table style="width:100%;border-collapse:collapse;font-size:17px;margin:8px 0 18px">${filas}</table>
+      <p style="margin:0">${en ? 'See you very soon!' : '¡Nos vemos muy pronto!'}</p>
+      <p style="margin:18px 0 0;font-size:16px;color:#6b645b">Rocío · Bodegas Torres Filoso<br>C/ Nueva, 9 · Villarrobledo<br>967 14 44 26 · 686 93 07 60</p>
+    </div>
+  </div></body></html>`;
+}
+function aTexto(html: string) {
+  return html.replace(/<br>/g, '\n').replace(/<\/p>|<\/tr>/g, '\n').replace(/<\/td>/g, '  ').replace(/<a [^>]*href="([^"]+)"[^>]*>([^<]*)<\/a>/g, '$2 ($1)')
+    .replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+function componer(tipo: string, r: any) {
+  const en = r.idioma === 'en';
+  const c = r.clientes || {};
+  const nombre = esc(nombreCorto(c.nombre));
+  const fecha = fechaLarga(r.fecha, en);
+  const hora = r.hora ? String(r.hora).slice(0, 5) : (en ? 'to be confirmed' : 'por confirmar');
+  const grupo = r.tipo === 'compartida';
+  const gente = `${r.personas} ${en ? 'adults' : 'adultos'}${r.menores ? ` + ${r.menores} ${en ? 'aged 6-17' : 'de 6 a 17 años'}` : ''}${r.peques ? ` + ${r.peques} ${en ? 'aged 0-5' : 'de 0 a 5 años'}` : ''}`;
+  const resumen: [string, string][] = [
+    [en ? 'Booking code' : 'Código de reserva', r.codigo],
+    [en ? 'Visit' : 'Visita', en ? 'Full visit: 2 hours, 3 wines and Manchego cheese' : 'Visita completa: 2 horas, 3 vinos y quesos manchegos'],
+    [en ? 'Date' : 'Fecha', `${fecha} · ${hora}`],
+    [en ? 'Guests' : 'Personas', gente],
+  ];
+  if (!grupo) resumen.push([en ? 'Tasting language' : 'Idioma de la cata', r.idioma_cata === 'en' ? 'English' : 'Español']);
+  if (r.precio_total != null) resumen.push([en ? 'Total (VAT incl.)' : 'Total (IVA incluido)', eur(r.precio_total)]);
+  const ubic = `<a href="${MAPS}" style="color:#a5532f">C/ Nueva, 9, Villarrobledo</a>`;
+
+  if (tipo === 'recibida') {
+    const p = en
+      ? [`Hi ${nombre}!`,
+        grupo ? `We have received your booking for ${fecha} at ${hora}. Thank you for choosing Bodegas Torres Filoso.`
+              : `We have received your private visit request for ${fecha} at ${hora}. We will review it and confirm as soon as possible.`,
+        grupo ? 'Group visits run from 5 adults. We will send you the confirmation with every detail; if the minimum is not reached, we will let you know at least 72 hours ahead.'
+              : 'This is a request: the booking and payment stay pending until we confirm by email.']
+      : [`¡Hola ${nombre}!`,
+        grupo ? `Hemos recibido tu reserva para el ${fecha} a las ${hora}. Gracias por elegir Bodegas Torres Filoso.`
+              : `Hemos recibido tu solicitud de visita privada para el ${fecha} a las ${hora}. La revisamos y te confirmamos en cuanto podamos.`,
+        grupo ? 'Las visitas en grupo se hacen a partir de 5 adultos. Te enviaremos la confirmación con todos los detalles y, si no se llega al mínimo, te avisamos con al menos 72 horas.'
+              : 'Es una solicitud: la reserva y el pago quedan pendientes hasta que te confirmemos por correo.'];
+    return {
+      asunto: en ? (grupo ? `Booking received · ${r.codigo}` : `Request received · ${r.codigo}`) : (grupo ? `Reserva recibida · ${r.codigo}` : `Solicitud recibida · ${r.codigo}`),
+      html: plantilla(p, resumen, en),
+    };
+  }
+
+  // confirmación (texto de Rocío)
+  const pago = r.pagado
+    ? (en ? 'Your payment is confirmed. Thank you!' : 'Tu pago está confirmado. ¡Gracias!')
+    : (en ? 'We will send you the payment details shortly.' : 'En breve te enviamos las indicaciones para el pago.');
+  const p = en
+    ? [`Hi ${nombre}!`,
+      'Your visit to Bodegas Torres Filoso is just around the corner, and we wanted to share a few details so you enjoy it to the full.',
+      `We look forward to seeing you on <strong>${fecha} at ${hora}</strong> at ${ubic}.`,
+      `The experience lasts about 2 hours.${grupo ? ' Other guests will join, so please be on time.' : ''} Please avoid strong perfumes, as they can interfere with the tasting.`,
+      'If you have any allergy or intolerance, let us know in advance so we can adapt.',
+      `If you come by car, there is usually space in the nearby streets, <a href="${PARKING}" style="color:#a5532f">especially here</a>.`,
+      'If you would like a recommendation for lunch nearby, we will be happy to share ours.',
+      pago]
+    : [`¡Hola ${nombre}!`,
+      'Ya queda muy poquito para tu visita a Bodegas Torres Filoso y queríamos enviarte unos detalles para que disfrutes al máximo.',
+      `Te esperamos el <strong>${fecha} a las ${hora}</strong> en ${ubic}.`,
+      `La experiencia dura unas 2 horas${grupo ? ', y asistirá más gente, por lo que rogamos puntualidad' : ''}. Te pedimos evitar el uso de perfumes fuertes, ya que pueden interferir en la cata.`,
+      'Si tienes alguna alergia o intolerancia, avísanos con antelación para poder adaptarnos.',
+      `Si venís en coche, para aparcar siempre suele haber hueco en las calles de alrededor, <a href="${PARKING}" style="color:#a5532f">en especial aquí</a>.`,
+      'Si necesitas alguna recomendación para comer por la zona, estaremos encantados de compartir nuestra opinión.',
+      pago];
+  return { asunto: en ? `Your visit to Bodegas Torres Filoso · ${r.codigo}` : `Tu visita a Bodegas Torres Filoso · ${r.codigo}`, html: plantilla(p, resumen, en) };
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
+  const body = await req.json().catch(() => ({}));
+  const tokenOk = !!req.headers.get('x-aviso-token') && req.headers.get('x-aviso-token') === (await secreto('aviso_token'));
+  const admin = tokenOk ? false : await esAdmin(req);
+  if (!tokenOk && !admin) return new Response('No autorizado', { status: 401, headers: cors });
+
+  const tipo = String(body.tipo || '');
+  const responder = (d: unknown, status = 200) => new Response(JSON.stringify(d), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
+
+  try {
+    if (tipo === 'prueba') {
+      if (!admin && !tokenOk) return responder({ error: 'no_autorizado' }, 401);
+      const para = RESPONDER_A;
+      await transporte.sendMail({
+        from: `"Bodegas Torres Filoso" <${REMITE}>`, to: para, replyTo: RESPONDER_A,
+        subject: 'Prueba de correo de reservas',
+        text: 'Si lees esto, los correos de reservas salen bien desde enoturismo@torresfiloso.com.',
+      });
+      await sb.from('correos_log').insert({ tipo, para, ok: true });
+      return responder({ ok: true, para });
+    }
+    if (!['recibida', 'confirmacion'].includes(tipo)) return responder({ error: 'tipo_no_valido' }, 400);
+    // Las confirmaciones solo las puede pedir una administradora desde el panel
+    if (tipo === 'confirmacion' && !admin) return responder({ error: 'no_autorizado' }, 401);
+
+    let q = sb.from('reservas').select('*, clientes(nombre,email,acepta_comunicaciones)');
+    q = body.reserva_id ? q.eq('id', body.reserva_id) : q.eq('codigo', String(body.codigo || ''));
+    const { data: r } = await q.single();
+    if (!r) return responder({ error: 'no_existe' }, 404);
+    if (tipo === 'recibida' && (r.origen !== 'web' || r.recibida_enviada_at)) return responder({ ok: true, omitido: true });
+    const para = r.clientes?.email;
+    if (!para || para.endsWith('.local')) return responder({ error: 'sin_correo' }, 400);
+
+    const m = componer(tipo, r);
+    await transporte.sendMail({ from: `"Bodegas Torres Filoso" <${REMITE}>`, to: para, replyTo: RESPONDER_A, subject: m.asunto, html: m.html, text: aTexto(m.html) });
+    await sb.from('reservas').update(tipo === 'recibida' ? { recibida_enviada_at: new Date().toISOString() } : { confirmacion_enviada_at: new Date().toISOString() }).eq('id', r.id);
+    await sb.from('correos_log').insert({ reserva_id: r.id, tipo, para, ok: true });
+    return responder({ ok: true, para });
+  } catch (e: any) {
+    await sb.from('correos_log').insert({ reserva_id: body.reserva_id ?? null, tipo, ok: false, error: String(e?.message || e).slice(0, 300) });
+    return responder({ error: 'envio_fallido', detalle: String(e?.message || e).slice(0, 200) }, 500);
+  }
+});

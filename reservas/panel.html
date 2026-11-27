@@ -143,6 +143,7 @@
         <label>Alergias</label><input id="nAlergias">
         <label>Notas internas</label><textarea id="nNotas"></textarea>
         <label style="font-weight:400"><input type="checkbox" id="nConsent" style="width:auto"> Ha aceptado recibir comunicaciones (Amigo de la Bodega)</label>
+        <label style="font-weight:400"><input type="checkbox" id="nEnviar" style="width:auto"> Enviar confirmación al cliente por correo</label>
         <button class="principal" id="nGuardar">Guardar reserva</button>
         <p id="nMsg"></p>
       </div>
@@ -307,13 +308,14 @@ async function cargarReservas(){
       ${r.notas_cliente?`<div><strong>Nota del cliente:</strong> ${esc(r.notas_cliente)}</div>`:''}
       <label>Notas internas</label><input value="${esc(r.notas_internas)}" onchange="actualizar(${r.id},{notas_internas:this.value})">
       <div class="acciones">
-        ${r.estado==='solicitada'?`<button class="fuerte" onclick="actualizar(${r.id},{estado:'confirmada',confirmada_at:new Date().toISOString()})">Confirmar</button>`:''}
+        ${r.estado==='solicitada'?`<button class="fuerte" onclick="aceptarReserva(${r.id}).then(cargarReservas)">Confirmar</button>`:''}
         <button onclick="actualizar(${r.id},{estado:'asistida'})">Asistió</button>
         <button onclick="actualizar(${r.id},{estado:'no_show'})">No vino</button>
         <button onclick="if(confirm('¿Cancelar esta reserva?'))actualizar(${r.id},{estado:'cancelada'})">Cancelar</button>
         <button onclick="actualizar(${r.id},{pagado:${!r.pagado}})">${r.pagado?'Pagado ✓':'Marcar pagado'}</button>
       </div>
-      <div class="acciones">${enlaces(r,'conf')}${enlaces(r,'gracias')}</div>
+      <div class="acciones">${r.estado!=='cancelada'?`<button onclick="enviarConfirmacionPreguntando(${r.id}).then(cargarReservas)">✉ ${r.confirmacion_enviada_at?'Reenviar':'Enviar'} confirmación</button>`:''}${enlaces(r,'conf').replace(/<a href="mailto:[^>]*>[^<]*<\/a>/,'')}${enlaces(r,'gracias')}</div>
+      ${r.confirmacion_enviada_at?`<div class="gris">Confirmación enviada el ${new Date(r.confirmacion_enviada_at).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</div>`:''}
     </div>`;
   });
   c.innerHTML=html;
@@ -335,7 +337,7 @@ async function pintarSabados(){
   const tarjetaPrivada=r=>{ const cl=r.clientes||{};
     return `<div class="tarjeta" style="border-left:5px solid var(--barro)"><strong style="text-transform:capitalize">${fechaLarga(r.fecha)} · ${(r.hora||'').slice(0,5)}</strong> · Visita privada <span class="badge ${r.estado}">${r.estado==='solicitada'?'pendiente de aceptar':'confirmada'}</span>
       <div><strong>${esc(cl.nombre)}</strong> · ${r.personas} adultos${r.menores?' + '+r.menores+' menores':''}${r.peques?' + '+r.peques+' peques':''} · cata en ${r.idioma_cata==='en'?'inglés':'español'}${r.precio_total!=null?' · '+r.precio_total+' €':''}</div>
-      <div class="acciones">${r.estado==='solicitada'?`<button class="fuerte" onclick="actualizar(${r.id},{estado:'confirmada',confirmada_at:new Date().toISOString()}).then(pintarSabados)">Aceptar</button><button onclick="if(confirm('¿Rechazar esta solicitud?'))actualizar(${r.id},{estado:'cancelada'}).then(pintarSabados)">Rechazar</button>`:''}${cl.telefono?`<a href="tel:${esc(cl.telefono)}">Llamar</a>`:''}</div></div>`; };
+      <div class="acciones">${r.estado==='solicitada'?`<button class="fuerte" onclick="aceptarReserva(${r.id}).then(pintarSabados)">Aceptar</button><button onclick="if(confirm('¿Rechazar esta solicitud?'))actualizar(${r.id},{estado:'cancelada'}).then(pintarSabados)">Rechazar</button>`:''}${cl.telefono?`<a href="tel:${esc(cl.telefono)}">Llamar</a>`:''}</div></div>`; };
   const tarjetaSesion=s=>{
     const ocup=(s.reservas||[]).filter(r=>['solicitada','confirmada','asistida'].includes(r.estado)).reduce((a,r)=>a+r.personas+r.menores+r.peques,0);
     const adultos=(s.reservas||[]).filter(r=>['solicitada','confirmada','asistida'].includes(r.estado)).reduce((a,r)=>a+r.personas,0);
@@ -355,9 +357,29 @@ async function pintarSabados(){
   todo.sort((a,b)=>a.f<b.f?-1:a.f>b.f?1:0);
   $('listaSabados').innerHTML=todo.map(x=>x.html).join('')||'<p class="gris">No hay fechas próximas.</p>';
 }
+async function enviarCorreo(datos){
+  try{ await sesionFresca(); const r=await fetch(SUPABASE_URL+'/functions/v1/enviar-correo',{method:'POST',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+sesion.access_token,'Content-Type':'application/json'},body:JSON.stringify(datos)});
+    const d=await r.json().catch(()=>({})); return r.ok?d:{ok:false,error:d.error||('error '+r.status)}; }
+  catch(e){ return {ok:false,error:e.message}; }
+}
+const textoErrorCorreo=e=>e.error==='sin_correo'?'esta reserva no tiene correo':(e.error||'error desconocido');
+async function enviarConfirmacionPreguntando(id){
+  if(!confirm('¿Enviar ahora la confirmación por correo a este cliente?')) return;
+  const e=await enviarCorreo({reserva_id:id,tipo:'confirmacion'});
+  alert(e.ok?'Confirmación enviada a '+e.para:'No se ha podido enviar: '+textoErrorCorreo(e));
+}
+async function aceptarReserva(id){
+  await actualizar(id,{estado:'confirmada',confirmada_at:new Date().toISOString()});
+  if(confirm('Reserva confirmada. ¿Enviar también la confirmación por correo al cliente?')){
+    const e=await enviarCorreo({reserva_id:id,tipo:'confirmacion'});
+    alert(e.ok?'Confirmación enviada a '+e.para:'No se ha podido enviar: '+textoErrorCorreo(e));
+  }
+}
 async function confirmarFecha(id){
   if(!confirm('¿Confirmar todas las reservas pendientes de este día?')) return;
-  try{ await api('/rest/v1/reservas?sesion_id=eq.'+id+'&estado=eq.solicitada',{method:'PATCH',body:JSON.stringify({estado:'confirmada',confirmada_at:new Date().toISOString()})}); pintarSabados(); }
+  try{ const conf=await api('/rest/v1/reservas?sesion_id=eq.'+id+'&estado=eq.solicitada',{method:'PATCH',body:JSON.stringify({estado:'confirmada',confirmada_at:new Date().toISOString()})});
+    if(conf.length && confirm('¿Enviar también la confirmación por correo a las '+conf.length+' reservas?')){ let ok=0; for(const r of conf){ const e=await enviarCorreo({reserva_id:r.id,tipo:'confirmacion'}); if(e.ok) ok++; } alert('Correos enviados: '+ok+' de '+conf.length); }
+    pintarSabados(); }
   catch(e){ alert(e.message); }
 }
 async function editarSesion(id,c){ try{ await api('/rest/v1/sesiones?id=eq.'+id,{method:'PATCH',body:JSON.stringify(c)}); pintarSabados(); }catch(e){ alert(e.message); } }
@@ -382,6 +404,8 @@ $('nGuardar').onclick=async()=>{
     personas:Number($('nPersonas').value),menores:Number($('nMenores').value),peques:Number($('nPeques').value),origen:$('nOrigen').value,email:$('nEmail').value,telefono:$('nTel').value,precio_total:$('nPrecio').value,
     alergias:$('nAlergias').value,notas:$('nNotas').value,acepta_comunicaciones:$('nConsent').checked};
   try{ const r=await api('/rest/v1/rpc/crear_reserva_admin',{method:'POST',body:JSON.stringify({p})}); $('nMsg').innerHTML='<strong>Guardada: '+r.codigo+'</strong>';
+    if($('nEnviar').checked){ const e=await enviarCorreo({codigo:r.codigo,tipo:'confirmacion'}); $('nMsg').innerHTML+= e.ok?' · confirmación enviada a '+esc(e.para):' · <span class="error">no se ha podido enviar el correo ('+esc(e.error||'')+')</span>'; }
+    $('nEnviar').checked=false;
     ['nNombre','nEmail','nTel','nPrecio','nAlergias','nNotas'].forEach(i=>$(i).value=''); }
   catch(e){ $('nMsg').innerHTML='<span class="error">'+esc(e.message)+'</span>'; }
 };
