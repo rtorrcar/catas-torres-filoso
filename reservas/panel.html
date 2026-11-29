@@ -45,6 +45,7 @@
   .acciones .grande{font-size:18px;padding:12px 18px}
   .regalo{display:inline-block;background:#fbeee4;color:#a5532f;border:1.5px solid #a5532f;border-radius:10px;padding:3px 10px;font-weight:700;margin:6px 0}
   .evento-panel{background:var(--barro-claro);padding:8px 12px;margin:8px 0;font-size:16px}
+  .devolver{background:#f6e0e0;border-left:5px solid var(--error);padding:8px 12px;margin:8px 0;font-size:17px}
   .modal{position:fixed;inset:0;background:rgba(28,26,23,.55);z-index:10;overflow:auto;padding:20px 12px}
   .modal-caja{max-width:640px;margin:20px auto}
 </style>
@@ -99,8 +100,9 @@
       <div class="fila">
         <div><label>Mostrar</label><select id="filtro">
           <option value="proximas">Próximas</option><option value="pendientes">Pendientes de confirmar</option>
-          <option value="pasadas">Últimos 30 días</option></select></div>
+          <option value="pasadas">Últimos 30 días</option><option value="canceladas">Canceladas</option><option value="devoluciones">Devoluciones pendientes</option></select></div>
       </div>
+      <div id="avisoDevoluciones"></div>
       <div id="listaReservas"></div>
     </section>
 
@@ -414,9 +416,12 @@ function enlaces(r,tipo){
 
 // ---------- Reservas ----------
 async function cargarReservas(){
-  const f=$('filtro').value; let q='/rest/v1/reservas?select=*,clientes(nombre,email,telefono,acepta_comunicaciones),entradas_regalo(numero,estado,verificada)';
+  const f=$('filtro').value; let q='/rest/v1/reservas?select=*,clientes(nombre,email,telefono,acepta_comunicaciones),entradas_regalo(numero,estado,verificada),pagos(pedido,importe,estado,autorizacion,entorno,created_at)';
+  avisarDevoluciones();
   if(f==='proximas') q+='&fecha=gte.'+hoyISO()+'&estado=neq.cancelada&order=fecha,hora';
   if(f==='pendientes') q+='&estado=eq.solicitada&order=fecha,hora';
+  if(f==='canceladas') q+='&estado=eq.cancelada&cancelada_at=gte.'+new Date(Date.now()-180*864e5).toISOString()+'&order=cancelada_at.desc&limit=100';
+  if(f==='devoluciones') q+='&devolucion=gt.0&devuelto_at=is.null&order=cancelada_at.desc';
   if(f==='pasadas') q+='&fecha=lt.'+hoyISO()+'&fecha=gte.'+new Date(Date.now()-30*864e5).toISOString().slice(0,10)+'&order=fecha.desc,hora';
   const lista=await api(q); const c=$('listaReservas');
   if(!lista.length){ c.innerHTML='<p class="gris">No hay reservas en esta vista.</p>'; return; }
@@ -430,6 +435,7 @@ async function cargarReservas(){
       <div class="gris">${esc(r.codigo)} · ${cl.email&&!cl.email.endsWith('.local')?esc(cl.email):'sin correo'}${cl.telefono?' · '+esc(cl.telefono):''} · ${r.origen}${cl.acepta_comunicaciones?' · Amigo ✓':''}${r.precio_total!=null?' · '+r.precio_total+' €':''}${r.cupon?' · 🏷️ '+esc(r.cupon)+' (−'+r.descuento+' €)':''}</div>
       ${etiquetaEntradas(r)}
       ${r.pagado?`<div class="pagado-ok">💳 Pagado${r.pago_metodo?' ('+esc(r.pago_metodo)+')':''}${r.pagado_at?' el '+new Date(r.pagado_at).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}</div>`:(r.precio_total>0&&r.estado!=='cancelada'?`<div class="pendiente-pago">${r.importe_pagado>0?'Pagado '+r.importe_pagado+' € · faltan '+(r.precio_total-r.importe_pagado).toFixed(2).replace('.00','')+' €':'Pendiente de pago'}</div>`:'')}
+      ${bloqueCancelacion(r)}
       ${r.importe_pagado>r.precio_total&&r.estado!=='cancelada'?`<div class="pendiente-pago">Hay que devolver ${(r.importe_pagado-r.precio_total).toFixed(2).replace('.00','')} €</div>`:''}
       ${r.alergias?`<div><strong>Alergias:</strong> ${esc(r.alergias)}</div>`:''}
       ${r.notas_cliente?`<div><strong>Nota del cliente:</strong> ${esc(r.notas_cliente)}</div>`:''}
@@ -437,9 +443,10 @@ async function cargarReservas(){
       <div class="acciones">
         ${r.estado==='solicitada'?`<button class="fuerte" onclick="aceptarReserva(${r.id}).then(cargarReservas)">Confirmar</button>`:''}
         <button onclick="abrirEditar(${r.id})">✏️ Editar</button>
+        ${r.estado==='cancelada'?`<button onclick="if(confirm('¿Recuperar esta reserva? Volverá a contar en las plazas de ese día.'))actualizar(${r.id},{estado:'confirmada',retener_hasta:null})">↩ Recuperar reserva</button>`:`
         <button onclick="actualizar(${r.id},{estado:'asistida'})">Asistió</button>
         <button onclick="actualizar(${r.id},{estado:'no_show'})">No vino</button>
-        <button onclick="if(confirm('¿Cancelar esta reserva?'))actualizar(${r.id},{estado:'cancelada'})">Cancelar</button>
+        <button onclick="cancelarReserva(${r.id})">Cancelar</button>`}
         <button onclick="cambiarPagado(${r.id})">${r.pagado?'Pagado ✓':'Marcar pagado'}</button>
       </div>
       <div class="acciones">${r.estado!=='cancelada'?`<button onclick="enviarConfirmacionPreguntando(${r.id}).then(cargarReservas)">✉ ${r.confirmacion_enviada_at?'Reenviar':'Enviar'} confirmación</button>`:''}${enlaces(r,'conf').replace(/<a href="mailto:[^>]*>[^<]*<\/a>/,'')}${enlaces(r,'gracias')}</div>
@@ -450,6 +457,52 @@ async function cargarReservas(){
   c.innerHTML=html;
 }
 $('filtro').onchange=cargarReservas;
+function fechaHora(iso){ return new Date(iso).toLocaleString('es-ES',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}); }
+const euros=v=>Number(v).toFixed(2).replace('.00','').replace('.',',')+' €';
+function lineasPagos(r){
+  const ok=(r.pagos||[]).filter(p=>p.estado==='pagado'||p.autorizacion);
+  return ok.map(p=>`<div class="gris">💳 ${euros(p.importe)} con tarjeta el ${fechaHora(p.updated_at||p.created_at)} · nº de pedido <b>${esc(p.pedido)}</b>${p.autorizacion?' · autorización '+esc(p.autorizacion):''}${p.entorno==='pruebas'?' · PRUEBA':''}</div>`).join('');
+}
+function bloqueCancelacion(r){
+  let h=lineasPagos(r);
+  if(r.importe_pagado>0 && !(r.pagos||[]).some(p=>p.estado==='pagado'||p.autorizacion))
+    h+=`<div class="gris">💶 Pagado ${euros(r.importe_pagado)}${r.pago_metodo?' ('+esc(r.pago_metodo)+')':''}${r.pagado_at?' el '+fechaHora(r.pagado_at):''}</div>`;
+  if(r.estado==='cancelada'){
+    h+=`<div class="gris">❌ Cancelada${r.cancelada_at?' el '+fechaHora(r.cancelada_at):''}</div>`;
+    if(Number(r.devolucion)>0 && !r.devuelto_at) h+=`<div class="devolver">↩️ Hay que devolver <b>${euros(r.devolucion)}</b>${(r.pagos||[]).some(p=>p.autorizacion)?' · en Canales Redsys busca el nº de pedido de arriba':''}
+      <div class="acciones"><button class="fuerte" onclick="marcarDevuelto(${r.id})">Ya lo he devuelto</button><button onclick="cambiarDevolucion(${r.id})">Cambiar importe</button></div></div>`;
+    else if(Number(r.devolucion)>0) h+=`<div class="pagado-ok">↩️ Devueltos ${euros(r.devolucion)} el ${fechaHora(r.devuelto_at)}</div>`;
+    else if(r.importe_pagado>0) h+=`<div class="gris">Sin devolución (se queda el pago)</div> <button onclick="cambiarDevolucion(${r.id})">Apuntar una devolución</button>`;
+  }
+  return h;
+}
+async function cancelarReserva(id){
+  const r=reservasCache[id]; if(!r) return;
+  const pagado=Number(r.importe_pagado||0);
+  if(!pagado){ if(confirm('¿Cancelar esta reserva? No tiene nada pagado.')) actualizar(id,{estado:'cancelada'}); return; }
+  const horas=(new Date(r.fecha+'T'+(r.hora||'12:00')) - new Date())/36e5;
+  const sugerido = horas>48 ? pagado : 0;
+  const v=prompt(`Esta reserva tiene pagados ${euros(pagado)}.\n\n`+(horas>48
+      ? `Se cancela con más de 48 h de antelación: según la política se devuelve todo (${euros(pagado)}).`
+      : `Quedan menos de 48 h para la visita: según la política no se devuelve nada.`)+
+    `\n\n¿Cuánto vas a devolver? (pon 0 si no se devuelve nada)`, String(sugerido).replace('.',','));
+  if(v===null) return;
+  const d=Math.min(Math.max(Number(String(v).replace(',','.'))||0,0),pagado);
+  await actualizar(id,{estado:'cancelada',devolucion:d||null,devuelto_at:null});
+  if(d>0) alert(`Reserva cancelada. Te queda apuntado que hay que devolver ${euros(d)}.\n\nLo verás en Reservas → «Devoluciones pendientes» hasta que pulses «Ya lo he devuelto».`);
+}
+async function cambiarDevolucion(id){
+  const r=reservasCache[id]; const v=prompt('¿Cuánto hay que devolver? (0 = nada)', String(r.devolucion||r.importe_pagado||0).replace('.',','));
+  if(v===null) return; const d=Math.max(Number(String(v).replace(',','.'))||0,0);
+  actualizar(id,{devolucion:d||null,devuelto_at:null});
+}
+function marcarDevuelto(id){ if(confirm('¿Confirmas que ya has hecho la devolución?')) actualizar(id,{devuelto_at:new Date().toISOString()}); }
+async function avisarDevoluciones(){
+  try{ const l=await api('/rest/v1/reservas?select=id,devolucion&devolucion=gt.0&devuelto_at=is.null');
+    const t=l.reduce((a,x)=>a+Number(x.devolucion),0);
+    $('avisoDevoluciones').innerHTML = l.length && $('filtro').value!=='devoluciones' ? `<div class="devolver">↩️ Tienes ${l.length===1?'1 devolución pendiente':l.length+' devoluciones pendientes'} (${euros(t)}). <button onclick="$('filtro').value='devoluciones';cargarReservas()">Ver</button></div>` : '';
+  }catch(e){}
+}
 async function actualizar(id,cambios){
   try{ await api('/rest/v1/reservas?id=eq.'+id,{method:'PATCH',body:JSON.stringify(cambios)}); cargarReservas(); }
   catch(e){ alert('No se ha podido guardar: '+e.message); }
