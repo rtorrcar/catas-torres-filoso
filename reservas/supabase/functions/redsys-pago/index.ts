@@ -42,13 +42,14 @@ Deno.serve(async (req) => {
   if (!/^TF-[A-F0-9]{6}$/.test(codigo) || !/^[a-f0-9]{32}$/.test(token)) return responder({ error: 'enlace_no_valido' }, 400);
 
   const { data: r } = await sb.from('reservas')
-    .select('id,codigo,tipo,fecha,hora,personas,menores,peques,idioma,estado,precio_total,pagado,pago_token,clientes(nombre)')
+    .select('id,codigo,tipo,fecha,hora,personas,menores,peques,idioma,estado,precio_total,importe_pagado,pagado,pago_token,clientes(nombre)')
     .eq('codigo', codigo).maybeSingle();
   // Mismo error si no existe o si el token no coincide, para no dar pistas
   if (!r || r.pago_token !== token) return responder({ error: 'enlace_no_valido' }, 404);
 
+  const pendiente = Math.round((Number(r.precio_total) - Number(r.importe_pagado || 0)) * 100) / 100;
   let motivo: string | null = null;
-  if (r.pagado) motivo = 'ya_pagada';
+  if (r.pagado || pendiente <= 0) motivo = 'ya_pagada';
   else if (['cancelada', 'no_show', 'asistida'].includes(r.estado)) motivo = 'no_disponible';
   else if (r.tipo === 'privada' && r.estado !== 'confirmada') motivo = 'pendiente_confirmar';
   else if (r.fecha < hoyMadrid()) motivo = 'fecha_pasada';
@@ -57,7 +58,8 @@ Deno.serve(async (req) => {
   const resumen = {
     codigo: r.codigo, tipo: r.tipo, fecha: r.fecha, hora: r.hora ? String(r.hora).slice(0, 5) : null,
     personas: r.personas, menores: r.menores, peques: r.peques, idioma: r.idioma,
-    total: Number(r.precio_total), pagado: r.pagado, estado: r.estado,
+    total: Number(r.precio_total), ya_pagado: Number(r.importe_pagado || 0), pendiente: Math.max(pendiente, 0),
+    pagado: r.pagado || pendiente <= 0, estado: r.estado,
     nombre: String((r as any).clientes?.nombre || '').trim().split(/\s+/)[0] || '',
     puede_pagar: !motivo, motivo,
   };
@@ -71,7 +73,7 @@ Deno.serve(async (req) => {
 
   // Pedido: 12 dígitos, único por intento
   const pedido = (String(Date.now()).slice(-9) + String(Math.floor(Math.random() * 1000)).padStart(3, '0'));
-  const importe = Math.round(Number(r.precio_total) * 100);
+  const importe = Math.round(pendiente * 100);
   const vuelta = `${PAGINA}?c=${encodeURIComponent(r.codigo)}&t=${token}`;
   const en = r.idioma === 'en';
   const merchant = {

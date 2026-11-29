@@ -42,6 +42,8 @@
   .barra{height:10px;background:var(--barro-claro);border-radius:6px;overflow:hidden;margin-top:6px}
   .barra div{height:100%;background:var(--barro)}
   #login{max-width:420px;margin:60px auto}
+  .modal{position:fixed;inset:0;background:rgba(28,26,23,.55);z-index:10;overflow:auto;padding:20px 12px}
+  .modal-caja{max-width:640px;margin:20px auto}
 </style>
 </head>
 <body>
@@ -70,6 +72,7 @@
     <button data-vista="sabados">Fechas</button>
     <button data-vista="nueva">Nueva reserva</button>
     <button data-vista="clientes">Clientes</button>
+    <button data-vista="entradas">Entradas regalo</button>
     <button data-vista="ventas">Ventas y pedidos</button>
     <button id="salir">Salir</button>
   </nav>
@@ -101,10 +104,15 @@
 
     <section id="v-sabados" class="oculto">
       <div class="tarjeta">
-        <strong>Ver las reservas en Google Calendar</strong>
-        <p class="gris">Copia este enlace y pégalo en Google Calendar › Otros calendarios › «Desde URL». No lo compartas: lleva los datos de los clientes.</p>
-        <input id="icsUrl" readonly onclick="this.select()">
-        <div class="acciones"><button class="fuerte" id="icsCopiar">Copiar enlace</button><a target="_blank" href="https://calendar.google.com/calendar/u/0/r/settings/addbyurl">Abrir Google Calendar</a></div>
+        <strong>Reservas en Google Calendar (al momento)</strong>
+        <ol class="gris" style="padding-left:20px;margin:8px 0">
+          <li>Desde el ordenador, con tu cuenta de Google, abre <a target="_blank" href="https://script.google.com/home/projects/create">script.google.com</a> (se crea un proyecto nuevo).</li>
+          <li>Borra lo que haya escrito, pulsa «Copiar script» aquí y pégalo allí. Guarda con el disquete.</li>
+          <li>Arriba, junto a «Ejecutar», elige la función <b>activar</b> y pulsa ▶ Ejecutar. Dale permisos con tu cuenta.</li>
+        </ol>
+        <p class="gris">Aparecerá el calendario «Reservas Torres Filoso» en tu móvil y se actualizará cada 5 minutos, también si cambias o cancelas una reserva. El script lleva una clave privada: no lo compartas.</p>
+        <div class="acciones"><button class="fuerte" id="gcalCopiar">Copiar script</button></div>
+        <input id="icsUrl" type="hidden">
       </div>
       <div class="tarjeta">
         <strong>Abrir una fecha para grupos (domingo, festivo, día especial…)</strong>
@@ -133,8 +141,9 @@
           <div><label>Adultos</label><input id="nPersonas" type="number" min="1" value="2"></div>
           <div><label>Menores 6-17</label><input id="nMenores" type="number" min="0" value="0"></div>
           <div><label>Niños 0-5</label><input id="nPeques" type="number" min="0" value="0"></div>
-          <div><label>Origen</label><select id="nOrigen"><option value="telefono">Teléfono</option><option value="whatsapp">WhatsApp</option><option value="agencia">Agencia</option><option value="otro">Otro</option></select></div>
+          <div><label>Origen</label><select id="nOrigen"><option value="telefono">Teléfono</option><option value="whatsapp">WhatsApp</option><option value="email">Email</option><option value="agencia">Agencia</option><option value="otro">Otro</option></select></div>
         </div>
+        <label>Entradas regalo (solo grupo): códigos separados por comas</label><input id="nEntradas" placeholder="TF-0013-XXXXX, TF-0014-XXXXX" autocapitalize="characters">
         <div class="fila">
           <div><label>Correo</label><input id="nEmail" type="email"></div>
           <div><label>Teléfono</label><input id="nTel"></div>
@@ -149,11 +158,56 @@
       </div>
     </section>
 
+    <section id="v-entradas" class="oculto">
+      <div class="tarjeta" id="resumenEntradas"></div>
+      <label>Buscar por número o código</label><input id="eBuscar" placeholder="13 o TF-0013-…">
+      <div id="listaEntradas"></div>
+    </section>
+
     <section id="v-clientes" class="oculto">
+      <div class="tarjeta">
+        <strong>Añadir cliente</strong>
+        <div class="fila">
+          <div><label>Nombre</label><input id="cNombre"></div>
+          <div><label>Teléfono</label><input id="cTel" type="tel"></div>
+          <div><label>Correo</label><input id="cEmail" type="email"></div>
+          <div><label>Idioma</label><select id="cIdioma"><option value="es">Español</option><option value="en">Inglés</option></select></div>
+        </div>
+        <label>Notas</label><input id="cNotas">
+        <label style="font-weight:400"><input type="checkbox" id="cConsent" style="width:auto"> Ha aceptado recibir comunicaciones (Amigo de la Bodega)</label>
+        <button class="principal" id="cGuardar">Guardar cliente</button>
+        <p id="cMsg"></p>
+      </div>
       <div class="acciones"><button class="fuerte" id="csv">Descargar contactos con permiso (CSV para MailPoet)</button></div>
+      <label>Buscar</label><input id="cBuscar" placeholder="Nombre, correo o teléfono">
       <div id="listaClientes"></div>
     </section>
   </main>
+</div>
+
+<div id="modalEditar" class="modal oculto">
+  <div class="tarjeta modal-caja">
+    <strong id="eTitulo">Editar reserva</strong>
+    <label>Fecha de grupo (o «Privada»)</label><select id="eSesion"></select>
+    <div class="fila" id="ePrivada">
+      <div><label>Fecha</label><input type="date" id="eFecha"></div>
+      <div><label>Hora</label><input type="time" id="eHora"></div>
+      <div><label>Idioma de la cata</label><select id="eIdiomaCata"><option value="es">Español</option><option value="en">Inglés</option></select></div>
+    </div>
+    <div class="fila">
+      <div><label>Adultos</label><input id="ePersonas" type="number" min="1"></div>
+      <div><label>Menores 6-17</label><input id="eMenores" type="number" min="0"></div>
+      <div><label>Niños 0-5</label><input id="ePeques" type="number" min="0"></div>
+    </div>
+    <label>Precio total</label><input id="ePrecio" type="number" step="0.01" placeholder="Vacío = recalcular con las tarifas">
+    <div class="fila">
+      <div><label>Nombre</label><input id="eNombre"></div>
+      <div><label>Teléfono</label><input id="eTel"></div>
+      <div><label>Correo</label><input id="eEmail" type="email"></div>
+    </div>
+    <p id="eMsg"></p>
+    <div class="acciones"><button class="fuerte" id="eGuardar">Guardar cambios</button><button id="eCerrar">Cerrar</button></div>
+  </div>
 </div>
 
 <script>
@@ -198,8 +252,8 @@ async function iniciar(){
 
 document.querySelectorAll('nav [data-vista]').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('nav [data-vista]').forEach(x=>x.classList.toggle('activo',x===b));
-  ['cata','reservas','sabados','nueva','clientes','ventas'].forEach(v=>$('v-'+v).classList.toggle('oculto',v!==b.dataset.vista));
-  ({cata:cargarCata,reservas:cargarReservas,sabados:pintarSabados,nueva:prepararNueva,clientes:cargarClientes,ventas:()=>{}})[b.dataset.vista]();
+  ['cata','reservas','sabados','nueva','clientes','entradas','ventas'].forEach(v=>$('v-'+v).classList.toggle('oculto',v!==b.dataset.vista));
+  ({cata:cargarCata,reservas:cargarReservas,sabados:pintarSabados,nueva:prepararNueva,clientes:cargarClientes,entradas:cargarEntradas,ventas:()=>{}})[b.dataset.vista]();
 });
 
 const hoyISO=()=>{ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
@@ -228,9 +282,9 @@ async function cambiarPagado(id){
   const r=reservasCache[id]; if(!r) return;
   if(r.pagado){
     if(!confirm(r.pago_metodo==='tarjeta online'?'Esta reserva se pagó online con tarjeta. ¿Seguro que quieres marcarla como NO pagada? (Si hay que devolver el dinero, se hace desde el portal de Redsys.)':'¿Marcar como no pagada?')) return;
-    return actualizar(id,{pagado:false,pagado_at:null,pago_metodo:null});
+    return actualizar(id,{pagado:false,importe_pagado:0,pagado_at:null,pago_metodo:null});
   }
-  actualizar(id,{pagado:true,pagado_at:new Date().toISOString(),pago_metodo:'en bodega'});
+  actualizar(id,{pagado:true,importe_pagado:r.precio_total||0,pagado_at:new Date().toISOString(),pago_metodo:r.importe_pagado>0?(r.pago_metodo||'')+' + en bodega':'en bodega'});
 }
 const reservasCache={};
 function plantillaConfirmacion(r){
@@ -329,12 +383,14 @@ async function cargarReservas(){
     html+=`<div class="tarjeta${r.codigo===codigoAbrir?' destacada':''}" data-id="${r.id}" data-codigo="${r.codigo}">
       <div><span class="badge ${r.estado}">${r.estado.replace('_',' ')}</span> <strong>${(r.hora||'').slice(0,5)} · ${esc(cl.nombre)}</strong> · ${r.personas} adultos${r.menores?' + '+r.menores+' menores':''}${r.peques?' + '+r.peques+' peques':''} · ${esc(expNombre(r.experiencia_id))} · ${r.tipo}${r.tipo==='privada'?' · cata en '+(r.idioma_cata==='en'?'inglés':'español'):''}${r.idioma==='en'?' · cliente EN':''}</div>
       <div class="gris">${esc(r.codigo)} · ${cl.email&&!cl.email.endsWith('.local')?esc(cl.email):'sin correo'}${cl.telefono?' · '+esc(cl.telefono):''} · ${r.origen}${cl.acepta_comunicaciones?' · Amigo ✓':''}${r.precio_total!=null?' · '+r.precio_total+' €':''}</div>
-      ${r.pagado?`<div class="pagado-ok">💳 Pagado${r.pago_metodo?' ('+esc(r.pago_metodo)+')':''}${r.pagado_at?' el '+new Date(r.pagado_at).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}</div>`:(r.precio_total>0&&r.estado!=='cancelada'?`<div class="pendiente-pago">Pendiente de pago</div>`:'')}
+      ${r.pagado?`<div class="pagado-ok">💳 Pagado${r.pago_metodo?' ('+esc(r.pago_metodo)+')':''}${r.pagado_at?' el '+new Date(r.pagado_at).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}</div>`:(r.precio_total>0&&r.estado!=='cancelada'?`<div class="pendiente-pago">${r.importe_pagado>0?'Pagado '+r.importe_pagado+' € · faltan '+(r.precio_total-r.importe_pagado).toFixed(2).replace('.00','')+' €':'Pendiente de pago'}</div>`:'')}
+      ${r.importe_pagado>r.precio_total&&r.estado!=='cancelada'?`<div class="pendiente-pago">Hay que devolver ${(r.importe_pagado-r.precio_total).toFixed(2).replace('.00','')} €</div>`:''}
       ${r.alergias?`<div><strong>Alergias:</strong> ${esc(r.alergias)}</div>`:''}
       ${r.notas_cliente?`<div><strong>Nota del cliente:</strong> ${esc(r.notas_cliente)}</div>`:''}
       <label>Notas internas</label><input value="${esc(r.notas_internas)}" onchange="actualizar(${r.id},{notas_internas:this.value})">
       <div class="acciones">
         ${r.estado==='solicitada'?`<button class="fuerte" onclick="aceptarReserva(${r.id}).then(cargarReservas)">Confirmar</button>`:''}
+        <button onclick="abrirEditar(${r.id})">✏️ Editar</button>
         <button onclick="actualizar(${r.id},{estado:'asistida'})">Asistió</button>
         <button onclick="actualizar(${r.id},{estado:'no_show'})">No vino</button>
         <button onclick="if(confirm('¿Cancelar esta reserva?'))actualizar(${r.id},{estado:'cancelada'})">Cancelar</button>
@@ -416,7 +472,12 @@ $('sAdd').onclick=async()=>{
   catch(e){ alert('No se ha podido añadir: '+e.message); }
 };
 
-$('icsCopiar').onclick=async()=>{ try{ await navigator.clipboard.writeText($('icsUrl').value); $('icsCopiar').textContent='Copiado ✓'; }catch(e){ $('icsUrl').select(); } };
+const SCRIPT_GCAL="// Sincroniza las reservas de Torres Filoso con tu Google Calendar cada 5 minutos.\n// 1) Pulsa ▶ Ejecutar con la función «activar» seleccionada arriba (solo la primera vez) y da permisos.\n// 2) Listo: aparecerá el calendario «Reservas Torres Filoso» en tu móvil y se mantendrá al día solo.\nconst URL_FEED = '__URL__';\nconst NOMBRE = 'Reservas Torres Filoso';\nconst ZONA = 'Europe/Madrid';\n\nfunction activar() {\n  ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });\n  ScriptApp.newTrigger('sincronizar').timeBased().everyMinutes(5).create();\n  sincronizar();\n}\n\nfunction calendario() {\n  const id = PropertiesService.getScriptProperties().getProperty('calId');\n  let cal = id ? CalendarApp.getCalendarById(id) : null;\n  if (!cal) {\n    cal = CalendarApp.createCalendar(NOMBRE, { color: CalendarApp.Color.BROWN, timeZone: ZONA });\n    PropertiesService.getScriptProperties().setProperty('calId', cal.getId());\n  }\n  return cal;\n}\n\nfunction fecha(s) {\n  return s.length > 10 ? Utilities.parseDate(s, ZONA, \"yyyy-MM-dd'T'HH:mm:ss\") : Utilities.parseDate(s, ZONA, 'yyyy-MM-dd');\n}\n\nfunction sincronizar() {\n  const resp = UrlFetchApp.fetch(URL_FEED, { muteHttpExceptions: true });\n  if (resp.getResponseCode() !== 200) throw new Error('No se pudo leer el feed: ' + resp.getResponseCode());\n  const datos = JSON.parse(resp.getContentText());\n  const cal = calendario();\n  const desde = new Date(Date.now() - 100 * 864e5), hasta = new Date(Date.now() + 500 * 864e5), limite = Date.now() - 85 * 864e5;\n  const existentes = {};\n  cal.getEvents(desde, hasta).forEach(function (e) { const k = e.getTag('tf'); if (k) existentes[k] = e; });\n  const vistos = {};\n  datos.eventos.forEach(function (ev) {\n    vistos[ev.uid] = true;\n    const ini = fecha(ev.inicio), fin = ev.fin ? fecha(ev.fin) : null;\n    let e = existentes[ev.uid];\n    if (!e) {\n      const opciones = { description: ev.descripcion, location: 'C/ Nueva, 9, Villarrobledo' };\n      e = ev.todoElDia ? cal.createAllDayEvent(ev.titulo, ini, opciones) : cal.createEvent(ev.titulo, ini, fin, opciones);\n      e.setTag('tf', ev.uid);\n      return;\n    }\n    if (e.getTitle() !== ev.titulo) e.setTitle(ev.titulo);\n    if (e.getDescription() !== ev.descripcion) e.setDescription(ev.descripcion);\n    if (ev.todoElDia) {\n      if (!e.isAllDayEvent() || e.getAllDayStartDate().getTime() !== ini.getTime()) e.setAllDayDate(ini);\n    } else if (e.isAllDayEvent() || e.getStartTime().getTime() !== ini.getTime() || e.getEndTime().getTime() !== fin.getTime()) {\n      e.setTime(ini, fin);\n    }\n  });\n  // Se borran las reservas canceladas o movidas; el historial antiguo se conserva\n  Object.keys(existentes).forEach(function (k) { const e = existentes[k]; if (!vistos[k] && e.getStartTime().getTime() > limite) e.deleteEvent(); });\n}\n";
+$('gcalCopiar').onclick=async()=>{
+  if(!$('icsUrl').value){ alert('Espera un segundo a que cargue y vuelve a pulsar.'); return; }
+  const txt=SCRIPT_GCAL.replace('__URL__',$('icsUrl').value+'&formato=json');
+  try{ await navigator.clipboard.writeText(txt); $('gcalCopiar').textContent='Copiado ✓'; }catch(e){ prompt('Copia el script:',txt); }
+};
 
 // ---------- Nueva reserva ----------
 async function prepararNueva(){
@@ -429,21 +490,115 @@ $('nGuardar').onclick=async()=>{
   $('nMsg').textContent='';
   const p={sesion_id:$('nSesion').value,experiencia_id:$('nExp').value,fecha:$('nFecha').value,hora:$('nHora').value,nombre:$('nNombre').value,
     personas:Number($('nPersonas').value),menores:Number($('nMenores').value),peques:Number($('nPeques').value),origen:$('nOrigen').value,email:$('nEmail').value,telefono:$('nTel').value,precio_total:$('nPrecio').value,
-    alergias:$('nAlergias').value,notas:$('nNotas').value,acepta_comunicaciones:$('nConsent').checked};
-  try{ const r=await api('/rest/v1/rpc/crear_reserva_admin',{method:'POST',body:JSON.stringify({p})}); $('nMsg').innerHTML='<strong>Guardada: '+r.codigo+'</strong>';
+    alergias:$('nAlergias').value,notas:$('nNotas').value,acepta_comunicaciones:$('nConsent').checked,
+    entradas:$('nEntradas').value.split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean)};
+  try{ const r=await api('/rest/v1/rpc/crear_reserva_admin',{method:'POST',body:JSON.stringify({p})}); $('nMsg').innerHTML='<strong>Guardada: '+r.codigo+' · '+r.total+' €'+(r.entradas?' · '+r.entradas+' entrada(s) regalo':'')+'</strong>';
     if($('nEnviar').checked){ const e=await enviarCorreo({codigo:r.codigo,tipo:'confirmacion'}); $('nMsg').innerHTML+= e.ok?' · confirmación enviada a '+esc(e.para):' · <span class="error">no se ha podido enviar el correo ('+esc(e.error||'')+')</span>'; }
     $('nEnviar').checked=false;
-    ['nNombre','nEmail','nTel','nPrecio','nAlergias','nNotas'].forEach(i=>$(i).value=''); }
+    ['nNombre','nEmail','nTel','nPrecio','nAlergias','nNotas','nEntradas'].forEach(i=>$(i).value=''); }
   catch(e){ $('nMsg').innerHTML='<span class="error">'+esc(e.message)+'</span>'; }
 };
+
+// ---------- Editar reserva ----------
+let editando=null;
+async function abrirEditar(id){
+  const r=reservasCache[id]; if(!r) return; editando=r;
+  await cargarSesiones();
+  const ops=sesiones.filter(s=>s.estado==='abierta'||s.id===r.sesion_id);
+  $('eSesion').innerHTML='<option value="">Privada</option>'+ops.map(s=>`<option value="${s.id}">${fechaLarga(s.fecha)} ${s.hora.slice(0,5)}</option>`).join('');
+  $('eSesion').value=r.sesion_id||'';
+  $('eFecha').value=r.fecha; $('eHora').value=(r.hora||'').slice(0,5); $('eIdiomaCata').value=r.idioma_cata||'es';
+  $('ePersonas').value=r.personas; $('eMenores').value=r.menores; $('ePeques').value=r.peques; $('ePrecio').value='';
+  $('ePrecio').placeholder='Ahora: '+r.precio_total+' €. Vacío = recalcular con las tarifas';
+  const c=r.clientes||{}; $('eNombre').value=c.nombre||''; $('eTel').value=c.telefono||''; $('eEmail').value=(c.email||'').endsWith('.local')?'':(c.email||'');
+  $('eTitulo').textContent='Editar '+r.codigo; $('eMsg').textContent='';
+  const sync=()=>$('ePrivada').classList.toggle('oculto',!!$('eSesion').value); $('eSesion').onchange=sync; sync();
+  $('modalEditar').classList.remove('oculto');
+}
+$('eCerrar').onclick=()=>$('modalEditar').classList.add('oculto');
+$('eGuardar').onclick=async()=>{
+  const r=editando; if(!r) return; $('eMsg').textContent='';
+  const ses=$('eSesion').value;
+  const p={id:r.id,tipo:ses?'compartida':'privada',sesion_id:ses,fecha:$('eFecha').value,hora:$('eHora').value,idioma_cata:$('eIdiomaCata').value,
+    personas:$('ePersonas').value,menores:$('eMenores').value,peques:$('ePeques').value,precio_total:$('ePrecio').value,recalcular:true};
+  if(!ses && !p.fecha){ $('eMsg').innerHTML='<span class="error">Pon la fecha</span>'; return; }
+  $('eGuardar').disabled=true;
+  try{
+    const c=r.clientes||{}; const nuevoEmail=$('eEmail').value.trim().toLowerCase();
+    const camb={};
+    if($('eNombre').value.trim() && $('eNombre').value.trim()!==c.nombre) camb.nombre=$('eNombre').value.trim();
+    if(($('eTel').value.trim()||null)!==(c.telefono||null)) camb.telefono=$('eTel').value.trim()||null;
+    if(nuevoEmail && nuevoEmail!==(c.email||'')) camb.email=nuevoEmail;
+    if(Object.keys(camb).length) await api('/rest/v1/clientes?id=eq.'+r.cliente_id,{method:'PATCH',body:JSON.stringify(camb)});
+    const res=await api('/rest/v1/rpc/editar_reserva_admin',{method:'POST',body:JSON.stringify({p})});
+    $('modalEditar').classList.add('oculto');
+    let txt='Cambios guardados. Precio total: '+res.precio_total+' €.';
+    if(res.avisos&&res.avisos.length) txt+='\n\n'+res.avisos.join('\n');
+    alert(txt);
+    await cargarReservas();
+    const email=(camb.email||c.email||'');
+    if(email && !email.endsWith('.local') && confirm('¿Enviar al cliente la confirmación por correo con los datos nuevos?')){
+      const e=await enviarCorreo({reserva_id:r.id,tipo:'confirmacion'}); alert(e.ok?'Confirmación enviada a '+e.para:'No se ha podido enviar el correo'); cargarReservas();
+    }
+  }catch(e){ $('eMsg').innerHTML='<span class="error">'+(/duplicate|unique/i.test(e.message)?'Ese correo ya es de otro cliente':esc(e.message))+'</span>'; }
+  finally{ $('eGuardar').disabled=false; }
+};
+
+// ---------- Entradas regalo ----------
+let entradasRegalo=[];
+async function cargarEntradas(){
+  entradasRegalo=await api('/rest/v1/entradas_regalo?select=*,reservas(codigo,fecha,estado,clientes(nombre))&order=numero');
+  const n=e=>entradasRegalo.filter(x=>x.estado===e).length;
+  $('resumenEntradas').innerHTML=`<strong>${entradasRegalo.length} entradas</strong> · ${n('libre')} sin usar · ${n('reservada')} con fecha reservada · ${n('usada')} usadas${n('anulada')?' · '+n('anulada')+' anuladas':''}
+    <p class="gris">Quien tenga una entrada puede reservar un sábado o fecha de grupo en la web escribiendo el código de su entrada. Cada entrada vale por un adulto. Si alguien la pierde, búscala y pulsa «Anular».</p>`;
+  pintarEntradasRegalo();
+}
+function pintarEntradasRegalo(){
+  const q=($('eBuscar').value||'').toUpperCase().trim().replace(/^0+/,'');
+  const lista=q?entradasRegalo.filter(e=>String(e.numero)===q||e.codigo.includes(q)):entradasRegalo;
+  const txt={libre:'Sin usar',reservada:'Reservada',usada:'Usada',anulada:'Anulada'};
+  $('listaEntradas').innerHTML='<table><tr><th>Nº</th><th>Código</th><th>Estado</th><th>Reserva</th><th></th></tr>'+lista.map(e=>{
+    const r=e.reservas;
+    return `<tr><td><b>${String(e.numero).padStart(4,'0')}</b></td><td>${esc(e.codigo)}</td><td>${txt[e.estado]||e.estado}</td>
+      <td>${r?esc(r.codigo)+' · '+esc((r.clientes||{}).nombre||'')+' · '+fechaLarga(r.fecha):''}</td>
+      <td>${e.estado==='libre'?`<button onclick="cambiarEntrada(${e.numero},'anulada')">Anular</button>`:e.estado==='anulada'?`<button onclick="cambiarEntrada(${e.numero},'libre')">Reactivar</button>`:e.estado==='usada'?'':`<button onclick="cambiarEntrada(${e.numero},'usada')">Marcar usada</button>`}</td></tr>`;
+  }).join('')+'</table>';
+}
+async function cambiarEntrada(numero,estado){
+  const msg={anulada:'¿Anular esta entrada? Ya no se podrá usar para reservar.',libre:'¿Volver a activar esta entrada?',usada:'¿Marcar esta entrada como usada?'}[estado];
+  if(!confirm(msg)) return;
+  try{ await api('/rest/v1/entradas_regalo?numero=eq.'+numero,{method:'PATCH',body:JSON.stringify({estado,updated_at:new Date().toISOString()})}); cargarEntradas(); }
+  catch(e){ alert(e.message); }
+}
+$('eBuscar').oninput=pintarEntradasRegalo;
 
 // ---------- Clientes ----------
 let clientes=[];
 async function cargarClientes(){
   clientes=await api('/rest/v1/clientes?select=*,reservas(fecha,estado)&order=created_at.desc');
-  $('listaClientes').innerHTML='<table><tr><th>Nombre</th><th>Correo</th><th>Teléfono</th><th>Amigo</th><th>Visitas</th></tr>'+
-    clientes.map(c=>`<tr><td>${esc(c.nombre)}</td><td>${c.email.endsWith('.local')?'':esc(c.email)}</td><td>${esc(c.telefono)}</td><td>${c.acepta_comunicaciones?'✓':''}</td><td>${(c.reservas||[]).filter(r=>r.estado==='asistida').length}</td></tr>`).join('')+'</table>';
+  pintarClientes();
 }
+function pintarClientes(){
+  const q=($('cBuscar').value||'').toLowerCase().trim();
+  const lista=q?clientes.filter(c=>[c.nombre,c.email,c.telefono].some(v=>String(v||'').toLowerCase().includes(q))):clientes;
+  $('listaClientes').innerHTML='<table><tr><th>Nombre</th><th>Correo</th><th>Teléfono</th><th>Amigo</th><th>Visitas</th></tr>'+
+    lista.map(c=>`<tr><td>${esc(c.nombre)}</td><td>${c.email.endsWith('.local')?'':esc(c.email)}</td><td>${esc(c.telefono)}</td><td>${c.acepta_comunicaciones?'✓':''}</td><td>${(c.reservas||[]).filter(r=>r.estado==='asistida').length}</td></tr>`).join('')+'</table>';
+}
+$('cBuscar').oninput=pintarClientes;
+$('cGuardar').onclick=async()=>{
+  $('cMsg').textContent='';
+  const nombre=$('cNombre').value.trim(); if(nombre.length<2){ $('cMsg').innerHTML='<span class="error">Escribe el nombre</span>'; return; }
+  let email=$('cEmail').value.trim().toLowerCase();
+  if(email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ $('cMsg').innerHTML='<span class="error">Revisa el correo</span>'; return; }
+  if(!email) email='sin-email+'+crypto.randomUUID().replace(/-/g,'')+'@torresfiloso.local';
+  const consent=$('cConsent').checked;
+  try{
+    await api('/rest/v1/clientes',{method:'POST',body:JSON.stringify({nombre,email,telefono:$('cTel').value.trim()||null,idioma:$('cIdioma').value,notas:$('cNotas').value.trim()||null,
+      acepta_comunicaciones:consent,fecha_consentimiento:consent?new Date().toISOString():null,origen:'panel'})});
+    $('cMsg').innerHTML='<strong>Cliente guardado ✓</strong>'; ['cNombre','cTel','cEmail','cNotas'].forEach(i=>$(i).value=''); $('cConsent').checked=false;
+    cargarClientes();
+  }catch(e){ $('cMsg').innerHTML='<span class="error">'+(/duplicate|unique/i.test(e.message)?'Ya hay un cliente con ese correo':esc(e.message))+'</span>'; }
+};
 $('csv').onclick=()=>{
   const filas=[['email','first_name','language']].concat(clientes.filter(c=>c.acepta_comunicaciones&&!c.email.endsWith('.local')).map(c=>[c.email,c.nombre,c.idioma]));
   const csv=filas.map(f=>f.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');

@@ -1,6 +1,6 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
-// Feed iCal de reservas para suscribirse desde Google Calendar.
+// Feed de reservas para Google Calendar (iCal o JSON para el script de sincronización).
 // Protegido con un token secreto guardado en la tabla ajustes (clave ics_token).
 
 const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
@@ -42,7 +42,7 @@ function personasTexto(r: any) {
 }
 function lineaReserva(r: any) {
   const c = r.clientes || {};
-  const partes = [`${c.nombre ?? ''} · ${personasTexto(r)} · ${r.estado}${r.pagado ? ' · pagado' : ''} · ${r.codigo}`];
+  const partes = [`${c.nombre ?? ''} · ${personasTexto(r)} · ${r.estado}${r.pagado ? ' · pagado' : (Number(r.precio_total) > 0 ? ` · pendiente ${Number(r.precio_total) - Number(r.importe_pagado || 0)} €` : '')} · ${r.codigo}`];
   if (c.telefono) partes.push(`Tel: ${c.telefono}`);
   if (c.email && !c.email.endsWith('.local')) partes.push(`Email: ${c.email}`);
   if (r.alergias) partes.push(`Alergias: ${r.alergias}`);
@@ -67,6 +67,10 @@ Deno.serve(async (req) => {
 
   const ahora = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
   const eventos: string[] = [];
+  const json: any[] = [];
+  const conHora = (f: string, h: string) => `${f}T${h.slice(0, 5)}:00`;
+  const masMin = (f: string, h: string, m: number) => { const [hh, mm] = h.split(':').map(Number); const t = hh * 60 + mm + m;
+    return `${f}T${String(Math.floor(t / 60) % 24).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}:00`; };
 
   // Sesiones de grupo: un evento por sesión con todas sus reservas
   const porSesion = new Map<number, any[]>();
@@ -82,13 +86,16 @@ Deno.serve(async (req) => {
     const total = lista.reduce((a, r) => a + r.personas + r.menores + r.peques, 0);
     const pendientes = lista.filter((r) => r.estado === 'solicitada').length;
     const dur = r0.experiencias?.duracion_min ?? 120;
+    const tituloG = `Cata en grupo · ${adultos} adultos (${total} en total)${pendientes ? ` · ${pendientes} pendientes` : ''}`;
+    json.push({ uid: `sesion-${sid}`, titulo: tituloG, inicio: conHora(r0.fecha, r0.hora), fin: masMin(r0.fecha, r0.hora, dur),
+      descripcion: lista.map(lineaReserva).join('\n\n') });
     eventos.push([
       'BEGIN:VEVENT',
       `UID:sesion-${sid}@torresfiloso`,
       `DTSTAMP:${ahora}`,
       `DTSTART;TZID=Europe/Madrid:${fechaCompacta(r0.fecha)}T${horaCompacta(r0.hora)}`,
       `DTEND;TZID=Europe/Madrid:${sumarMinutos(r0.fecha, r0.hora, dur)}`,
-      plegar(`SUMMARY:${esc(`Cata en grupo · ${adultos} adultos (${total} en total)${pendientes ? ` · ${pendientes} pendientes` : ''}`)}`),
+      plegar(`SUMMARY:${esc(tituloG)}`),
       plegar(`DESCRIPTION:${esc(lista.map(lineaReserva).join('\n\n'))}`),
       'LOCATION:C/ Nueva\\, 9\\, Villarrobledo',
       'END:VEVENT',
@@ -103,6 +110,9 @@ Deno.serve(async (req) => {
     const inicio = r.hora
       ? [`DTSTART;TZID=Europe/Madrid:${fechaCompacta(r.fecha)}T${horaCompacta(r.hora)}`, `DTEND;TZID=Europe/Madrid:${sumarMinutos(r.fecha, r.hora, dur)}`]
       : [`DTSTART;VALUE=DATE:${fechaCompacta(r.fecha)}`, `DTEND;VALUE=DATE:${diaSiguiente(r.fecha)}`];
+    json.push({ uid: `reserva-${r.id}`, titulo,
+      inicio: r.hora ? conHora(r.fecha, r.hora) : r.fecha, fin: r.hora ? masMin(r.fecha, r.hora, dur) : null,
+      todoElDia: !r.hora, descripcion: lineaReserva(r) });
     eventos.push([
       'BEGIN:VEVENT',
       `UID:reserva-${r.id}@torresfiloso`,
@@ -115,6 +125,11 @@ Deno.serve(async (req) => {
     ].join('\r\n'));
   }
 
+  if (new URL(req.url).searchParams.get('formato') === 'json') {
+    return new Response(JSON.stringify({ zona: 'Europe/Madrid', eventos: json }), {
+      headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-cache' },
+    });
+  }
   const ics = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',

@@ -70,8 +70,7 @@ Deno.serve(async (req) => {
   }).eq('id', pago.id).neq('estado', 'pagado').select('id');
 
   if (pagado && upd?.length) {
-    await sb.from('reservas').update({ pagado: true, pagado_at: new Date().toISOString(), pago_metodo: 'tarjeta online' })
-      .eq('id', pago.reserva_id);
+    await sb.rpc('registrar_pago', { p_reserva: pago.reserva_id, p_importe: Number(pago.importe) });
     const token = (await sb.from('secretos').select('valor').eq('clave', 'aviso_token').single()).data?.valor;
     // Aviso al móvil de la bodega
     await fetch(Deno.env.get('SUPABASE_URL') + '/functions/v1/aviso-reserva', {

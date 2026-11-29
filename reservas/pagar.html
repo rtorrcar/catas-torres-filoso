@@ -64,7 +64,8 @@ const T = {
     seguro:'Pago seguro con tarjeta a través de la pasarela de tu banco (Redsys). No guardamos los datos de tu tarjeta.',
     contacto:'¿Alguna duda? Llámanos al 967 14 44 26 o escríbenos por WhatsApp al 686 93 07 60.',
     codigo:'Código de reserva', visita:'Visita', visitaTxt:'Visita completa: 2 horas, 3 vinos y quesos manchegos', fecha:'Fecha', personas:'Personas',
-    adultos:'adultos', menores:'de 6 a 17 años', peques:'de 0 a 5 años', total:'Total', iva:'IVA incluido',
+    adultos:'adultos', menores:'de 6 a 17 años', peques:'de 0 a 5 años', total:'Total', iva:'IVA incluido', yaPagado:'Ya pagado', pendiente:'Pendiente de pago',
+    politica:'Cancelación y cambios de fecha sin coste hasta 48 horas antes de la visita. Después de ese plazo, o si no te presentas, se cobra la visita completa.',
     ok:'Gracias, {n}. Hemos recibido tu pago y tu visita queda reservada. ¡Nos vemos muy pronto en la bodega!',
     comprobando:'Gracias, {n}. Estamos comprobando el pago con el banco… esto tarda unos segundos.',
     tarda:'El banco aún no nos ha confirmado el pago. Si te ha llegado el cargo, está todo bien: te escribiremos para confirmarlo. Si no, puedes volver a intentarlo.',
@@ -77,7 +78,8 @@ const T = {
     seguro:'Secure card payment through our bank’s gateway (Redsys). We never store your card details.',
     contacto:'Any questions? Call +34 967 14 44 26 or WhatsApp +34 686 93 07 60.',
     codigo:'Booking code', visita:'Visit', visitaTxt:'Full visit: 2 hours, 3 wines and Manchego cheese', fecha:'Date', personas:'Guests',
-    adultos:'adults', menores:'aged 6-17', peques:'aged 0-5', total:'Total', iva:'VAT included',
+    adultos:'adults', menores:'aged 6-17', peques:'aged 0-5', total:'Total', iva:'VAT included', yaPagado:'Already paid', pendiente:'Left to pay',
+    politica:'Free cancellation and date changes up to 48 hours before the visit. After that, or if you do not show up, the full visit is charged.',
     ok:'Thank you, {n}. We have received your payment and your visit is booked. See you very soon at the winery!',
     comprobando:'Thank you, {n}. We are checking the payment with the bank… this takes a few seconds.',
     tarda:'The bank has not confirmed the payment yet. If you see the charge, all is well: we will write to confirm. Otherwise you can try again.',
@@ -113,9 +115,11 @@ function pintar(){
   const tot=document.createElement('div'); tot.className='total';
   const a=document.createElement('span'); a.textContent=t.total; const s=document.createElement('small'); s.textContent=t.iva; a.append(s);
   const b=document.createElement('span'); b.textContent=eur(datos.total); tot.append(a,b); det.append(tot);
+  if (datos.ya_pagado>0 && !datos.pagado){ det.append(fila(t.yaPagado, eur(datos.ya_pagado)), fila(t.pendiente, eur(datos.pendiente))); }
+  const pol=document.createElement('p'); pol.className='nota'; pol.style.textAlign='left'; pol.textContent=t.politica; det.append(pol);
   det.classList.remove('oculto');
   const puede = datos.puede_pagar;
-  $('pagar').textContent = t.pagar.replace('{t}', eur(datos.total));
+  $('pagar').textContent = t.pagar.replace('{t}', eur(datos.pendiente ?? datos.total));
   $('pagar').classList.toggle('oculto', !puede); $('seguro').classList.toggle('oculto', !puede);
   const res = $('resultado'); res.className='aviso oculto';
   const n = datos.nombre || '';

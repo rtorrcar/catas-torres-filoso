@@ -16,6 +16,9 @@ const MAPS = 'https://maps.app.goo.gl/8Kc5cuT3JJLXF7nj6';
 const PARKING = 'https://maps.app.goo.gl/52wijkhJGVecuZWr9';
 const LOGO = 'https://rtorrcar.github.io/catas-torres-filoso/reservas/icono-192.png';
 const PAGAR = 'https://rtorrcar.github.io/catas-torres-filoso/reservas/pagar.html';
+const POLITICA_ES = 'Puedes cancelar o cambiar la fecha sin coste hasta 48 horas antes de la visita. Después de ese plazo, o si no te presentas, se cobra la visita completa.';
+const POLITICA_EN = 'You can cancel or change the date free of charge up to 48 hours before the visit. After that, or if you do not show up, the full visit is charged.';
+const pendienteDe = (r: any) => Math.max(Number(r.precio_total || 0) - Number(r.importe_pagado || 0), 0);
 const enlacePago = (r: any) => `${PAGAR}?c=${encodeURIComponent(r.codigo)}&t=${r.pago_token}`;
 const boton = (href: string, txt: string) =>
   `<a href="${href}" style="display:inline-block;background:#a5532f;color:#ffffff;text-decoration:none;font-weight:700;font-size:19px;padding:14px 30px;border-radius:999px">${txt}</a>`;
@@ -89,13 +92,15 @@ function componer(tipo: string, r: any) {
               : `We have received your private visit request for ${fecha} at ${hora}. We will review it and confirm as soon as possible.`,
         grupo ? 'Group visits run from 5 adults. We will send you the confirmation with every detail; if the minimum is not reached, we will let you know at least 72 hours ahead and refund your payment in full.'
               : 'This is a request: the booking and payment stay pending until we confirm by email.',
-        ...(grupo && !r.pagado ? [`To secure your places, please complete the payment here:<br><br>${boton(enlacePago(r), 'Pay now')}`] : [])]
+        ...(grupo && !r.pagado && pendienteDe(r) > 0 ? [`To secure your places, please complete the payment here:<br><br>${boton(enlacePago(r), 'Pay now')}`] : []),
+        `<span style="font-size:16px;color:#6b645b">${POLITICA_EN}</span>`]
       : [`¡Hola ${nombre}!`,
         grupo ? `Hemos recibido tu reserva para el ${fecha} a las ${hora}. Gracias por elegir Bodegas Torres Filoso.`
               : `Hemos recibido tu solicitud de visita privada para el ${fecha} a las ${hora}. La revisamos y te confirmamos en cuanto podamos.`,
         grupo ? 'Las visitas en grupo se hacen a partir de 5 adultos. Te enviaremos la confirmación con todos los detalles y, si no se llega al mínimo, te avisamos con al menos 72 horas y te devolvemos el importe íntegro.'
               : 'Es una solicitud: la reserva y el pago quedan pendientes hasta que te confirmemos por correo.',
-        ...(grupo && !r.pagado ? [`Para asegurar tus plazas, completa el pago aquí:<br><br>${boton(enlacePago(r), 'Pagar ahora')}`] : [])];
+        ...(grupo && !r.pagado && pendienteDe(r) > 0 ? [`Para asegurar tus plazas, completa el pago aquí:<br><br>${boton(enlacePago(r), 'Pagar ahora')}`] : []),
+        `<span style="font-size:16px;color:#6b645b">${POLITICA_ES}</span>`];
     return {
       asunto: en ? (grupo ? `Booking received · ${r.codigo}` : `Request received · ${r.codigo}`) : (grupo ? `Reserva recibida · ${r.codigo}` : `Solicitud recibida · ${r.codigo}`),
       html: plantilla(p, resumen, en),
@@ -103,10 +108,15 @@ function componer(tipo: string, r: any) {
   }
 
   // confirmación (texto de Rocío)
-  const pago = r.pagado
-    ? (en ? 'Your payment is confirmed. Thank you!' : 'Tu pago está confirmado. ¡Gracias!')
-    : (en ? `You can pay securely by card here:<br><br>${boton(enlacePago(r), 'Pay now')}`
-          : `Puedes pagar de forma segura con tarjeta aquí:<br><br>${boton(enlacePago(r), 'Pagar ahora')}`);
+  const falta = pendienteDe(r);
+  const pago = (r.pagado || falta <= 0)
+    ? (Number(r.precio_total) > 0 ? (en ? 'Your payment is confirmed. Thank you!' : 'Tu pago está confirmado. ¡Gracias!') : '')
+    : Number(r.importe_pagado) > 0
+      ? (en ? `There is ${eur(falta)} left to pay. You can pay securely by card here:<br><br>${boton(enlacePago(r), 'Pay now')}`
+            : `Quedan ${eur(falta)} por pagar. Puedes pagarlos con tarjeta aquí:<br><br>${boton(enlacePago(r), 'Pagar ahora')}`)
+      : (en ? `You can pay securely by card here:<br><br>${boton(enlacePago(r), 'Pay now')}`
+            : `Puedes pagar de forma segura con tarjeta aquí:<br><br>${boton(enlacePago(r), 'Pagar ahora')}`);
+  const politica = `<span style="font-size:16px;color:#6b645b">${en ? POLITICA_EN : POLITICA_ES}</span>`;
   const p = en
     ? [`Hi ${nombre}!`,
       'Your visit to Bodegas Torres Filoso is just around the corner, and we wanted to share a few details so you enjoy it to the full.',
@@ -115,7 +125,7 @@ function componer(tipo: string, r: any) {
       'If you have any allergy or intolerance, let us know in advance so we can adapt.',
       `If you come by car, there is usually space in the nearby streets, <a href="${PARKING}" style="color:#a5532f">especially here</a>.`,
       'If you would like a recommendation for lunch nearby, we will be happy to share ours.',
-      pago]
+      ...(pago ? [pago] : []), politica]
     : [`¡Hola ${nombre}!`,
       'Ya queda muy poquito para tu visita a Bodegas Torres Filoso y queríamos enviarte unos detalles para que disfrutes al máximo.',
       `Te esperamos el <strong>${fecha} a las ${hora}</strong> en ${ubic}.`,
@@ -123,7 +133,7 @@ function componer(tipo: string, r: any) {
       'Si tienes alguna alergia o intolerancia, avísanos con antelación para poder adaptarnos.',
       `Si venís en coche, para aparcar siempre suele haber hueco en las calles de alrededor, <a href="${PARKING}" style="color:#a5532f">en especial aquí</a>.`,
       'Si necesitas alguna recomendación para comer por la zona, estaremos encantados de compartir nuestra opinión.',
-      pago];
+      ...(pago ? [pago] : []), politica];
   return { asunto: en ? `Your visit to Bodegas Torres Filoso · ${r.codigo}` : `Tu visita a Bodegas Torres Filoso · ${r.codigo}`, html: plantilla(p, resumen, en) };
 }
 

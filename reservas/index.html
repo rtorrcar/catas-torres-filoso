@@ -55,6 +55,14 @@
   .exito{text-align:center;padding:30px 10px}
   .exito .codigo{font-family:'Playfair Display',serif;font-size:34px;letter-spacing:2px;margin:10px 0}
   .nota{font-size:16px;color:var(--gris)}
+  .entradas{background:#fff;border:2px dashed var(--barro);border-radius:14px;padding:16px 18px;margin:20px 0 4px}
+  .entradas strong{font-size:20px}
+  .entrada-fila{display:flex;gap:10px;margin-top:6px}
+  .entrada-fila input{flex:1;text-transform:uppercase;letter-spacing:1px}
+  .entrada-fila button{background:var(--tinta);color:var(--papel);border:0;border-radius:10px;padding:0 18px;font-size:17px;font-weight:600;cursor:pointer;font-family:inherit}
+  .entrada-ok{display:flex;justify-content:space-between;align-items:center;background:var(--barro-claro);border-radius:10px;padding:10px 14px;margin-top:8px;font-weight:600}
+  .entrada-ok button{background:none;border:0;color:var(--barro);font-size:16px;cursor:pointer;text-decoration:underline}
+  .politica{font-size:16px;color:var(--gris);margin-top:14px}
   a{color:var(--barro)}
   .boton-pago{display:inline-block;background:var(--barro);color:#fff;text-decoration:none;font-weight:700;font-size:21px;padding:16px 34px;border-radius:999px;margin:4px 0 6px}
   .cargando{color:var(--gris);font-style:italic}
@@ -118,6 +126,13 @@
       </div>
       <label for="peques" data-t="peques"></label><select id="peques"></select>
       <div class="precios grande" id="notaTarifa"></div>
+      <div id="bloqueEntradas" class="entradas oculto">
+        <strong data-t="entradasT"></strong>
+        <p class="nota" data-t="entradasD"></p>
+        <div class="entrada-fila"><input id="codigoEntrada" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="TF-0000-XXXXX"><button type="button" id="anadirEntrada" data-t="entradasBoton"></button></div>
+        <p id="errorEntrada" class="error"></p>
+        <div id="listaEntradas"></div>
+      </div>
       <div class="fila">
         <div><label for="nombre" data-t="nombre"></label><input id="nombre" autocomplete="name"></div>
         <div><label for="telefono" data-t="telefono"></label><input id="telefono" type="tel" autocomplete="tel"></div>
@@ -164,6 +179,10 @@ const T = {
     privadaT:'Solicitud de visita privada, de lunes a viernes',privadaD:'Solo tu grupo, de lunes a viernes, en español o inglés. 2 horas, 3 vinos y quesos manchegos. Nos pides el día y te confirmamos si podemos.',
     paso2:'2. Elige fecha',libre:'Disponible',completo:'Completo',notaPriv:'Elige un día de lunes a viernes. Es una solicitud que te confirmamos.',fecha:'Fecha',hora:'Hora preferida',tarde:'Tarde (17:00)',
     privadaNota:'Es una solicitud: la reserva y el pago quedan pendientes hasta que te confirmemos por correo.',idiomaCata:'Idioma de la cata',enviarPriv:'Enviar solicitud',graciasTPriv:'¡Solicitud enviada!',graciasNotaPriv:'Te escribiremos en cuanto la revisemos para confirmarla y explicarte cómo pagar. Si necesitas algo, llámanos al 967 14 44 26 o escríbenos por WhatsApp al 686 93 07 60.',tuReserva:'Tu reserva',tuSolicitud:'Tu solicitud',fechaL:'Fecha',horaL:'Hora',visitaL:'Visita',idiomaL:'Idioma',adultosL:'Adultos',menoresL:'De 6 a 17 años',pequesL:'De 0 a 5 años',gratis:'gratis',ivaInc:'IVA incluido',telefono_obligatorio:'',tarifas:'Visita privada por adulto: 2 personas, 35 €; 3 o 4 personas, 29 €; 5 o más, 24 €. IVA incluido.',tarifaMenores:'Menores de 6 a 17 años: 10 € (mosto y quesos). De 0 a 5 años: gratis.',
+    entradasT:'¿Tienes una entrada regalo?',entradasD:'Escribe el código que aparece junto al QR de tu entrada (por ejemplo TF-0013-ABCDE). Cada entrada vale por un adulto.',entradasBoton:'Añadir',
+    entradaOk:n=>'Entrada nº '+n,quitar:'Quitar',entradaL:'Entradas regalo',
+    politica:'Cancelación y cambios de fecha sin coste hasta 48 horas antes de la visita. Después de ese plazo, o si no te presentas, se cobra la visita completa.',
+    entradaErr:{no_valida:'Ese código no es válido. Revisa que esté completo, con letras y números.',ya_usada:'Esa entrada ya se ha usado o ya está en otra reserva. Si crees que es un error, llámanos.',repetida:'Ya has añadido esa entrada.',muchas:'Hay más entradas que adultos: sube el número de adultos.'},
     paso3:'3. Tus datos',personas:'Adultos que catan',menores:'Menores de 6 a 17 años',peques:'Niños de 0 a 5 años (gratis)',nombre:'Nombre',telefono:'Teléfono',email:'Correo electrónico',
     alergias:'Alergias o intolerancias (opcional)',notas:'¿Algo más que debamos saber? (opcional)',
     mayor:'Confirmo que las personas que van a catar son mayores de 18 años.',
@@ -173,7 +192,7 @@ const T = {
     total:'Total',precioConsulta:'Precio a confirmar',min:'min',vinos:n=>n+(n>1?' vinos':' vino'),
     graciasT:'¡Reserva recibida!',pagoTexto:'Para asegurar tus plazas, completa ahora el pago. Si no se llega al mínimo de personas, te devolvemos el importe íntegro.',pagoBoton:'Pagar ahora',pagoSeguro:'Pago seguro con tarjeta a través de la pasarela del banco. También te enviamos el enlace por correo.',graciasD:'Este es tu código de reserva:',graciasNota:'Te enviaremos la confirmación por correo. Si necesitas algo, llámanos al 967 14 44 26 o escríbenos por WhatsApp al 686 93 07 60.',
     volver:'Volver a la web',
-    err:{email_invalido:'Revisa el correo electrónico.',nombre_obligatorio:'Escribe tu nombre.',mayor_edad_obligatorio:'Necesitamos que confirmes la mayoría de edad.',
+    err:{entrada_no_valida:'Una de las entradas regalo no es válida.',entrada_ya_usada:'Una de las entradas regalo ya se ha usado.',mas_entradas_que_adultos:'Hay más entradas regalo que adultos.',entrada_repetida:'Has puesto la misma entrada dos veces.',email_invalido:'Revisa el correo electrónico.',nombre_obligatorio:'Escribe tu nombre.',mayor_edad_obligatorio:'Necesitamos que confirmes la mayoría de edad.',
       condiciones_obligatorias:'Para reservar tienes que aceptar la política de privacidad.',sin_plazas:'Ya no quedan plazas suficientes ese día. Elige otro, por favor.',
       sesion_no_disponible:'Esa fecha ya no está disponible.',fecha_no_valida:'Elige una fecha con al menos 2 días de antelación.',
       privadas_solo_lunes_a_viernes:'Las visitas privadas son de lunes a viernes.',privada_minimo_dos:'Las visitas privadas son a partir de 2 adultos.',telefono_obligatorio:'Necesitamos un teléfono por si surge algo.',personas_fuera_de_rango:'El máximo por reserva es de 18 personas.',falta_opcion:'Elige una fecha.',general:'No hemos podido guardar la reserva. Inténtalo de nuevo o escríbenos.'}},
@@ -182,6 +201,10 @@ const T = {
     privadaT:'Private visit request, Monday to Friday',privadaD:'Just your group, Monday to Friday, in Spanish or English. 2 hours, 3 wines and Manchego cheese. Tell us the day and we will confirm if we can.',
     paso2:'2. Choose a date',libre:'Available',completo:'Full',notaPriv:'Choose a weekday, Monday to Friday. It is a request we will confirm.',fecha:'Date',hora:'Preferred time',tarde:'Afternoon (17:00)',
     privadaNota:'This is a request: the booking and payment stay pending until we confirm by email.',idiomaCata:'Tasting language',enviarPriv:'Send request',graciasTPriv:'Request sent!',graciasNotaPriv:'We will write as soon as we review it to confirm and explain how to pay. If you need anything, call +34 967 14 44 26 or WhatsApp +34 686 93 07 60.',tuReserva:'Your booking',tuSolicitud:'Your request',fechaL:'Date',horaL:'Time',visitaL:'Visit',idiomaL:'Language',adultosL:'Adults',menoresL:'Ages 6 to 17',pequesL:'Ages 0 to 5',gratis:'free',ivaInc:'VAT included',telefono_obligatorio:'',tarifas:'Private visit per adult: 2 people, €35; 3 or 4 people, €29; 5 or more, €24. VAT included.',tarifaMenores:'Ages 6 to 17: €10 (grape juice and cheese). Ages 0 to 5: free.',
+    entradasT:'Do you have a gift ticket?',entradasD:'Type the code printed next to the QR on your ticket (for example TF-0013-ABCDE). Each ticket covers one adult.',entradasBoton:'Add',
+    entradaOk:n=>'Ticket no. '+n,quitar:'Remove',entradaL:'Gift tickets',
+    politica:'Free cancellation and date changes up to 48 hours before the visit. After that, or if you do not show up, the full visit is charged.',
+    entradaErr:{no_valida:'That code is not valid. Check it is complete, with letters and numbers.',ya_usada:'That ticket has already been used or is in another booking. If you think this is a mistake, please call us.',repetida:'You have already added that ticket.',muchas:'There are more tickets than adults: increase the number of adults.'},
     paso3:'3. Your details',personas:'Adults tasting',menores:'Ages 6 to 17',peques:'Ages 0 to 5 (free)',nombre:'Name',telefono:'Phone',email:'Email',
     alergias:'Allergies or intolerances (optional)',notas:'Anything else we should know? (optional)',
     mayor:'I confirm that everyone tasting wine is over 18.',
@@ -191,7 +214,7 @@ const T = {
     total:'Total',precioConsulta:'Price to be confirmed',min:'min',vinos:n=>n+(n>1?' wines':' wine'),
     graciasT:'Booking received!',pagoTexto:'To secure your places, please complete the payment now. If the minimum group size is not reached, we refund you in full.',pagoBoton:'Pay now',pagoSeguro:'Secure card payment through the bank’s gateway. We have also emailed you the link.',graciasD:'Your booking code:',graciasNota:'We will send you the confirmation by email. If you need anything, call +34 967 14 44 26 or WhatsApp +34 686 93 07 60.',
     volver:'Back to the website',
-    err:{email_invalido:'Please check your email.',nombre_obligatorio:'Please write your name.',mayor_edad_obligatorio:'Please confirm everyone tasting is over 18.',
+    err:{entrada_no_valida:'One of the gift tickets is not valid.',entrada_ya_usada:'One of the gift tickets has already been used.',mas_entradas_que_adultos:'There are more gift tickets than adults.',entrada_repetida:'You added the same ticket twice.',email_invalido:'Please check your email.',nombre_obligatorio:'Please write your name.',mayor_edad_obligatorio:'Please confirm everyone tasting is over 18.',
       condiciones_obligatorias:'Please accept the privacy policy to book.',sin_plazas:'Not enough places left that day. Please choose another.',
       sesion_no_disponible:'That date is no longer available.',fecha_no_valida:'Please choose a date at least 2 days ahead.',
       privadas_solo_lunes_a_viernes:'Private visits are Monday to Friday.',privada_minimo_dos:'Private visits start at 2 adults.',telefono_obligatorio:'We need a phone number in case anything comes up.',personas_fuera_de_rango:'The maximum per booking is 18 people.',falta_opcion:'Choose a date.',general:'We could not save the booking. Please try again or write to us.'}}
@@ -214,7 +237,7 @@ function traducir(){
   document.querySelectorAll('[data-t]').forEach(el=>{ const v=T[lang][el.dataset.t]; if(typeof v==='string') el.innerHTML=v; });
   document.querySelectorAll('.idioma button').forEach(b=>b.classList.toggle('activo', b.dataset.lang===lang));
   document.querySelectorAll('[data-precios]').forEach(d=>d.innerHTML=tablaPrecios(d.dataset.precios,0,0,0));
-  pintarSabados(); pintarExperiencias(); pintarPersonas(); resumen();
+  pintarSabados(); pintarExperiencias(); pintarPersonas(); resumen(); if(typeof pintarEntradas==='function') pintarEntradas();
 }
 
 function fechaLarga(iso){
@@ -344,8 +367,12 @@ function resumen(){
   h+=fila(L.adultosL, n+(pa!=null?' × '+eur(pa)+' = '+eur(pa*n):''));
   if(m) h+=fila(L.menoresL, m+' × '+eur(pm)+' = '+eur(pm*m));
   if(k) h+=fila(L.pequesL, k+' · '+L.gratis);
-  if(pa!=null) h+='<div class="total"><span>'+L.total+'</span><span>'+eur(pa*n+pm*m)+'</span></div><div class="sub">'+L.ivaInc+'</div>';
+  const ne = priv ? 0 : Math.min(entradas.length, n);
+  if(ne && pa!=null) h+=fila(L.entradaL, ne+' × −'+eur(pa)+' = −'+eur(pa*ne));
+  if(pa!=null) h+='<div class="total"><span>'+L.total+'</span><span>'+eur(pa*(n-ne)+pm*m)+'</span></div><div class="sub">'+L.ivaInc+'</div>';
+  h+='<p class="politica">'+L.politica+'</p>';
   r.innerHTML=h;
+  $('bloqueEntradas').classList.toggle('oculto', priv);
   $('enviar').textContent = priv ? L.enviarPriv : L.enviar;
 }
 
@@ -363,12 +390,41 @@ $('hora').addEventListener('change',resumen);
 $('idiomaCata').addEventListener('change',resumen);
 
 
+let entradas=[];
+function pintarEntradas(){
+  const c=$('listaEntradas'); c.replaceChildren();
+  entradas.forEach((x,i)=>{
+    const d=document.createElement('div'); d.className='entrada-ok';
+    const t=document.createElement('span'); t.textContent='✓ '+T[lang].entradaOk(x.numero);
+    const b=document.createElement('button'); b.type='button'; b.textContent=T[lang].quitar; b.onclick=()=>{ entradas.splice(i,1); pintarEntradas(); resumen(); };
+    d.append(t,b); c.append(d);
+  });
+}
+$('anadirEntrada').onclick = async ()=>{
+  const L=T[lang]; $('errorEntrada').textContent='';
+  const cod=$('codigoEntrada').value.trim(); if(!cod) return;
+  if(entradas.length >= (Number($('personas').value)||1)){ $('errorEntrada').textContent=L.entradaErr.muchas; return; }
+  $('anadirEntrada').disabled=true;
+  try{
+    const r=await api('/rest/v1/rpc/comprobar_entrada',{method:'POST',body:JSON.stringify({p_codigo:cod})});
+    if(!r.ok){ $('errorEntrada').textContent=L.entradaErr[r.motivo]||L.entradaErr.no_valida; return; }
+    if(entradas.some(x=>x.codigo===r.codigo)){ $('errorEntrada').textContent=L.entradaErr.repetida; return; }
+    entradas.push({codigo:r.codigo, numero:r.numero}); $('codigoEntrada').value=''; pintarEntradas(); resumen();
+  }catch(e){ $('errorEntrada').textContent=L.err.general||L.entradaErr.no_valida; }
+  finally{ $('anadirEntrada').disabled=false; }
+};
+$('codigoEntrada').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); $('anadirEntrada').click(); } });
+
 $('enviar').onclick = async ()=>{
   $('error').textContent='';
   const err=T[lang].err;
   if(!estado.experiencia || (estado.tipo==='compartida'&&!estado.sesion) || (estado.tipo==='privada'&&!$('fecha').value)){ $('error').textContent=err.falta_opcion; return; }
   const p={ tipo:estado.tipo, personas:Number($('personas').value), menores:Number($('menores').value), peques:Number($('peques').value), nombre:$('nombre').value, email:$('email').value, telefono:$('telefono').value,
     alergias:$('alergias').value, notas:$('notas').value, idioma:lang, mayor_edad:$('mayor').checked, acepta_condiciones:$('condiciones').checked, acepta_comunicaciones:$('club').checked };
+  if(estado.tipo==='compartida' && entradas.length){
+    if(entradas.length>p.personas){ $('error').textContent=T[lang].entradaErr.muchas; return; }
+    p.entradas=entradas.map(x=>x.codigo);
+  }
   if(estado.tipo==='compartida') p.sesion_id=estado.sesion.sesion_id; else { p.fecha=$('fecha').value; p.hora=$('hora').value; p.idioma_cata=$('idiomaCata').value; p.experiencia_id=estado.experiencia.id; }
   if($('telefono').value.replace(/\D/g,'').length<9){ $('error').textContent=err.telefono_obligatorio; return; }
   $('enviar').disabled=true;
@@ -382,7 +438,7 @@ $('enviar').onclick = async ()=>{
     if(estado.tipo==='privada'){ document.querySelector('[data-t=graciasT]').textContent=T[lang].graciasTPriv; document.querySelector('[data-t=graciasNota]').textContent=T[lang].graciasNotaPriv; }
     $('formulario').classList.add('oculto'); $('hecho').classList.remove('oculto'); window.scrollTo(0,0);
   }catch(e){
-    const clave=Object.keys(err).find(k=>(e.message||'').includes(k));
+    const clave=Object.keys(err).sort((a,b)=>b.length-a.length).find(k=>(e.message||'').includes(k));
     $('error').textContent=err[clave]||err.general;
     if(clave==='sin_plazas'||clave==='sesion_no_disponible') cargar();
   }finally{ $('enviar').disabled=false; }
