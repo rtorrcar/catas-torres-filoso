@@ -42,6 +42,8 @@
   .barra{height:10px;background:var(--barro-claro);border-radius:6px;overflow:hidden;margin-top:6px}
   .barra div{height:100%;background:var(--barro)}
   #login{max-width:420px;margin:60px auto}
+  .acciones .grande{font-size:18px;padding:12px 18px}
+  .regalo{display:inline-block;background:#fbeee4;color:#a5532f;border:1.5px solid #a5532f;border-radius:10px;padding:3px 10px;font-weight:700;margin:6px 0}
   .modal{position:fixed;inset:0;background:rgba(28,26,23,.55);z-index:10;overflow:auto;padding:20px 12px}
   .modal-caja{max-width:640px;margin:20px auto}
 </style>
@@ -67,20 +69,18 @@
 
 <div id="app" class="oculto">
   <nav>
-    <button data-vista="cata">Cata de hoy</button>
+    <button data-vista="cata">Hoy</button>
     <button data-vista="reservas" class="activo">Reservas</button>
     <button data-vista="sabados">Fechas</button>
-    <button data-vista="nueva">Nueva reserva</button>
     <button data-vista="clientes">Clientes</button>
-    <button data-vista="entradas">Entradas regalo</button>
-    <button data-vista="ventas">Ventas y pedidos</button>
+    <button data-vista="ventas">Ventas</button>
     <button id="salir">Salir</button>
   </nav>
   <main>
     <section id="v-cata" class="oculto">
       <div class="fila"><div><label>Día</label><input type="date" id="cataDia"></div></div>
       <div id="listaCata"></div>
-      <div class="acciones" style="margin-top:16px"><button class="fuerte" id="cataSinReserva">+ Persona sin reserva</button></div>
+      <div class="acciones" style="margin-top:16px"><button class="fuerte" id="cataSinReserva">+ Persona sin reserva</button><button onclick="escanearEnPuerta()">📷 Escanear entrada regalo</button></div>
     </section>
 
     <section id="v-ventas" class="oculto">
@@ -89,6 +89,7 @@
     </section>
 
     <section id="v-reservas">
+      <div class="acciones"><button class="fuerte grande" onclick="irA('nueva')">+ Nueva reserva</button></div>
       <div class="tarjeta" id="cajaAvisos">
         <strong>Avisos en este móvil</strong>
         <p class="gris" id="estadoAvisos">Actívalos para que te llegue una notificación con cada reserva o solicitud nueva.</p>
@@ -128,7 +129,9 @@
     </section>
 
     <section id="v-nueva" class="oculto">
+      <div class="acciones"><button onclick="irA('reservas')">← Volver a reservas</button></div>
       <div class="tarjeta">
+        <strong style="font-size:20px">Nueva reserva</strong>
         <p class="gris">Para reservas de agencias, teléfono o WhatsApp. Quedan confirmadas directamente.</p>
         <label>Fecha de grupo (o deja vacío para una privada)</label><select id="nSesion"></select>
         <div class="fila" id="nPrivada">
@@ -159,13 +162,15 @@
     </section>
 
     <section id="v-entradas" class="oculto">
+      <div class="acciones"><button onclick="irA('clientes')">← Volver a clientes</button><button class="fuerte" onclick="escanearEnPuerta()">📷 Escanear una entrada</button></div>
       <div class="tarjeta" id="resumenEntradas"></div>
       <label>Buscar por número o código</label><input id="eBuscar" placeholder="13 o TF-0013-…">
       <div id="listaEntradas"></div>
     </section>
 
     <section id="v-clientes" class="oculto">
-      <div class="tarjeta">
+      <div class="acciones"><button class="fuerte grande" onclick="irA('entradas')">🎁 Entradas regalo</button><button class="grande" onclick="$('cajaNuevoCliente').classList.toggle('oculto')">+ Añadir cliente</button></div>
+      <div class="tarjeta oculto" id="cajaNuevoCliente">
         <strong>Añadir cliente</strong>
         <div class="fila">
           <div><label>Nombre</label><input id="cNombre"></div>
@@ -250,11 +255,16 @@ async function iniciar(){
   await cargarSesiones(); cargarReservas();
 }
 
-document.querySelectorAll('nav [data-vista]').forEach(b=>b.onclick=()=>{
-  document.querySelectorAll('nav [data-vista]').forEach(x=>x.classList.toggle('activo',x===b));
-  ['cata','reservas','sabados','nueva','clientes','entradas','ventas'].forEach(v=>$('v-'+v).classList.toggle('oculto',v!==b.dataset.vista));
-  ({cata:cargarCata,reservas:cargarReservas,sabados:pintarSabados,nueva:prepararNueva,clientes:cargarClientes,entradas:cargarEntradas,ventas:()=>{}})[b.dataset.vista]();
-});
+// Vistas: «nueva» vive dentro de Reservas y «entradas» dentro de Clientes
+const PESTANA={nueva:'reservas',entradas:'clientes'};
+function irA(v){
+  const tab=PESTANA[v]||v;
+  document.querySelectorAll('nav [data-vista]').forEach(x=>x.classList.toggle('activo',x.dataset.vista===tab));
+  ['cata','reservas','sabados','nueva','clientes','entradas','ventas'].forEach(x=>$('v-'+x).classList.toggle('oculto',x!==v));
+  window.scrollTo(0,0);
+  ({cata:cargarCata,reservas:cargarReservas,sabados:pintarSabados,nueva:prepararNueva,clientes:cargarClientes,entradas:cargarEntradas,ventas:()=>{}})[v]();
+}
+document.querySelectorAll('nav [data-vista]').forEach(b=>b.onclick=()=>irA(b.dataset.vista));
 
 const hoyISO=()=>{ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
 const fechaLarga=(iso,l='es')=>new Date(iso+'T12:00:00').toLocaleDateString(l==='en'?'en-GB':'es-ES',{weekday:'long',day:'numeric',month:'long'});
@@ -287,6 +297,10 @@ async function cambiarPagado(id){
   actualizar(id,{pagado:true,importe_pagado:r.precio_total||0,pagado_at:new Date().toISOString(),pago_metodo:r.importe_pagado>0?(r.pago_metodo||'')+' + en bodega':'en bodega'});
 }
 const reservasCache={};
+function etiquetaEntradas(r){
+  const es=(r.entradas_regalo||[]).sort((a,b)=>a.numero-b.numero); if(!es.length) return '';
+  return `<div class="regalo">🎁 Entrada${es.length>1?'s':''} regalo Nº ${es.map(e=>String(e.numero).padStart(4,'0')+(e.estado==='usada'?' ✓':'')).join(', ')}</div>`;
+}
 function plantillaConfirmacion(r){
   const c=r.clientes, l=r.idioma, hora=(r.hora||'').slice(0,5), comp=r.tipo==='compartida';
   if(l==='en') return {asunto:'Your visit to Bodegas Torres Filoso · '+r.codigo, texto:
@@ -369,7 +383,7 @@ function enlaces(r,tipo){
 
 // ---------- Reservas ----------
 async function cargarReservas(){
-  const f=$('filtro').value; let q='/rest/v1/reservas?select=*,clientes(nombre,email,telefono,acepta_comunicaciones)';
+  const f=$('filtro').value; let q='/rest/v1/reservas?select=*,clientes(nombre,email,telefono,acepta_comunicaciones),entradas_regalo(numero,estado,verificada)';
   if(f==='proximas') q+='&fecha=gte.'+hoyISO()+'&estado=neq.cancelada&order=fecha,hora';
   if(f==='pendientes') q+='&estado=eq.solicitada&order=fecha,hora';
   if(f==='pasadas') q+='&fecha=lt.'+hoyISO()+'&fecha=gte.'+new Date(Date.now()-30*864e5).toISOString().slice(0,10)+'&order=fecha.desc,hora';
@@ -383,6 +397,7 @@ async function cargarReservas(){
     html+=`<div class="tarjeta${r.codigo===codigoAbrir?' destacada':''}" data-id="${r.id}" data-codigo="${r.codigo}">
       <div><span class="badge ${r.estado}">${r.estado.replace('_',' ')}</span> <strong>${(r.hora||'').slice(0,5)} · ${esc(cl.nombre)}</strong> · ${r.personas} adultos${r.menores?' + '+r.menores+' menores':''}${r.peques?' + '+r.peques+' peques':''} · ${esc(expNombre(r.experiencia_id))} · ${r.tipo}${r.tipo==='privada'?' · cata en '+(r.idioma_cata==='en'?'inglés':'español'):''}${r.idioma==='en'?' · cliente EN':''}</div>
       <div class="gris">${esc(r.codigo)} · ${cl.email&&!cl.email.endsWith('.local')?esc(cl.email):'sin correo'}${cl.telefono?' · '+esc(cl.telefono):''} · ${r.origen}${cl.acepta_comunicaciones?' · Amigo ✓':''}${r.precio_total!=null?' · '+r.precio_total+' €':''}</div>
+      ${etiquetaEntradas(r)}
       ${r.pagado?`<div class="pagado-ok">💳 Pagado${r.pago_metodo?' ('+esc(r.pago_metodo)+')':''}${r.pagado_at?' el '+new Date(r.pagado_at).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}</div>`:(r.precio_total>0&&r.estado!=='cancelada'?`<div class="pendiente-pago">${r.importe_pagado>0?'Pagado '+r.importe_pagado+' € · faltan '+(r.precio_total-r.importe_pagado).toFixed(2).replace('.00','')+' €':'Pendiente de pago'}</div>`:'')}
       ${r.importe_pagado>r.precio_total&&r.estado!=='cancelada'?`<div class="pendiente-pago">Hay que devolver ${(r.importe_pagado-r.precio_total).toFixed(2).replace('.00','')} €</div>`:''}
       ${r.alergias?`<div><strong>Alergias:</strong> ${esc(r.alergias)}</div>`:''}
@@ -545,22 +560,35 @@ $('eGuardar').onclick=async()=>{
 };
 
 // ---------- Entradas regalo ----------
+async function escanearEnPuerta(){
+  const t=await escanearQR({titulo:'Apunta al QR de la entrada'}); if(!t) return;
+  try{
+    const r=await api('/rest/v1/rpc/escanear_entrada',{method:'POST',body:JSON.stringify({p_texto:t,p_marcar:true})});
+    const n=r.numero?'Nº '+String(r.numero).padStart(4,'0'):'';
+    if(r.ok) alert('✅ Entrada '+n+' válida'+(r.nombre?' · reserva de '+r.nombre:' · no tenía reserva')+'\nQueda marcada como usada.');
+    else alert({ya_usada:'⚠️ La entrada '+n+' YA SE USÓ'+(r.usada_at?' el '+new Date(r.usada_at).toLocaleString('es-ES',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}):'')+(r.nombre?' (reserva de '+r.nombre+')':''),
+      anulada:'⛔ La entrada '+n+' está ANULADA',no_valida:'⛔ Ese QR no es una entrada de la bodega',no_es_qr:'⛔ Ese QR no es una entrada de la bodega'}[r.motivo]||'No válida');
+    if(!$('v-cata').classList.contains('oculto')) cargarCata();
+    if(!$('v-entradas').classList.contains('oculto')) cargarEntradas();
+  }catch(e){ alert(e.message); }
+}
 let entradasRegalo=[];
 async function cargarEntradas(){
   entradasRegalo=await api('/rest/v1/entradas_regalo?select=*,reservas(codigo,fecha,estado,clientes(nombre))&order=numero');
   const n=e=>entradasRegalo.filter(x=>x.estado===e).length;
   $('resumenEntradas').innerHTML=`<strong>${entradasRegalo.length} entradas</strong> · ${n('libre')} sin usar · ${n('reservada')} con fecha reservada · ${n('usada')} usadas${n('anulada')?' · '+n('anulada')+' anuladas':''}
-    <p class="gris">Quien tenga una entrada puede reservar un sábado o fecha de grupo en la web escribiendo el código de su entrada. Cada entrada vale por un adulto. Si alguien la pierde, búscala y pulsa «Anular».</p>`;
+    <p class="gris">Quien tenga una entrada reserva en la web poniendo su número (Nº 0002) o escaneando el QR. Cada entrada vale por un adulto. El día de la cata no hace falta apuntar nada: al pulsar «Ha venido» sus entradas quedan como usadas. Si quieres comprobar una entrada al momento, escanéala. Si alguien la pierde, búscala y pulsa «Anular».</p>`;
   pintarEntradasRegalo();
 }
 function pintarEntradasRegalo(){
   const q=($('eBuscar').value||'').toUpperCase().trim().replace(/^0+/,'');
   const lista=q?entradasRegalo.filter(e=>String(e.numero)===q||e.codigo.includes(q)):entradasRegalo;
   const txt={libre:'Sin usar',reservada:'Reservada',usada:'Usada',anulada:'Anulada'};
+  const lista0=lista;
   $('listaEntradas').innerHTML='<table><tr><th>Nº</th><th>Código</th><th>Estado</th><th>Reserva</th><th></th></tr>'+lista.map(e=>{
     const r=e.reservas;
     return `<tr><td><b>${String(e.numero).padStart(4,'0')}</b></td><td>${esc(e.codigo)}</td><td>${txt[e.estado]||e.estado}</td>
-      <td>${r?esc(r.codigo)+' · '+esc((r.clientes||{}).nombre||'')+' · '+fechaLarga(r.fecha):''}</td>
+      <td>${r?esc(r.codigo)+' · '+esc((r.clientes||{}).nombre||'')+' · '+fechaLarga(r.fecha):(e.estado==='usada'&&e.usada_at?'Usada el '+new Date(e.usada_at).toLocaleDateString('es-ES'):'')}</td>
       <td>${e.estado==='libre'?`<button onclick="cambiarEntrada(${e.numero},'anulada')">Anular</button>`:e.estado==='anulada'?`<button onclick="cambiarEntrada(${e.numero},'libre')">Reactivar</button>`:e.estado==='usada'?'':`<button onclick="cambiarEntrada(${e.numero},'usada')">Marcar usada</button>`}</td></tr>`;
   }).join('')+'</table>';
 }
@@ -611,7 +639,7 @@ const eur=v=>Number(v||0).toLocaleString('es-ES',{minimumFractionDigits:2,maximu
 async function cargarCata(){
   if(!$('cataDia').value) $('cataDia').value=hoyISO();
   const dia=$('cataDia').value;
-  const lista=await api('/rest/v1/reservas?select=*,clientes(nombre,email,telefono)&fecha=eq.'+dia+'&estado=neq.cancelada&order=hora,id');
+  const lista=await api('/rest/v1/reservas?select=*,clientes(nombre,email,telefono),entradas_regalo(numero,estado,verificada)&fecha=eq.'+dia+'&estado=neq.cancelada&order=hora,id');
   const ids=lista.map(r=>r.id);
   const ventas=ids.length?await api('/rest/v1/ventas_catas?select=id,nombre,total,forma_pago,reserva_id&reserva_id=in.('+ids.join(',')+')&order=id'):[];
   const sueltas=await api('/rest/v1/ventas_catas?select=id,nombre,total,forma_pago&reserva_id=is.null&fecha=eq.'+dia+'&order=id');
@@ -626,6 +654,7 @@ async function cargarCata(){
     const cl=r.clientes||{}; const vs=ventas.filter(v=>v.reserva_id===r.id); const tot=vs.reduce((a,v)=>a+Number(v.total||0),0);
     h+=`<div class="tarjeta">
       <div><strong style="font-size:20px">${esc(cl.nombre)}</strong> · ${r.personas} adultos${r.menores?' + '+r.menores+' menores':''}${r.peques?' + '+r.peques+' peques':''} <span class="badge ${r.estado}">${r.estado.replace('_',' ')}</span></div>
+      ${etiquetaEntradas(r)}
       ${r.alergias?`<div><strong>Alergias:</strong> ${esc(r.alergias)}</div>`:''}
       <div style="margin-top:8px">${vs.map(lineaVenta).join('')||'<span class="gris">Todavía no ha comprado nada.</span>'}</div>
       ${vs.length?`<div style="text-align:right;font-weight:700;margin-top:4px">Total compras: ${eur(tot)}</div>`:''}
@@ -685,5 +714,6 @@ $('probarAvisos').onclick=async()=>{
 
 sesion=leerSesion(); if(sesion) iniciar().then(()=>{ if(codigoAbrir){ const el=document.querySelector('[data-codigo="'+codigoAbrir+'"]'); if(el) el.scrollIntoView({behavior:'smooth',block:'center'}); } }).catch(salir);
 </script>
+<script src="escaner.js"></script>
 </body>
 </html>

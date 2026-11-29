@@ -62,6 +62,7 @@
   .entrada-fila button{background:var(--tinta);color:var(--papel);border:0;border-radius:10px;padding:0 18px;font-size:17px;font-weight:600;cursor:pointer;font-family:inherit}
   .entrada-ok{display:flex;justify-content:space-between;align-items:center;background:var(--barro-claro);border-radius:10px;padding:10px 14px;margin-top:8px;font-weight:600}
   .entrada-ok button{background:none;border:0;color:var(--barro);font-size:16px;cursor:pointer;text-decoration:underline}
+  .boton-escanear{margin-top:10px;background:none;border:1.5px solid var(--tinta);color:var(--tinta);border-radius:10px;padding:10px 14px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;width:100%}
   .politica{font-size:16px;color:var(--gris);margin-top:14px}
   a{color:var(--barro)}
   .boton-pago{display:inline-block;background:var(--barro);color:#fff;text-decoration:none;font-weight:700;font-size:21px;padding:16px 34px;border-radius:999px;margin:4px 0 6px}
@@ -129,7 +130,8 @@
       <div id="bloqueEntradas" class="entradas oculto">
         <strong data-t="entradasT"></strong>
         <p class="nota" data-t="entradasD"></p>
-        <div class="entrada-fila"><input id="codigoEntrada" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="TF-0000-XXXXX"><button type="button" id="anadirEntrada" data-t="entradasBoton"></button></div>
+        <div class="entrada-fila"><input id="codigoEntrada" autocomplete="off" inputmode="numeric" spellcheck="false" placeholder="0002"><button type="button" id="anadirEntrada" data-t="entradasBoton"></button></div>
+        <button type="button" id="escanearEntrada" class="boton-escanear" data-t="entradasEscanear"></button>
         <p id="errorEntrada" class="error"></p>
         <div id="listaEntradas"></div>
       </div>
@@ -179,10 +181,10 @@ const T = {
     privadaT:'Solicitud de visita privada, de lunes a viernes',privadaD:'Solo tu grupo, de lunes a viernes, en español o inglés. 2 horas, 3 vinos y quesos manchegos. Nos pides el día y te confirmamos si podemos.',
     paso2:'2. Elige fecha',libre:'Disponible',completo:'Completo',notaPriv:'Elige un día de lunes a viernes. Es una solicitud que te confirmamos.',fecha:'Fecha',hora:'Hora preferida',tarde:'Tarde (17:00)',
     privadaNota:'Es una solicitud: la reserva y el pago quedan pendientes hasta que te confirmemos por correo.',idiomaCata:'Idioma de la cata',enviarPriv:'Enviar solicitud',graciasTPriv:'¡Solicitud enviada!',graciasNotaPriv:'Te escribiremos en cuanto la revisemos para confirmarla y explicarte cómo pagar. Si necesitas algo, llámanos al 967 14 44 26 o escríbenos por WhatsApp al 686 93 07 60.',tuReserva:'Tu reserva',tuSolicitud:'Tu solicitud',fechaL:'Fecha',horaL:'Hora',visitaL:'Visita',idiomaL:'Idioma',adultosL:'Adultos',menoresL:'De 6 a 17 años',pequesL:'De 0 a 5 años',gratis:'gratis',ivaInc:'IVA incluido',telefono_obligatorio:'',tarifas:'Visita privada por adulto: 2 personas, 35 €; 3 o 4 personas, 29 €; 5 o más, 24 €. IVA incluido.',tarifaMenores:'Menores de 6 a 17 años: 10 € (mosto y quesos). De 0 a 5 años: gratis.',
-    entradasT:'¿Tienes una entrada regalo?',entradasD:'Escribe el código que aparece junto al QR de tu entrada (por ejemplo TF-0013-ABCDE). Cada entrada vale por un adulto.',entradasBoton:'Añadir',
+    entradasT:'¿Tienes una entrada regalo?',entradasD:'Escribe el número de tu entrada: aparece junto al QR como «Entrada Nº 0002». Cada entrada vale por un adulto. Tráela el día de la visita.',entradasBoton:'Añadir',entradasEscanear:'📷 O escanea el QR de la entrada',
     entradaOk:n=>'Entrada nº '+n,quitar:'Quitar',entradaL:'Entradas regalo',
     politica:'Cancelación y cambios de fecha sin coste hasta 48 horas antes de la visita. Después de ese plazo, o si no te presentas, se cobra la visita completa.',
-    entradaErr:{no_valida:'Ese código no es válido. Revisa que esté completo, con letras y números.',ya_usada:'Esa entrada ya se ha usado o ya está en otra reserva. Si crees que es un error, llámanos.',repetida:'Ya has añadido esa entrada.',muchas:'Hay más entradas que adultos: sube el número de adultos.'},
+    entradaErr:{no_valida:'No encontramos esa entrada. Revisa el número que aparece junto al QR.',ya_usada:'Esa entrada ya se ha usado o ya está en otra reserva. Si crees que es un error, llámanos.',repetida:'Ya has añadido esa entrada.',muchas:'Hay más entradas que adultos: sube el número de adultos.'},
     paso3:'3. Tus datos',personas:'Adultos que catan',menores:'Menores de 6 a 17 años',peques:'Niños de 0 a 5 años (gratis)',nombre:'Nombre',telefono:'Teléfono',email:'Correo electrónico',
     alergias:'Alergias o intolerancias (opcional)',notas:'¿Algo más que debamos saber? (opcional)',
     mayor:'Confirmo que las personas que van a catar son mayores de 18 años.',
@@ -201,10 +203,10 @@ const T = {
     privadaT:'Private visit request, Monday to Friday',privadaD:'Just your group, Monday to Friday, in Spanish or English. 2 hours, 3 wines and Manchego cheese. Tell us the day and we will confirm if we can.',
     paso2:'2. Choose a date',libre:'Available',completo:'Full',notaPriv:'Choose a weekday, Monday to Friday. It is a request we will confirm.',fecha:'Date',hora:'Preferred time',tarde:'Afternoon (17:00)',
     privadaNota:'This is a request: the booking and payment stay pending until we confirm by email.',idiomaCata:'Tasting language',enviarPriv:'Send request',graciasTPriv:'Request sent!',graciasNotaPriv:'We will write as soon as we review it to confirm and explain how to pay. If you need anything, call +34 967 14 44 26 or WhatsApp +34 686 93 07 60.',tuReserva:'Your booking',tuSolicitud:'Your request',fechaL:'Date',horaL:'Time',visitaL:'Visit',idiomaL:'Language',adultosL:'Adults',menoresL:'Ages 6 to 17',pequesL:'Ages 0 to 5',gratis:'free',ivaInc:'VAT included',telefono_obligatorio:'',tarifas:'Private visit per adult: 2 people, €35; 3 or 4 people, €29; 5 or more, €24. VAT included.',tarifaMenores:'Ages 6 to 17: €10 (grape juice and cheese). Ages 0 to 5: free.',
-    entradasT:'Do you have a gift ticket?',entradasD:'Type the code printed next to the QR on your ticket (for example TF-0013-ABCDE). Each ticket covers one adult.',entradasBoton:'Add',
+    entradasT:'Do you have a gift ticket?',entradasD:'Type your ticket number: it appears next to the QR as «Entrada Nº 0002». Each ticket covers one adult. Bring it on the day of your visit.',entradasBoton:'Add',entradasEscanear:'📷 Or scan the ticket QR',
     entradaOk:n=>'Ticket no. '+n,quitar:'Remove',entradaL:'Gift tickets',
     politica:'Free cancellation and date changes up to 48 hours before the visit. After that, or if you do not show up, the full visit is charged.',
-    entradaErr:{no_valida:'That code is not valid. Check it is complete, with letters and numbers.',ya_usada:'That ticket has already been used or is in another booking. If you think this is a mistake, please call us.',repetida:'You have already added that ticket.',muchas:'There are more tickets than adults: increase the number of adults.'},
+    entradaErr:{no_valida:'We could not find that ticket. Check the number printed next to the QR.',ya_usada:'That ticket has already been used or is in another booking. If you think this is a mistake, please call us.',repetida:'You have already added that ticket.',muchas:'There are more tickets than adults: increase the number of adults.'},
     paso3:'3. Your details',personas:'Adults tasting',menores:'Ages 6 to 17',peques:'Ages 0 to 5 (free)',nombre:'Name',telefono:'Phone',email:'Email',
     alergias:'Allergies or intolerances (optional)',notas:'Anything else we should know? (optional)',
     mayor:'I confirm that everyone tasting wine is over 18.',
@@ -400,6 +402,11 @@ function pintarEntradas(){
     d.append(t,b); c.append(d);
   });
 }
+$('escanearEntrada').onclick = async ()=>{
+  const t = await escanearQR({titulo: lang==='en'?'Point the camera at the ticket QR':'Apunta la cámara al QR de tu entrada', cancelar: lang==='en'?'Cancel':'Cancelar',
+    sinCamara: lang==='en'?'The camera could not be opened. You can type the ticket number instead.':'No se ha podido abrir la cámara. Puedes escribir el número de la entrada.'});
+  if(t){ $('codigoEntrada').value=t; $('anadirEntrada').click(); }
+};
 $('anadirEntrada').onclick = async ()=>{
   const L=T[lang]; $('errorEntrada').textContent='';
   const cod=$('codigoEntrada').value.trim(); if(!cod) return;
@@ -408,8 +415,8 @@ $('anadirEntrada').onclick = async ()=>{
   try{
     const r=await api('/rest/v1/rpc/comprobar_entrada',{method:'POST',body:JSON.stringify({p_codigo:cod})});
     if(!r.ok){ $('errorEntrada').textContent=L.entradaErr[r.motivo]||L.entradaErr.no_valida; return; }
-    if(entradas.some(x=>x.codigo===r.codigo)){ $('errorEntrada').textContent=L.entradaErr.repetida; return; }
-    entradas.push({codigo:r.codigo, numero:r.numero}); $('codigoEntrada').value=''; pintarEntradas(); resumen();
+    if(entradas.some(x=>x.numero===r.numero)){ $('errorEntrada').textContent=L.entradaErr.repetida; return; }
+    entradas.push({codigo:r.ref, numero:r.numero}); $('codigoEntrada').value=''; pintarEntradas(); resumen();
   }catch(e){ $('errorEntrada').textContent=L.err.general||L.entradaErr.no_valida; }
   finally{ $('anadirEntrada').disabled=false; }
 };
@@ -457,5 +464,6 @@ async function cargar(){
 }
 traducir(); cargar();
 </script>
+<script src="escaner.js"></script>
 </body>
 </html>
