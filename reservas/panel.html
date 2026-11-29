@@ -317,6 +317,20 @@ function irA(v){
   ({cata:cargarCata,reservas:cargarReservas,sabados:pintarSabados,nueva:prepararNueva,clientes:cargarClientes,entradas:cargarEntradas,cupones:cargarCupones,ventas:()=>{}})[v]();
 }
 document.querySelectorAll('nav [data-vista]').forEach(b=>b.onclick=()=>irA(b.dataset.vista));
+// Al volver al panel (otra pestaña, móvil desbloqueado…) se actualiza solo, sin moverte de sitio,
+// salvo que estés escribiendo o tengas una ventana abierta
+let ultimaRecarga=Date.now();
+function refrescarSiToca(){
+  if(document.visibilityState!=='visible' || Date.now()-ultimaRecarga<20000) return;
+  if(document.querySelector('.modal:not(.oculto)')) return;
+  const a=document.activeElement; if(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return;
+  ultimaRecarga=Date.now(); const y=window.scrollY;
+  const f={'v-cata':cargarCata,'v-reservas':cargarReservas,'v-sabados':pintarSabados}[[...document.querySelectorAll('main > section')].find(x=>!x.classList.contains('oculto'))?.id];
+  if(f) Promise.resolve(f()).then(()=>window.scrollTo(0,y)).catch(()=>{});
+}
+document.addEventListener('visibilitychange',refrescarSiToca);
+window.addEventListener('focus',refrescarSiToca);
+setInterval(refrescarSiToca,120000);
 
 const hoyISO=()=>{ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
 const fechaLarga=(iso,l='es')=>new Date(iso+'T12:00:00').toLocaleDateString(l==='en'?'en-GB':'es-ES',{weekday:'long',day:'numeric',month:'long'});
