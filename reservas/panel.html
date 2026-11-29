@@ -45,6 +45,8 @@
   .acciones .grande{font-size:18px;padding:12px 18px}
   .regalo{display:inline-block;background:#fbeee4;color:#a5532f;border:1.5px solid #a5532f;border-radius:10px;padding:3px 10px;font-weight:700;margin:6px 0}
   .evento-panel{background:var(--barro-claro);padding:8px 12px;margin:8px 0;font-size:16px}
+  h2.seccion-urgente{font-size:22px;margin:22px 0 4px;padding:8px 12px;background:#f6e0e0;border-left:5px solid var(--error)}
+  h2.seccion-ok{font-size:20px;margin:28px 0 4px;padding:8px 12px;background:#e4f0e3;border-left:5px solid var(--ok)}
   .devolver{background:#f6e0e0;border-left:5px solid var(--error);padding:8px 12px;margin:8px 0;font-size:17px}
   .modal{position:fixed;inset:0;background:rgba(28,26,23,.55);z-index:10;overflow:auto;padding:20px 12px}
   .modal-caja{max-width:640px;margin:20px auto}
@@ -426,7 +428,16 @@ async function cargarReservas(){
   const lista=await api(q); const c=$('listaReservas');
   if(!lista.length){ c.innerHTML='<p class="gris">No hay reservas en esta vista.</p>'; return; }
   let html='', dia='';
-  lista.forEach(r=>{
+  // En «Próximas», primero lo que necesita que hagas algo
+  const porContestar=r=>r.tipo==='privada'&&r.estado==='solicitada';
+  const porCobrar=r=>!porContestar(r)&&['solicitada','confirmada'].includes(r.estado)&&Number(r.precio_total)>0&&!r.pagado&&!r.retener_hasta;
+  let grupos=[{titulo:'',items:lista}];
+  if(f==='proximas'){
+    const a=lista.filter(porContestar), b=lista.filter(porCobrar), resto=lista.filter(r=>!porContestar(r)&&!porCobrar(r));
+    grupos=[{titulo:'⚠️ Solicitudes por contestar',clase:'seccion-urgente',items:a},{titulo:'💶 Pendientes de pago',clase:'seccion-urgente',items:b},{titulo:(a.length||b.length)?'✅ Todo en orden':'',clase:'seccion-ok',items:resto}].filter(g=>g.items.length);
+  }
+  grupos.forEach(g=>{ if(g.titulo) html+=`<h2 class="${g.clase}">${g.titulo} (${g.items.length})</h2>`; dia='';
+  g.items.forEach(r=>{
     reservasCache[r.id]=r;
     if(r.fecha!==dia){ dia=r.fecha; html+=`<div class="dia">${fechaLarga(r.fecha)}</div>`; }
     const cl=r.clientes||{};
@@ -434,14 +445,14 @@ async function cargarReservas(){
       <div>${badgeEstado(r)} <strong>${(r.hora||'').slice(0,5)} · ${esc(cl.nombre)}</strong> · ${r.personas} adultos${r.menores?' + '+r.menores+' menores':''}${r.peques?' + '+r.peques+' peques':''} · ${esc(expNombre(r.experiencia_id))} · ${r.tipo}${r.tipo==='privada'?' · cata en '+(r.idioma_cata==='en'?'inglés':'español'):''}${r.idioma==='en'?' · cliente EN':''}</div>
       <div class="gris">${esc(r.codigo)} · ${cl.email&&!cl.email.endsWith('.local')?esc(cl.email):'sin correo'}${cl.telefono?' · '+esc(cl.telefono):''} · ${r.origen}${cl.acepta_comunicaciones?' · Amigo ✓':''}${r.precio_total!=null?' · '+r.precio_total+' €':''}${r.cupon?' · 🏷️ '+esc(r.cupon)+' (−'+r.descuento+' €)':''}</div>
       ${etiquetaEntradas(r)}
-      ${r.pagado?`<div class="pagado-ok">💳 Pagado${r.pago_metodo?' ('+esc(r.pago_metodo)+')':''}${r.pagado_at?' el '+new Date(r.pagado_at).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}</div>`:(r.precio_total>0&&r.estado!=='cancelada'?`<div class="pendiente-pago">${r.importe_pagado>0?'Pagado '+r.importe_pagado+' € · faltan '+(r.precio_total-r.importe_pagado).toFixed(2).replace('.00','')+' €':'Pendiente de pago'}</div>`:'')}
+      ${r.pagado?`<div class="pagado-ok">💳 Pagado${r.pago_metodo?' ('+esc(r.pago_metodo)+')':''}${r.pagado_at?' el '+new Date(r.pagado_at).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}</div>`:(r.precio_total>0&&r.estado!=='cancelada'&&!(r.tipo==='privada'&&r.estado==='solicitada')?`<div class="pendiente-pago">${r.importe_pagado>0?'Pagado '+r.importe_pagado+' € · faltan '+(r.precio_total-r.importe_pagado).toFixed(2).replace('.00','')+' €':'Pendiente de pago'}</div>`:'')}
       ${bloqueCancelacion(r)}
       ${r.importe_pagado>r.precio_total&&r.estado!=='cancelada'?`<div class="pendiente-pago">Hay que devolver ${(r.importe_pagado-r.precio_total).toFixed(2).replace('.00','')} €</div>`:''}
       ${r.alergias?`<div><strong>Alergias:</strong> ${esc(r.alergias)}</div>`:''}
       ${r.notas_cliente?`<div><strong>Nota del cliente:</strong> ${esc(r.notas_cliente)}</div>`:''}
       <label>Notas internas</label><input value="${esc(r.notas_internas)}" onchange="actualizar(${r.id},{notas_internas:this.value})">
       <div class="acciones">
-        ${r.estado==='solicitada'?`<button class="fuerte" onclick="aceptarReserva(${r.id}).then(cargarReservas)">Confirmar</button>`:''}
+        ${r.estado==='solicitada'?`<button class="fuerte" onclick="aceptarReserva(${r.id}).then(cargarReservas)">${r.tipo==='privada'?'✓ Aceptar solicitud':'✓ Confirmar'}</button>`:''}
         <button onclick="abrirEditar(${r.id})">✏️ Editar</button>
         ${r.estado==='cancelada'?`<button onclick="if(confirm('¿Recuperar esta reserva? Volverá a contar en las plazas de ese día.'))actualizar(${r.id},{estado:'confirmada',retener_hasta:null})">↩ Recuperar reserva</button>`:`
         <button onclick="actualizar(${r.id},{estado:'asistida'})">Asistió</button>
@@ -453,7 +464,7 @@ async function cargarReservas(){
       ${!r.pagado&&r.precio_total>0&&r.estado!=='cancelada'&&(r.tipo==='compartida'||r.estado==='confirmada')?`<div class="acciones"><button onclick="copiarPago(${r.id})">🔗 Copiar enlace de pago</button>${waPago(r)}</div>`:''}
       ${r.confirmacion_enviada_at?`<div class="gris">Confirmación enviada el ${new Date(r.confirmacion_enviada_at).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</div>`:''}
     </div>`;
-  });
+  }); });
   c.innerHTML=html;
 }
 $('filtro').onchange=cargarReservas;
@@ -465,7 +476,7 @@ function lineasPagos(r){
 }
 function bloqueCancelacion(r){
   let h=lineasPagos(r);
-  if(r.importe_pagado>0 && !(r.pagos||[]).some(p=>p.estado==='pagado'||p.autorizacion))
+  if(r.importe_pagado>0 && !r.pagado && !(r.pagos||[]).some(p=>p.estado==='pagado'||p.autorizacion))
     h+=`<div class="gris">💶 Pagado ${euros(r.importe_pagado)}${r.pago_metodo?' ('+esc(r.pago_metodo)+')':''}${r.pagado_at?' el '+fechaHora(r.pagado_at):''}</div>`;
   if(r.estado==='cancelada'){
     h+=`<div class="gris">❌ Cancelada${r.cancelada_at?' el '+fechaHora(r.cancelada_at):''}</div>`;
@@ -577,6 +588,7 @@ $('sTipo').onchange=()=>$('sEvento').classList.toggle('oculto',$('sTipo').value!
 let editandoSesion=null;
 function badgeEstado(r){
   if(r.retener_hasta && r.estado==='solicitada') return `<span class="badge solicitada">⏳ esperando pago hasta las ${new Date(r.retener_hasta).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}</span>`;
+  if(r.tipo==='privada' && r.estado==='solicitada') return `<span class="badge solicitada">pendiente de aceptar</span>`;
   return `<span class="badge ${r.estado}">${r.estado.replace('_',' ')}</span>`;
 }
 function faltaTxt(n){ return n===1?'Falta 1 persona':'Faltan '+n+' personas'; }
