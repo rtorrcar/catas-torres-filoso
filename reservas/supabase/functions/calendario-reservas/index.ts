@@ -48,6 +48,8 @@ function tituloCata(r: any) {
   const pagado = Number(r.importe_pagado || 0), total = Number(r.precio_total || 0);
   const eur = (v: number) => v.toLocaleString('es-ES', { maximumFractionDigits: 2 }) + '€';
   const pago = pagado > 0 ? ` (pagado ${eur(pagado)}${pagado < total ? ` de ${eur(total)}` : ''})` : (total > 0 ? ' (sin pagar)' : '');
+  const ev = r.sesiones?.titulo_evento;
+  if (ev) return `${r.estado === 'solicitada' ? '¿? ' : ''}${ev} ${n} persona${n === 1 ? '' : 's'} · ${nombre}${pago}`;
   return `${r.estado === 'solicitada' ? '¿? ' : ''}Cata ${tarde ? 'TARDE ' : ''}${n} persona${n === 1 ? '' : 's'} · ${nombre}${pago}`;
 }
 function lineaReserva(r: any) {
@@ -69,7 +71,7 @@ Deno.serve(async (req) => {
   const desde = new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10);
   const { data: reservas, error } = await sb
     .from('reservas')
-    .select('*, clientes(nombre,email,telefono), experiencias(nombre_es,duracion_min)')
+    .select('*, clientes(nombre,email,telefono), experiencias(nombre_es,duracion_min), sesiones(titulo_evento,duracion_min)')
     .gte('fecha', desde)
     .neq('estado', 'cancelada')
     .order('fecha');
@@ -95,8 +97,8 @@ Deno.serve(async (req) => {
     const adultos = lista.reduce((a, r) => a + r.personas, 0);
     const total = lista.reduce((a, r) => a + r.personas + r.menores + r.peques, 0);
     const pendientes = lista.filter((r) => r.estado === 'solicitada').length;
-    const dur = r0.experiencias?.duracion_min ?? 120;
-    const tituloG = `Cata en grupo · ${adultos} adultos (${total} en total)${pendientes ? ` · ${pendientes} pendientes` : ''}`;
+    const dur = r0.sesiones?.duracion_min ?? r0.experiencias?.duracion_min ?? 120;
+    const tituloG = `${r0.sesiones?.titulo_evento ?? 'Cata en grupo'} · ${adultos} adultos (${total} en total)${pendientes ? ` · ${pendientes} pendientes` : ''}`;
     // Google Calendar: un evento por reserva, con el total del grupo en la descripción
     for (const r of lista) {
       json.push({ uid: `reserva-${r.id}`, titulo: tituloCata(r), inicio: conHora(r.fecha, r.hora), fin: masMin(r.fecha, r.hora, dur),

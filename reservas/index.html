@@ -56,7 +56,14 @@
   .exito .codigo{font-family:'Playfair Display',serif;font-size:34px;letter-spacing:2px;margin:10px 0}
   .nota{font-size:16px;color:var(--gris)}
   .entradas{background:#fff;border:2px dashed var(--barro);border-radius:0;padding:16px 18px;margin:20px 0 4px}
-  .pregunta-regalo{font-size:17px;color:var(--gris);margin:18px 0 6px}
+  .pregunta-regalo{font-size:18px;color:var(--tinta);font-weight:700;margin:18px 0 6px}
+  .cal-grid .d.libre.evento{background:var(--tinta);color:var(--papel)}
+  .cal-grid .d.libre.evento.sel{background:var(--barro);color:#fff}
+  .evento-info{background:#fff;border:2px solid var(--tinta);padding:16px 18px;margin-top:14px}
+  .evento-info h3{font-family:'Playfair Display',serif;font-size:24px;margin:0 0 6px}
+  .evento-info .precio-ev{font-size:20px;font-weight:700;color:var(--barro);margin:6px 0}
+  .evento-info .abre{background:var(--barro-claro);padding:10px 14px;margin-top:10px;font-weight:600}
+  .evento-info .cuenta{font-size:22px;font-weight:700;margin-top:4px}
   .entradas{margin-top:6px}
   .entrada-fila{display:flex;gap:10px;margin-top:6px}
   .entrada-fila input{flex:1;text-transform:uppercase;letter-spacing:1px}
@@ -141,9 +148,9 @@
       <h2 data-t="paso3"></h2>
       <div class="fila">
         <div><label for="personas" data-t="personas"></label><select id="personas"></select></div>
-        <div><label for="menores" data-t="menores"></label><select id="menores"></select></div>
+        <div id="campoMenores"><label for="menores" data-t="menores"></label><select id="menores"></select></div>
       </div>
-      <label for="peques" data-t="peques"></label><select id="peques"></select>
+      <div id="campoPeques"><label for="peques" data-t="peques"></label><select id="peques"></select></div>
       <div class="precios grande" id="notaTarifa"></div>
       <div id="bloqueEntradas" class="oculto">
         <label class="check pregunta-regalo"><input type="checkbox" id="tengoEntrada"><span data-t="entradasT"></span></label>
@@ -158,6 +165,14 @@
       <button type="button" class="continuar" id="continuar" data-t="continuar"></button>
       <div id="bloqueTusDatos" class="oculto">
       <h2 data-t="paso4"></h2>
+      <div id="bloqueCupon">
+        <label class="check pregunta-regalo"><input type="checkbox" id="tengoCupon"><span data-t="cuponT"></span></label>
+        <div id="cajaCupon" class="entradas oculto">
+          <div class="entrada-fila"><input id="codigoCupon" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CÓDIGO"><button type="button" id="aplicarCupon" data-t="cuponBoton"></button></div>
+          <p id="errorCupon" class="error"></p>
+          <div id="cuponOk"></div>
+        </div>
+      </div>
       <div class="fila">
         <div><label for="nombre" data-t="nombre"></label><input id="nombre" autocomplete="name"></div>
         <div><label for="telefono" data-t="telefono"></label><input id="telefono" type="tel" autocomplete="tel"></div>
@@ -208,6 +223,11 @@ const T = {
     privadaT:'Solicitud de visita privada, de lunes a viernes',privadaD:'Solo tu grupo, de lunes a viernes, en español o inglés. 2 horas, 3 vinos y quesos manchegos. Nos pides el día y te confirmamos si podemos.',
     paso2:'1. Elige el día',libre:'Disponible',completo:'Completo',notaPriv:'Elige un día de lunes a viernes. Es una solicitud que te confirmamos.',fecha:'Fecha',hora:'Hora preferida',tarde:'Tarde (17:00)',
     privadaNota:'Es una solicitud: la reserva y el pago quedan pendientes hasta que te confirmemos por correo.',idiomaCata:'Idioma de la cata',enviarPriv:'Enviar solicitud',graciasTPriv:'¡Solicitud enviada!',graciasNotaPriv:'Te escribiremos en cuanto la revisemos para confirmarla y explicarte cómo pagar. Si necesitas algo, llámanos al 967 14 44 26 o escríbenos por WhatsApp al 686 93 07 60.',tuReserva:'Tu reserva',tuSolicitud:'Tu solicitud',fechaL:'Fecha',horaL:'Hora',visitaL:'Visita',idiomaL:'Idioma',adultosL:'Adultos',menoresL:'De 6 a 17 años',pequesL:'De 0 a 5 años',gratis:'gratis',ivaInc:'IVA incluido',telefono_obligatorio:'',tarifas:'Visita privada por adulto: 2 personas, 35 €; 3 o 4 personas, 29 €; 5 o más, 24 €. IVA incluido.',tarifaMenores:'Menores de 6 a 17 años: 10 € (mosto y quesos). De 0 a 5 años: gratis.',
+    cuponT:'¿Tienes un cupón descuento?',cuponBoton:'Aplicar',cuponL:'Cupón',cuponOk:(c,t)=>'✓ Cupón '+c+' aplicado: '+t,
+    cuponErr:{no_valido:'Ese cupón no existe o ya no está activo.',caducado:'Ese cupón ha caducado.',agotado:'Ese cupón ya se ha usado todas las veces posibles.'},
+    soloAdultos:'Solo para adultos',gratisEv:'Gratis',porPersona:'por persona',evDura:m=>'Duración: '+(m>=60?Math.floor(m/60)+' h'+(m%60?' '+(m%60)+' min':''):m+' min'),
+    abreVenta:(f,h)=>'La reserva se abre el '+f+' a las '+h,faltan:'Faltan ',recargar:'A esa hora se abrirá la reserva aquí mismo.',
+    preventaT:'¿Tienes código de preventa?',preventaBoton:'Entrar',preventaOk:'✓ Código correcto: ya puedes reservar.',preventaMal:'Ese código no es correcto.',
     entradasT:'¿Tienes una entrada regalo?',entradasD:'Escanea el QR de tu entrada con la cámara del móvil: aparece un código como TF-0002-AB3CD. Escríbelo aquí o pulsa el botón para escanearlo directamente. Cada entrada vale por un adulto. Tráela el día de la visita.',entradasBoton:'Añadir',entradasEscanear:'📷 Escanear el QR de mi entrada',
     entradaOk:n=>'Entrada nº '+n,quitar:'Quitar',entradaL:'Entradas regalo',
     politica:'Cancelación y cambios de fecha sin coste hasta 48 horas antes de la visita. Después de ese plazo, o si no te presentas, se cobra la visita completa.',
@@ -221,7 +241,7 @@ const T = {
     total:'Total',precioConsulta:'Precio a confirmar',min:'min',vinos:n=>n+(n>1?' vinos':' vino'),
     graciasT:'¡Reserva recibida!',pagoTexto:'Para asegurar tus plazas, completa ahora el pago. Si no se llega al mínimo de personas, te devolvemos el importe íntegro.',pagoBoton:'Pagar ahora',pagoSeguro:'Pago seguro con tarjeta a través de la pasarela del banco. También te enviamos el enlace por correo.',graciasD:'Este es tu código de reserva:',graciasNota:'Te enviaremos la confirmación por correo. Si necesitas algo, llámanos al 967 14 44 26 o escríbenos por WhatsApp al 686 93 07 60.',
     volver:'Volver a la web',
-    err:{entrada_no_valida:'Una de las entradas regalo no es válida.',entrada_ya_usada:'Una de las entradas regalo ya se ha usado.',mas_entradas_que_adultos:'Hay más entradas regalo que adultos.',entrada_repetida:'Has puesto la misma entrada dos veces.',email_invalido:'Revisa el correo electrónico.',nombre_obligatorio:'Escribe tu nombre.',mayor_edad_obligatorio:'Necesitamos que confirmes la mayoría de edad.',
+    err:{venta_no_abierta:'La reserva para este evento aún no está abierta.',solo_adultos:'Este evento es solo para adultos.',entradas_no_valen_evento:'Las entradas regalo son para la visita con cata, no para eventos.',cupon_no_valido:'El cupón ya no es válido.',entrada_no_valida:'Una de las entradas regalo no es válida.',entrada_ya_usada:'Una de las entradas regalo ya se ha usado.',mas_entradas_que_adultos:'Hay más entradas regalo que adultos.',entrada_repetida:'Has puesto la misma entrada dos veces.',email_invalido:'Revisa el correo electrónico.',nombre_obligatorio:'Escribe tu nombre.',mayor_edad_obligatorio:'Necesitamos que confirmes la mayoría de edad.',
       condiciones_obligatorias:'Para reservar tienes que aceptar la política de privacidad.',sin_plazas:'Ya no quedan plazas suficientes ese día. Elige otro, por favor.',
       sesion_no_disponible:'Esa fecha ya no está disponible.',fecha_no_valida:'Elige una fecha con al menos 2 días de antelación.',
       privadas_solo_lunes_a_viernes:'Las visitas privadas son de lunes a viernes.',privada_minimo_dos:'Las visitas privadas son a partir de 2 adultos.',telefono_obligatorio:'Necesitamos un teléfono por si surge algo.',personas_fuera_de_rango:'El máximo por reserva es de 18 personas.',falta_opcion:'Elige una fecha.',general:'No hemos podido guardar la reserva. Inténtalo de nuevo o escríbenos.'}},
@@ -233,6 +253,11 @@ const T = {
     privadaT:'Private visit request, Monday to Friday',privadaD:'Just your group, Monday to Friday, in Spanish or English. 2 hours, 3 wines and Manchego cheese. Tell us the day and we will confirm if we can.',
     paso2:'1. Choose the day',libre:'Available',completo:'Full',notaPriv:'Choose a weekday, Monday to Friday. It is a request we will confirm.',fecha:'Date',hora:'Preferred time',tarde:'Afternoon (17:00)',
     privadaNota:'This is a request: the booking and payment stay pending until we confirm by email.',idiomaCata:'Tasting language',enviarPriv:'Send request',graciasTPriv:'Request sent!',graciasNotaPriv:'We will write as soon as we review it to confirm and explain how to pay. If you need anything, call +34 967 14 44 26 or WhatsApp +34 686 93 07 60.',tuReserva:'Your booking',tuSolicitud:'Your request',fechaL:'Date',horaL:'Time',visitaL:'Visit',idiomaL:'Language',adultosL:'Adults',menoresL:'Ages 6 to 17',pequesL:'Ages 0 to 5',gratis:'free',ivaInc:'VAT included',telefono_obligatorio:'',tarifas:'Private visit per adult: 2 people, €35; 3 or 4 people, €29; 5 or more, €24. VAT included.',tarifaMenores:'Ages 6 to 17: €10 (grape juice and cheese). Ages 0 to 5: free.',
+    cuponT:'Do you have a discount code?',cuponBoton:'Apply',cuponL:'Discount',cuponOk:(c,t)=>'✓ Code '+c+' applied: '+t,
+    cuponErr:{no_valido:'That code does not exist or is no longer active.',caducado:'That code has expired.',agotado:'That code has been fully used.'},
+    soloAdultos:'Adults only',gratisEv:'Free',porPersona:'per person',evDura:m=>'Duration: '+(m>=60?Math.floor(m/60)+' h'+(m%60?' '+(m%60)+' min':''):m+' min'),
+    abreVenta:(f,h)=>'Booking opens on '+f+' at '+h,faltan:'Opens in ',recargar:'Booking will open right here at that time.',
+    preventaT:'Do you have a pre-sale code?',preventaBoton:'Enter',preventaOk:'✓ Code accepted: you can book now.',preventaMal:'That code is not correct.',
     entradasT:'Do you have a gift ticket?',entradasD:'Scan the QR on your ticket with your phone camera: a code like TF-0002-AB3CD appears. Type it here or tap the button to scan it directly. Each ticket covers one adult. Bring it on the day of your visit.',entradasBoton:'Add',entradasEscanear:'📷 Scan my ticket QR',
     entradaOk:n=>'Ticket no. '+n,quitar:'Remove',entradaL:'Gift tickets',
     politica:'Free cancellation and date changes up to 48 hours before the visit. After that, or if you do not show up, the full visit is charged.',
@@ -246,7 +271,7 @@ const T = {
     total:'Total',precioConsulta:'Price to be confirmed',min:'min',vinos:n=>n+(n>1?' wines':' wine'),
     graciasT:'Booking received!',pagoTexto:'To secure your places, please complete the payment now. If the minimum group size is not reached, we refund you in full.',pagoBoton:'Pay now',pagoSeguro:'Secure card payment through the bank’s gateway. We have also emailed you the link.',graciasD:'Your booking code:',graciasNota:'We will send you the confirmation by email. If you need anything, call +34 967 14 44 26 or WhatsApp +34 686 93 07 60.',
     volver:'Back to the website',
-    err:{entrada_no_valida:'One of the gift tickets is not valid.',entrada_ya_usada:'One of the gift tickets has already been used.',mas_entradas_que_adultos:'There are more gift tickets than adults.',entrada_repetida:'You added the same ticket twice.',email_invalido:'Please check your email.',nombre_obligatorio:'Please write your name.',mayor_edad_obligatorio:'Please confirm everyone tasting is over 18.',
+    err:{venta_no_abierta:'Booking for this event is not open yet.',solo_adultos:'This event is adults only.',entradas_no_valen_evento:'Gift tickets are for the tasting visit, not for events.',cupon_no_valido:'The discount code is no longer valid.',entrada_no_valida:'One of the gift tickets is not valid.',entrada_ya_usada:'One of the gift tickets has already been used.',mas_entradas_que_adultos:'There are more gift tickets than adults.',entrada_repetida:'You added the same ticket twice.',email_invalido:'Please check your email.',nombre_obligatorio:'Please write your name.',mayor_edad_obligatorio:'Please confirm everyone tasting is over 18.',
       condiciones_obligatorias:'Please accept the privacy policy to book.',sin_plazas:'Not enough places left that day. Please choose another.',
       sesion_no_disponible:'That date is no longer available.',fecha_no_valida:'Please choose a date at least 2 days ahead.',
       privadas_solo_lunes_a_viernes:'Private visits are Monday to Friday.',privada_minimo_dos:'Private visits start at 2 adults.',telefono_obligatorio:'We need a phone number in case anything comes up.',personas_fuera_de_rango:'The maximum per booking is 18 people.',falta_opcion:'Choose a date.',general:'We could not save the booking. Please try again or write to us.'}}
@@ -292,6 +317,10 @@ const isoLocal=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'
 const sumarDias=(n)=>{ const d=new Date(); d.setHours(12,0,0,0); d.setDate(d.getDate()+n); return d; };
 const MIN_PRIV=isoLocal(sumarDias(2)), MAX_DIA=isoLocal(sumarDias(365));
 function sesionesDia(f){ return estado.sabados.filter(s=>s.fecha===f); }
+estado.preventaOk={};
+const eventoSel=()=> (estado.tipo==='compartida' && estado.sesion && estado.sesion.evento) ? estado.sesion : null;
+const reservable=s=> s.plazas_libres>0 && (s.abierta || !!estado.preventaOk[s.sesion_id]);
+const esEventoDia=f=> sesionesDia(f).some(s=>s.evento);
 function diaLibre(f){
   if(estado.tipo==='compartida') return sesionesDia(f).some(s=>s.plazas_libres>0);
   if(estado.tipo==='privada'){ const dw=new Date(f+'T12:00:00').getDay(); return dw>=1&&dw<=5&&f>=MIN_PRIV&&f<=MAX_DIA; }
@@ -319,10 +348,11 @@ function pintarCalendario(){
   const dias=new Date(y,mo+1,0).getDate();
   for(let d=1;d<=dias;d++){
     const f=isoLocal(new Date(y,mo,d,12)); const libre=diaLibre(f), lleno=diaLleno(f);
-    const cls='d'+(libre?' libre':'')+(lleno?' lleno':'')+(estado.diaSel===f?' sel':'');
+    const cls='d'+(libre?' libre':'')+(lleno?' lleno':'')+(libre&&esEventoDia(f)?' evento':'')+(estado.diaSel===f?' sel':'');
     h+= libre ? '<button type="button" class="'+cls+'" data-dia="'+f+'">'+d+'</button>' : '<div class="'+cls+'">'+d+'</div>';
   }
-  h+='</div><div class="cal-leyenda"><span><i></i>'+T[lang].libre+'</span>'+(estado.tipo==='compartida'?'<span><s>15</s> '+T[lang].completo+'</span>':'')+'</div>';
+  const hayEv=estado.tipo==='compartida' && estado.sabados.some(x=>x.evento);
+  h+='</div><div class="cal-leyenda"><span><i></i>'+T[lang].libre+'</span>'+(hayEv?'<span><i style="background:var(--tinta)"></i>'+(lang==='en'?'Special event':'Evento especial')+'</span>':'')+(estado.tipo==='compartida'?'<span><s>15</s> '+T[lang].completo+'</span>':'')+'</div>';
   c.innerHTML=h;
   if(puedeAtras) $('calAtras').onclick=()=>{ estado.mes=new Date(y,mo-1,1,12); pintarCalendario(); };
   if(puedeAdelante) $('calAdelante').onclick=()=>{ estado.mes=new Date(y,mo+1,1,12); pintarCalendario(); };
@@ -331,7 +361,7 @@ function pintarCalendario(){
 function elegirDia(f){
   estado.diaSel=f;
   if(estado.tipo==='compartida'){
-    const libres=sesionesDia(f).filter(s=>s.plazas_libres>0);
+    const libres=sesionesDia(f).filter(reservable);
     estado.sesion = libres.length===1 ? libres[0] : null;
     if(estado.sesion){ estado.experiencia=expPorId(estado.sesion.experiencia_id); pintarPersonas(); mostrarDatos(); }
   } else {
@@ -339,14 +369,56 @@ function elegirDia(f){
   }
   pintarCalendario(); pintarDetalle(); resumen();
 }
+let relojEvento=null;
 function pintarDetalle(){
-  const c=$('detalleDia'); c.innerHTML='';
+  const c=$('detalleDia'); c.innerHTML=''; clearInterval(relojEvento);
   if(!estado.diaSel || estado.tipo!=='compartida') return;
+  const L=T[lang];
   sesionesDia(estado.diaSel).forEach(s=>{
+    if(s.evento){
+      // Evento especial: ficha con su información, apertura programada y preventa
+      const d=document.createElement('div'); d.className='evento-info';
+      const eurE=v=>Number(v).toLocaleString('es-ES',{maximumFractionDigits:2})+' €';
+      const h3=document.createElement('h3'); h3.textContent=s.evento; d.append(h3);
+      const info=document.createElement('div'); info.textContent=fechaLarga(s.fecha)+' · '+s.hora.slice(0,5)+(s.duracion_min?' · '+L.evDura(s.duracion_min):'')+(s.solo_adultos?' · '+L.soloAdultos:''); d.append(info);
+      const pr=document.createElement('div'); pr.className='precio-ev'; pr.textContent=Number(s.precio)>0?eurE(s.precio)+' '+L.porPersona:L.gratisEv; d.append(pr);
+      if(s.descripcion){ const ds=document.createElement('p'); ds.className='nota'; ds.textContent=s.descripcion; d.append(ds); }
+      if(s.plazas_libres<1){ const ll=document.createElement('div'); ll.className='abre'; ll.textContent=L.lleno; d.append(ll); }
+      else if(!reservable(s)){
+        const ab=new Date(s.abre_at); const fAb=ab.toLocaleDateString(lang==='en'?'en-GB':'es-ES',{weekday:'long',day:'numeric',month:'long'}); const hAb=ab.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+        const box=document.createElement('div'); box.className='abre';
+        const t1=document.createElement('div'); t1.textContent=L.abreVenta(fAb,hAb); const t2=document.createElement('div'); t2.className='cuenta'; const t3=document.createElement('div'); t3.className='nota'; t3.textContent=L.recargar;
+        box.append(t1,t2,t3); d.append(box);
+        const tic=()=>{ const ms=ab-Date.now(); if(ms<=0){ clearInterval(relojEvento); recargarFechas(); return; }
+          const dd=Math.floor(ms/864e5), hh=Math.floor(ms%864e5/36e5), mm=Math.floor(ms%36e5/6e4), ss=Math.floor(ms%6e4/1e3);
+          t2.textContent=L.faltan+(dd?dd+' d ':'')+String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0'); };
+        tic(); relojEvento=setInterval(tic,1000);
+        if(s.tiene_preventa){
+          const pv=document.createElement('div'); pv.style.marginTop='14px';
+          const lb=document.createElement('div'); lb.style.fontWeight='700'; lb.textContent=L.preventaT;
+          const fila=document.createElement('div'); fila.className='entrada-fila';
+          const inp=document.createElement('input'); inp.autocapitalize='characters'; inp.value=estado.codigoPreventa||'';
+          const bt=document.createElement('button'); bt.type='button'; bt.textContent=L.preventaBoton;
+          const msg=document.createElement('p'); msg.className='error';
+          bt.onclick=async()=>{ msg.textContent=''; try{ const ok=await api('/rest/v1/rpc/comprobar_preventa',{method:'POST',body:JSON.stringify({p_sesion:s.sesion_id,p_codigo:inp.value})});
+            if(ok===true){ estado.preventaOk[s.sesion_id]=inp.value.trim(); estado.sesion=s; estado.experiencia=expPorId(s.experiencia_id); pintarDetalle(); pintarPersonas(); mostrarDatos(); }
+            else msg.textContent=L.preventaMal; }catch(e){ msg.textContent=L.preventaMal; } };
+          fila.append(inp,bt); pv.append(lb,fila,msg); d.append(pv);
+          if(estado.codigoPreventa && !estado._intentoPreventa){ estado._intentoPreventa=true; setTimeout(()=>bt.click(),50); }
+        }
+      } else {
+        const b=document.createElement('button'); b.type='button'; b.className='continuar'; b.style.marginTop='12px';
+        b.textContent=estado.sesion&&estado.sesion.sesion_id===s.sesion_id ? '✓ '+(lang==='en'?'Selected':'Seleccionado') : (lang==='en'?'Book this event':'Reservar este evento');
+        b.onclick=()=>{ estado.sesion=s; estado.experiencia=expPorId(s.experiencia_id); pintarDetalle(); pintarPersonas(); mostrarDatos(); };
+        d.append(b);
+        if(estado.preventaOk[s.sesion_id] && !s.abierta){ const ok=document.createElement('div'); ok.className='nota'; ok.textContent=L.preventaOk; d.append(ok); }
+      }
+      c.appendChild(d); return;
+    }
     const b=document.createElement('button'); b.type='button'; b.className='opcion'+(s.plazas_libres<1?' llena':'')+(estado.sesion&&estado.sesion.sesion_id===s.sesion_id?' sel':'');
     const grupo = s.adultos>=s.minimo_personas ? T[lang].grupoOk : T[lang].grupoFalta(s.minimo_personas, s.minimo_personas-s.adultos);
     b.innerHTML='<strong>'+fechaLarga(s.fecha)+' · '+s.hora.slice(0,5)+'</strong><span>'+(s.plazas_libres<1?T[lang].lleno:T[lang].plazas(s.plazas_libres)+' · '+grupo)+'</span>';
-    if(s.plazas_libres>0) b.onclick=()=>{ estado.sesion=s; estado.experiencia=expPorId(s.experiencia_id); pintarDetalle(); pintarPersonas(); mostrarDatos(); };
+    if(reservable(s)) b.onclick=()=>{ estado.sesion=s; estado.experiencia=expPorId(s.experiencia_id); pintarDetalle(); pintarPersonas(); mostrarDatos(); };
     c.appendChild(b);
   });
 }
@@ -360,13 +432,19 @@ function rellenar(id,desde,hasta,actual){
   for(let i=desde;i<=hasta;i++){ const o=document.createElement('option'); o.value=i; o.textContent=i; if(i===Math.min(Math.max(actual,desde),hasta)) o.selected=true; sel.appendChild(o); }
 }
 function pintarPersonas(){
-  const max = estado.tipo==='compartida' && estado.sesion ? Math.min(18, estado.sesion.plazas_libres) : 18;
+  const ev=eventoSel();
+  $('campoMenores').classList.toggle('oculto', !!(ev&&ev.solo_adultos)); $('campoPeques').classList.toggle('oculto', !!(ev&&ev.solo_adultos));
+  if(ev&&ev.solo_adultos){ $('menores').innerHTML='<option value="0" selected>0</option>'; $('peques').innerHTML='<option value="0" selected>0</option>'; }
+  const max = estado.tipo==='compartida' && estado.sesion ? Math.min(ev?30:18, estado.sesion.plazas_libres) : 18;
   const minA = estado.tipo==='privada' ? 2 : 1;
   const a=Number($('personas').value)||2, m=Number($('menores').value)||0, k=Number($('peques').value)||0;
   rellenar('personas',minA,Math.max(minA,max-m-k),a);
   const a2=Number($('personas').value);
-  rellenar('menores',0,Math.max(0,max-a2-k),m);
-  rellenar('peques',0,Math.max(0,max-a2-Number($('menores').value)),k);
+  if(!(ev&&ev.solo_adultos)){
+    rellenar('menores',0,Math.max(0,max-a2-k),m);
+    rellenar('peques',0,Math.max(0,max-a2-Number($('menores').value)),k);
+  }
+  if(ev){ const L=T[lang]; $('notaTarifa').innerHTML='<div class="pt">'+L.ptitulo+'</div><div class="pf actual"><span>'+ev.evento.replace(/[<>&]/g,'')+'</span><b>'+(Number(ev.precio)>0?Number(ev.precio).toLocaleString('es-ES')+' €':L.gratisEv)+'</b></div>'; return; }
   $('notaTarifa').innerHTML=tablaPrecios(estado.tipo, Number($('personas').value)||0, Number($('menores').value)||0, Number($('peques').value)||0);
 }
 function tablaPrecios(tipo,a,m,k){
@@ -407,30 +485,35 @@ function pintarFechaElegida(){
   const h = priv ? $('hora').value : (estado.sesion&&estado.sesion.hora.slice(0,5));
   if(!f){ c.innerHTML=''; return; }
   const dia=fechaLarga(f); 
-  c.innerHTML='📅 '+dia.charAt(0).toUpperCase()+dia.slice(1)+' · '+(lang==='en'?'at ':'a las ')+h+'<small>'+(lang==='en'?'The visit lasts about 2 hours.':'La visita dura unas 2 horas.')+(priv?(lang==='en'?' You can change the time below.':' Puedes cambiar la hora más arriba.'):'')+'</small>';
+  const evN=eventoSel(); c.innerHTML=(evN?'<div>'+evN.evento.replace(/[<>&]/g,'')+'</div>':'')+'📅 '+dia.charAt(0).toUpperCase()+dia.slice(1)+' · '+(lang==='en'?'at ':'a las ')+h+'<small>'+(evN&&evN.duracion_min ? T[lang].evDura(evN.duracion_min)+'.' : (lang==='en'?'The visit lasts about 2 hours.':'La visita dura unas 2 horas.'))+(priv?(lang==='en'?' You can change the time below.':' Puedes cambiar la hora más arriba.'):'')+'</small>';
 }
 function resumen(){
   pintarFechaElegida();
   const r=$('resumen'); const e=estado.experiencia; if(!e){ r.innerHTML=''; return; }
   const L=T[lang], priv=estado.tipo==='privada';
   const n=Number($('personas').value)||1, m=Number($('menores').value)||0, k=Number($('peques').value)||0;
-  const pa=precioAdulto(e,estado.tipo,n), pm=Number(e.precio_menor||0);
+  const ev=eventoSel();
+  const pa=ev ? Number(ev.precio||0) : precioAdulto(e,estado.tipo,n), pm=ev ? 0 : Number(e.precio_menor||0);
   const eur=v=>v.toLocaleString('es-ES',{minimumFractionDigits:0,maximumFractionDigits:2})+' €';
   let fecha='—', hora='—';
   if(!priv&&estado.sesion){ fecha=fechaLarga(estado.sesion.fecha); hora=estado.sesion.hora.slice(0,5); }
   if(priv&&$('fecha').value){ fecha=fechaLarga($('fecha').value); hora=$('hora').value; }
   const fila=(a,b)=>'<div class="linea"><span>'+a+'</span><b>'+b+'</b></div>';
-  let h='<h3>'+(priv?L.tuSolicitud:L.tuReserva)+'</h3>'+fila(L.visitaL,nombreExp(e))+fila(L.fechaL,fecha)+fila(L.horaL,hora);
+  let h='<h3>'+(priv?L.tuSolicitud:L.tuReserva)+'</h3>'+fila(L.visitaL,ev?ev.evento.replace(/[<>&]/g,''):nombreExp(e))+fila(L.fechaL,fecha)+fila(L.horaL,hora);
   if(priv) h+=fila(L.idiomaL,$('idiomaCata').value==='en'?'English':'Español');
   h+=fila(L.adultosL, n+(pa!=null?' × '+eur(pa)+' = '+eur(pa*n):''));
   if(m) h+=fila(L.menoresL, m+' × '+eur(pm)+' = '+eur(pm*m));
   if(k) h+=fila(L.pequesL, k+' · '+L.gratis);
-  const ne = (priv || !$('tengoEntrada').checked) ? 0 : Math.min(entradas.length, n);
+  const ne = (priv || ev || !$('tengoEntrada').checked) ? 0 : Math.min(entradas.length, n);
   if(ne && pa!=null) h+=fila(L.entradaL, ne+' × −'+eur(pa)+' = −'+eur(pa*ne));
-  if(pa!=null) h+='<div class="total"><span>'+L.total+'</span><span>'+eur(pa*(n-ne)+pm*m)+'</span></div><div class="sub">'+L.ivaInc+'</div>';
+  let tot = pa!=null ? pa*(n-ne)+pm*m : null;
+  const cu = $('tengoCupon').checked ? estado.cupon : null;
+  if(cu && tot!=null && tot>0){ const d = cu.tipo==='porcentaje' ? Math.round(tot*cu.valor)/100 : Math.min(cu.valor, tot); h+=fila(L.cuponL+' '+cu.codigo, '−'+eur(d)); tot-=d; }
+  if(tot!=null) h+='<div class="total"><span>'+L.total+'</span><span>'+eur(Math.max(tot,0))+'</span></div><div class="sub">'+L.ivaInc+'</div>';
   h+='<p class="politica">'+L.politica+'</p>';
   r.innerHTML=h;
-  $('bloqueEntradas').classList.toggle('oculto', priv);
+  $('bloqueEntradas').classList.toggle('oculto', priv || !!ev);
+  $('bloqueCupon').classList.toggle('oculto', !!(ev && !(Number(ev.precio)>0)));
   $('enviar').textContent = priv ? L.enviarPriv : L.enviar;
 }
 
@@ -464,6 +547,16 @@ function pintarEntradas(){
     d.append(t,b); c.append(d);
   });
 }
+$('tengoCupon').onchange = ()=>{ $('cajaCupon').classList.toggle('oculto', !$('tengoCupon').checked); resumen(); };
+$('aplicarCupon').onclick = async ()=>{
+  const L=T[lang]; $('errorCupon').textContent=''; $('cuponOk').textContent='';
+  const cod=$('codigoCupon').value.trim(); if(!cod) return;
+  try{ const r=await api('/rest/v1/rpc/comprobar_cupon',{method:'POST',body:JSON.stringify({p_codigo:cod})});
+    if(!r.ok){ estado.cupon=null; $('errorCupon').textContent=L.cuponErr[r.motivo]||L.cuponErr.no_valido; resumen(); return; }
+    estado.cupon=r; $('cuponOk').textContent=L.cuponOk(r.codigo, r.tipo==='porcentaje' ? '−'+Number(r.valor)+' %' : '−'+Number(r.valor).toLocaleString('es-ES')+' €'); resumen();
+  }catch(e){ $('errorCupon').textContent=L.cuponErr.no_valido; }
+};
+$('codigoCupon').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); $('aplicarCupon').click(); } });
 $('tengoEntrada').onchange = ()=>{ $('cajaEntradas').classList.toggle('oculto', !$('tengoEntrada').checked); resumen(); };
 $('escanearEntrada').onclick = async ()=>{
   const t = await escanearQR({titulo: lang==='en'?'Point the camera at the ticket QR':'Apunta la cámara al QR de tu entrada', cancelar: lang==='en'?'Cancel':'Cancelar',
@@ -495,6 +588,8 @@ $('enviar').onclick = async ()=>{
     if(entradas.length>p.personas){ $('error').textContent=T[lang].entradaErr.muchas; return; }
     p.entradas=entradas.map(x=>x.codigo);
   }
+  if($('tengoCupon').checked && estado.cupon) p.cupon=estado.cupon.codigo;
+  if(estado.tipo==='compartida' && estado.preventaOk[estado.sesion.sesion_id]) p.preventa=estado.preventaOk[estado.sesion.sesion_id];
   if(estado.tipo==='compartida') p.sesion_id=estado.sesion.sesion_id; else { p.fecha=$('fecha').value; p.hora=$('hora').value; p.idioma_cata=$('idiomaCata').value; p.experiencia_id=estado.experiencia.id; }
   if($('telefono').value.replace(/\D/g,'').length<9){ $('error').textContent=err.telefono_obligatorio; return; }
   $('enviar').disabled=true;
@@ -514,6 +609,14 @@ $('enviar').onclick = async ()=>{
   }finally{ $('enviar').disabled=false; }
 };
 
+async function recargarFechas(){
+  try{ const hasta=new Date(Date.now()+120*864e5).toISOString().slice(0,10);
+    estado.sabados=await api('/rest/v1/rpc/disponibilidad',{method:'POST',body:JSON.stringify({p_desde:new Date().toISOString().slice(0,10),p_hasta:hasta})});
+    if(estado.sesion) estado.sesion=estado.sabados.find(x=>x.sesion_id===estado.sesion.sesion_id)||null;
+    pintarSabados();
+  }catch(e){}
+}
+estado.codigoPreventa=new URLSearchParams(location.search).get('preventa')||'';
 async function cargar(){
   const hasta=new Date(Date.now()+120*864e5).toISOString().slice(0,10);
   try{

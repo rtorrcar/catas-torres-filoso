@@ -18,6 +18,8 @@ const LOGO = 'https://reservas.torresfiloso.com/reservas/icono-192.png';
 const PAGAR = 'https://reservas.torresfiloso.com/reservas/pagar.html';
 const POLITICA_ES = 'Puedes cancelar o cambiar la fecha sin coste hasta 48 horas antes de la visita. Después de ese plazo, o si no te presentas, se cobra la visita completa.';
 const POLITICA_EN = 'You can cancel or change the date free of charge up to 48 hours before the visit. After that, or if you do not show up, the full visit is charged.';
+const durTexto = (m: number, en: boolean) => { const h = Math.floor(m / 60), mm = m % 60;
+  return h ? `${h}${en ? ' h' : ' h'}${mm ? ` ${mm} min` : ''}` : `${mm} min`; };
 const pendienteDe = (r: any) => Math.max(Number(r.precio_total || 0) - Number(r.importe_pagado || 0), 0);
 const enlacePago = (r: any) => `${PAGAR}?c=${encodeURIComponent(r.codigo)}&t=${r.pago_token}`;
 const boton = (href: string, txt: string) =>
@@ -74,30 +76,37 @@ function componer(tipo: string, r: any) {
   const fecha = fechaLarga(r.fecha, en);
   const hora = r.hora ? String(r.hora).slice(0, 5) : (en ? 'to be confirmed' : 'por confirmar');
   const grupo = r.tipo === 'compartida';
+  const ev = r.sesiones?.titulo_evento ? esc(r.sesiones.titulo_evento) : '';
+  const minimo = Number(r.sesiones?.minimo_personas || 5);
+  const dura = ev && r.sesiones?.duracion_min ? durTexto(r.sesiones.duracion_min, en) : (en ? '2 hours' : '2 horas');
   const gente = `${r.personas} ${en ? 'adults' : 'adultos'}${r.menores ? ` + ${r.menores} ${en ? 'aged 6-17' : 'de 6 a 17 años'}` : ''}${r.peques ? ` + ${r.peques} ${en ? 'aged 0-5' : 'de 0 a 5 años'}` : ''}`;
   const resumen: [string, string][] = [
     [en ? 'Booking code' : 'Código de reserva', r.codigo],
-    [en ? 'Visit' : 'Visita', en ? 'Full visit: 2 hours, 3 wines and Manchego cheese' : 'Visita completa: 2 horas, 3 vinos y quesos manchegos'],
+    [en ? 'Visit' : 'Visita', r.sesiones?.titulo_evento
+      ? `${r.sesiones.titulo_evento}${r.sesiones.duracion_min ? ` · ${durTexto(r.sesiones.duracion_min, en)}` : ''}`
+      : (en ? 'Full visit: 2 hours, 3 wines and Manchego cheese' : 'Visita completa: 2 horas, 3 vinos y quesos manchegos')],
     [en ? 'Date' : 'Fecha', `${fecha} · ${hora}`],
     [en ? 'Guests' : 'Personas', gente],
   ];
   if (!grupo) resumen.push([en ? 'Tasting language' : 'Idioma de la cata', r.idioma_cata === 'en' ? 'English' : 'Español']);
-  if (r.precio_total != null) resumen.push([en ? 'Total (VAT incl.)' : 'Total (IVA incluido)', eur(r.precio_total)]);
+  if (r.cupon && Number(r.descuento) > 0) resumen.push([en ? 'Discount' : 'Descuento', `${r.cupon} · −${eur(r.descuento)}`]);
+  if (r.precio_total != null && (Number(r.precio_total) > 0 || !r.sesiones?.titulo_evento)) resumen.push([en ? 'Total (VAT incl.)' : 'Total (IVA incluido)', eur(r.precio_total)]);
+  else if (r.sesiones?.titulo_evento) resumen.push([en ? 'Price' : 'Precio', en ? 'Free entry' : 'Entrada gratuita']);
   const ubic = `<a href="${MAPS}" style="color:#a5532f">C/ Nueva, 9, Villarrobledo</a>`;
 
   if (tipo === 'recibida') {
     const p = en
       ? [`Hi ${nombre}!`,
-        grupo ? `We have received your booking for ${fecha} at ${hora}. Thank you for choosing Bodegas Torres Filoso.`
+        grupo ? `We have received your booking${ev ? ` for «${ev}» on` : ' for'} ${fecha} at ${hora}. Thank you for choosing Bodegas Torres Filoso.`
               : `We have received your private visit request for ${fecha} at ${hora}. We will review it and confirm as soon as possible.`,
-        grupo ? 'Group visits run from 5 adults. We will send you the confirmation with every detail; if the minimum is not reached, we will let you know at least 72 hours ahead and refund your payment in full.'
+        grupo ? (ev && minimo <= 1 ? 'We will send you the confirmation with every detail closer to the date.' : `${ev ? 'This event runs' : 'Group visits run'} from ${minimo} ${ev ? 'people' : 'adults'}. We will send you the confirmation with every detail; if the minimum is not reached, we will let you know at least 72 hours ahead and refund your payment in full.`)
               : 'This is a request: the booking and payment stay pending until we confirm by email.',
         ...(grupo && !r.pagado && pendienteDe(r) > 0 ? [`To secure your places, please complete the payment here:<br><br>${boton(enlacePago(r), 'Pay now')}`] : []),
         `<span style="font-size:16px;color:#6b645b">${POLITICA_EN}</span>`]
       : [`¡Hola ${nombre}!`,
-        grupo ? `Hemos recibido tu reserva para el ${fecha} a las ${hora}. Gracias por elegir Bodegas Torres Filoso.`
+        grupo ? `Hemos recibido tu reserva${ev ? ` para «${ev}» el` : ' para el'} ${fecha} a las ${hora}. Gracias por elegir Bodegas Torres Filoso.`
               : `Hemos recibido tu solicitud de visita privada para el ${fecha} a las ${hora}. La revisamos y te confirmamos en cuanto podamos.`,
-        grupo ? 'Las visitas en grupo se hacen a partir de 5 adultos. Te enviaremos la confirmación con todos los detalles y, si no se llega al mínimo, te avisamos con al menos 72 horas y te devolvemos el importe íntegro.'
+        grupo ? (ev && minimo <= 1 ? 'Te enviaremos la confirmación con todos los detalles cuando se acerque la fecha.' : `${ev ? 'Este evento se hace' : 'Las visitas en grupo se hacen'} a partir de ${minimo} ${ev ? 'personas' : 'adultos'}. Te enviaremos la confirmación con todos los detalles y, si no se llega al mínimo, te avisamos con al menos 72 horas y te devolvemos el importe íntegro.`)
               : 'Es una solicitud: la reserva y el pago quedan pendientes hasta que te confirmemos por correo.',
         ...(grupo && !r.pagado && pendienteDe(r) > 0 ? [`Para asegurar tus plazas, completa el pago aquí:<br><br>${boton(enlacePago(r), 'Pagar ahora')}`] : []),
         `<span style="font-size:16px;color:#6b645b">${POLITICA_ES}</span>`];
@@ -121,7 +130,7 @@ function componer(tipo: string, r: any) {
     ? [`Hi ${nombre}!`,
       'Your visit to Bodegas Torres Filoso is just around the corner, and we wanted to share a few details so you enjoy it to the full.',
       `We look forward to seeing you on <strong>${fecha} at ${hora}</strong> at ${ubic}.`,
-      `The experience lasts about 2 hours.${grupo ? ' Other guests will join, so please be on time.' : ''} Please avoid strong perfumes, as they can interfere with the tasting.`,
+      `The experience lasts about ${dura}.${grupo ? ' Other guests will join, so please be on time.' : ''} Please avoid strong perfumes, as they can interfere with the tasting.`,
       'If you have any allergy or intolerance, let us know in advance so we can adapt.',
       `If you come by car, there is usually space in the nearby streets, <a href="${PARKING}" style="color:#a5532f">especially here</a>.`,
       'If you would like a recommendation for lunch nearby, we will be happy to share ours.',
@@ -129,7 +138,7 @@ function componer(tipo: string, r: any) {
     : [`¡Hola ${nombre}!`,
       'Ya queda muy poquito para tu visita a Bodegas Torres Filoso y queríamos enviarte unos detalles para que disfrutes al máximo.',
       `Te esperamos el <strong>${fecha} a las ${hora}</strong> en ${ubic}.`,
-      `La experiencia dura unas 2 horas${grupo ? ', y asistirá más gente, por lo que rogamos puntualidad' : ''}. Te pedimos evitar el uso de perfumes fuertes, ya que pueden interferir en la cata.`,
+      `La experiencia dura unas ${dura}${grupo ? ', y asistirá más gente, por lo que rogamos puntualidad' : ''}. Te pedimos evitar el uso de perfumes fuertes, ya que pueden interferir en la cata.`,
       'Si tienes alguna alergia o intolerancia, avísanos con antelación para poder adaptarnos.',
       `Si venís en coche, para aparcar siempre suele haber hueco en las calles de alrededor, <a href="${PARKING}" style="color:#a5532f">en especial aquí</a>.`,
       'Si necesitas alguna recomendación para comer por la zona, estaremos encantados de compartir nuestra opinión.',
@@ -163,7 +172,7 @@ Deno.serve(async (req) => {
     // Las confirmaciones solo las puede pedir una administradora desde el panel
     if (tipo === 'confirmacion' && !admin) return responder({ error: 'no_autorizado' }, 401);
 
-    let q = sb.from('reservas').select('*, clientes(nombre,email,acepta_comunicaciones)');
+    let q = sb.from('reservas').select('*, clientes(nombre,email,acepta_comunicaciones), sesiones(titulo_evento,duracion_min,minimo_personas)');
     q = body.reserva_id ? q.eq('id', body.reserva_id) : q.eq('codigo', String(body.codigo || ''));
     const { data: r } = await q.single();
     if (!r) return responder({ error: 'no_existe' }, 404);

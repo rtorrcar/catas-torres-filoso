@@ -44,6 +44,7 @@
   #login{max-width:420px;margin:60px auto}
   .acciones .grande{font-size:18px;padding:12px 18px}
   .regalo{display:inline-block;background:#fbeee4;color:#a5532f;border:1.5px solid #a5532f;border-radius:10px;padding:3px 10px;font-weight:700;margin:6px 0}
+  .evento-panel{background:var(--barro-claro);padding:8px 12px;margin:8px 0;font-size:16px}
   .modal{position:fixed;inset:0;background:rgba(28,26,23,.55);z-index:10;overflow:auto;padding:20px 12px}
   .modal-caja{max-width:640px;margin:20px auto}
 </style>
@@ -106,14 +107,30 @@
     <section id="v-sabados" class="oculto">
       <input id="icsUrl" type="hidden"><button id="gcalCopiar" class="oculto"></button>
       <div class="tarjeta">
-        <strong>Abrir una fecha para grupos (domingo, festivo, día especial…)</strong>
+        <strong>Abrir una fecha nueva</strong>
+        <label>¿Qué es?</label>
+        <select id="sTipo"><option value="cata">Visita con cata (24 €, como los sábados)</option><option value="evento">Evento especial (showcooking, taller, puertas abiertas…)</option></select>
+        <div id="sEvento" class="oculto">
+          <label>Nombre del evento</label><input id="sNombre" placeholder="Showcooking con…">
+          <label>Descripción corta (la ve el cliente)</label><textarea id="sDesc" rows="2"></textarea>
+          <div class="fila">
+            <div><label>Precio por persona (0 = gratis)</label><input type="number" id="sPrecio" min="0" step="0.5" value="0"></div>
+            <div><label>Duración (minutos)</label><input type="number" id="sDur" min="15" step="15" value="120"></div>
+          </div>
+          <label style="font-weight:400"><input type="checkbox" id="sAdultos" checked style="width:auto"> Solo adultos</label>
+          <div class="fila">
+            <div><label>La reserva se abre el… (vacío = ya)</label><input type="datetime-local" id="sAbre"></div>
+            <div><label>Código de preventa (opcional)</label><input id="sPreventa" placeholder="Ej. VIP2026" autocapitalize="characters"></div>
+          </div>
+          <p class="gris">Con el código de preventa, quien lo tenga puede reservar antes de que se abra la reserva para todos.</p>
+        </div>
         <div class="fila">
           <div><label>Fecha</label><input type="date" id="sFecha"></div>
           <div><label>Hora</label><input type="time" id="sHora" value="12:00"></div>
           <div><label>Aforo</label><input type="number" id="sAforo" value="18" min="1"></div>
           <div><label>Mínimo de adultos</label><input type="number" id="sMin" value="5" min="1"></div>
         </div>
-        <button class="principal" id="sAdd">Añadir</button>
+        <button class="principal" id="sAdd">Añadir</button> <button id="sCancelarEd" class="oculto">Cancelar edición</button>
       </div>
       <div id="listaSabados"></div>
     </section>
@@ -136,6 +153,7 @@
           <div><label>Niños 0-5</label><input id="nPeques" type="number" min="0" value="0"></div>
           <div><label>Origen</label><select id="nOrigen"><option value="telefono">Teléfono</option><option value="whatsapp">WhatsApp</option><option value="email">Email</option><option value="agencia">Agencia</option><option value="otro">Otro</option></select></div>
         </div>
+        <label>Cupón descuento (opcional)</label><input id="nCupon" autocapitalize="characters">
         <label>Entradas regalo (solo grupo): códigos separados por comas</label><input id="nEntradas" placeholder="TF-0013-XXXXX, TF-0014-XXXXX" autocapitalize="characters">
         <div class="fila">
           <div><label>Correo</label><input id="nEmail" type="email"></div>
@@ -159,8 +177,27 @@
       <div id="listaEntradas"></div>
     </section>
 
+    <section id="v-cupones" class="oculto">
+      <div class="acciones"><button onclick="irA('clientes')">← Volver a clientes</button></div>
+      <div class="tarjeta">
+        <strong>Crear cupón</strong>
+        <div class="fila">
+          <div><label>Código (lo escribe el cliente)</label><input id="cuCodigo" placeholder="AMIGOS10" autocapitalize="characters"></div>
+          <div><label>Descuento</label><div style="display:flex;gap:8px"><input id="cuValor" type="number" min="0.5" step="0.5" value="10"><select id="cuTipo" style="width:auto"><option value="porcentaje">%</option><option value="euros">€</option></select></div></div>
+        </div>
+        <div class="fila">
+          <div><label>Válido hasta (opcional)</label><input id="cuHasta" type="date"></div>
+          <div><label>Nº de usos máximo (vacío = sin límite)</label><input id="cuUsos" type="number" min="1"></div>
+        </div>
+        <label>Nota interna (para quién es)</label><input id="cuDesc">
+        <button class="principal" id="cuGuardar">Crear cupón</button>
+        <p id="cuMsg"></p>
+      </div>
+      <div id="listaCupones"></div>
+    </section>
+
     <section id="v-clientes" class="oculto">
-      <div class="acciones"><button class="fuerte grande" onclick="irA('entradas')">🎁 Entradas regalo</button><button class="grande" onclick="$('cajaNuevoCliente').classList.toggle('oculto')">+ Añadir cliente</button></div>
+      <div class="acciones"><button class="fuerte grande" onclick="irA('entradas')">🎁 Entradas regalo</button><button class="fuerte grande" onclick="irA('cupones')">🏷️ Cupones descuento</button><button class="grande" onclick="$('cajaNuevoCliente').classList.toggle('oculto')">+ Añadir cliente</button></div>
       <div class="tarjeta oculto" id="cajaNuevoCliente">
         <strong>Añadir cliente</strong>
         <div class="fila">
@@ -250,13 +287,13 @@ async function iniciar(){
 }
 
 // Vistas: «nueva» vive dentro de Reservas y «entradas» dentro de Clientes
-const PESTANA={nueva:'reservas',entradas:'clientes'};
+const PESTANA={nueva:'reservas',entradas:'clientes',cupones:'clientes'};
 function irA(v){
   const tab=PESTANA[v]||v;
   document.querySelectorAll('nav [data-vista]').forEach(x=>x.classList.toggle('activo',x.dataset.vista===tab));
-  ['cata','reservas','sabados','nueva','clientes','entradas','ventas'].forEach(x=>$('v-'+x).classList.toggle('oculto',x!==v));
+  ['cata','reservas','sabados','nueva','clientes','entradas','cupones','ventas'].forEach(x=>$('v-'+x).classList.toggle('oculto',x!==v));
   window.scrollTo(0,0);
-  ({cata:cargarCata,reservas:cargarReservas,sabados:pintarSabados,nueva:prepararNueva,clientes:cargarClientes,entradas:cargarEntradas,ventas:()=>{}})[v]();
+  ({cata:cargarCata,reservas:cargarReservas,sabados:pintarSabados,nueva:prepararNueva,clientes:cargarClientes,entradas:cargarEntradas,cupones:cargarCupones,ventas:()=>{}})[v]();
 }
 document.querySelectorAll('nav [data-vista]').forEach(b=>b.onclick=()=>irA(b.dataset.vista));
 
@@ -390,7 +427,7 @@ async function cargarReservas(){
     const cl=r.clientes||{};
     html+=`<div class="tarjeta${r.codigo===codigoAbrir?' destacada':''}" data-id="${r.id}" data-codigo="${r.codigo}">
       <div><span class="badge ${r.estado}">${r.estado.replace('_',' ')}</span> <strong>${(r.hora||'').slice(0,5)} · ${esc(cl.nombre)}</strong> · ${r.personas} adultos${r.menores?' + '+r.menores+' menores':''}${r.peques?' + '+r.peques+' peques':''} · ${esc(expNombre(r.experiencia_id))} · ${r.tipo}${r.tipo==='privada'?' · cata en '+(r.idioma_cata==='en'?'inglés':'español'):''}${r.idioma==='en'?' · cliente EN':''}</div>
-      <div class="gris">${esc(r.codigo)} · ${cl.email&&!cl.email.endsWith('.local')?esc(cl.email):'sin correo'}${cl.telefono?' · '+esc(cl.telefono):''} · ${r.origen}${cl.acepta_comunicaciones?' · Amigo ✓':''}${r.precio_total!=null?' · '+r.precio_total+' €':''}</div>
+      <div class="gris">${esc(r.codigo)} · ${cl.email&&!cl.email.endsWith('.local')?esc(cl.email):'sin correo'}${cl.telefono?' · '+esc(cl.telefono):''} · ${r.origen}${cl.acepta_comunicaciones?' · Amigo ✓':''}${r.precio_total!=null?' · '+r.precio_total+' €':''}${r.cupon?' · 🏷️ '+esc(r.cupon)+' (−'+r.descuento+' €)':''}</div>
       ${etiquetaEntradas(r)}
       ${r.pagado?`<div class="pagado-ok">💳 Pagado${r.pago_metodo?' ('+esc(r.pago_metodo)+')':''}${r.pagado_at?' el '+new Date(r.pagado_at).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}</div>`:(r.precio_total>0&&r.estado!=='cancelada'?`<div class="pendiente-pago">${r.importe_pagado>0?'Pagado '+r.importe_pagado+' € · faltan '+(r.precio_total-r.importe_pagado).toFixed(2).replace('.00','')+' €':'Pendiente de pago'}</div>`:'')}
       ${r.importe_pagado>r.precio_total&&r.estado!=='cancelada'?`<div class="pendiente-pago">Hay que devolver ${(r.importe_pagado-r.precio_total).toFixed(2).replace('.00','')} €</div>`:''}
@@ -435,10 +472,18 @@ async function pintarSabados(){
     const adultos=(s.reservas||[]).filter(r=>['solicitada','confirmada','asistida'].includes(r.estado)).reduce((a,r)=>a+r.personas,0);
     const dias=(new Date(s.fecha+'T12:00:00')-new Date())/864e5;
     const minimo = adultos>=s.minimo_personas ? '<span class="badge confirmada">mínimo alcanzado</span>'
-      : (adultos>0 && dias<=3 ? `<span class="badge cancelada">¡Faltan ${s.minimo_personas-adultos} adultos para el mínimo y quedan menos de 72 h!</span>` : `<span class="badge solicitada">faltan ${s.minimo_personas-adultos} adultos para el mínimo</span>`);
-    return `<div class="tarjeta"><strong style="text-transform:capitalize">${fechaLarga(s.fecha)} · ${s.hora.slice(0,5)}</strong> · ${ocup}/${s.aforo_max} personas ${s.estado==='cerrada'?'· <span class="badge cancelada">cerrada</span>':'· '+minimo}
+      : (adultos>0 && dias<=3 ? `<span class="badge cancelada">¡${faltaTxt(s.minimo_personas-adultos)} para el mínimo y quedan menos de 72 h!</span>` : `<span class="badge solicitada">${faltaTxt(s.minimo_personas-adultos).toLowerCase()} para el mínimo</span>`);
+    const evInfo = s.titulo_evento ? `<div class="evento-panel">★ <strong>${esc(s.titulo_evento)}</strong> · ${Number(s.precio_evento)>0?s.precio_evento+' €/persona':'gratis'}${s.solo_adultos?' · solo adultos':''}${s.duracion_min?' · '+s.duracion_min+' min':''}
+        ${s.abre_at?`<div>${new Date(s.abre_at)>new Date()?'🔒 La reserva se abre el '+new Date(s.abre_at).toLocaleString('es-ES',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}):'🔓 Reserva abierta desde el '+new Date(s.abre_at).toLocaleString('es-ES',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}</div>`:''}
+        ${s.codigo_preventa?`<div>Código de preventa: <strong>${esc(s.codigo_preventa)}</strong></div>`:''}</div>` : '';
+    const enlace=RESERVAR_URL+'?fecha='+s.fecha;
+    return `<div class="tarjeta"${s.titulo_evento?' style="border-left:5px solid var(--tinta)"':''}><strong style="text-transform:capitalize">${fechaLarga(s.fecha)} · ${s.hora.slice(0,5)}</strong> · ${ocup}/${s.aforo_max} personas ${s.estado==='cerrada'?'· <span class="badge cancelada">cerrada</span>':'· '+minimo}
+      ${evInfo}
       <div class="barra"><div style="width:${Math.min(100,ocup/s.aforo_max*100)}%"></div></div>
       <div class="acciones">
+        <button onclick="cargarEnFormulario('${s.id}')">✏️ Editar</button>
+        <button onclick="copiarTexto('${enlace}','Enlace copiado: ${enlace}')">🔗 Copiar enlace de esta fecha</button>
+        ${s.codigo_preventa?`<button onclick="copiarTexto('${enlace}&preventa=${encodeURIComponent(s.codigo_preventa)}','Enlace de preventa copiado. Quien lo abra podrá reservar antes de la apertura.')">🔗 Copiar enlace de preventa</button>`:''}
         <button onclick="editarSesion(${s.id},{estado:'${s.estado==='abierta'?'cerrada':'abierta'}'})">${s.estado==='abierta'?'Cerrar (no se puede reservar)':'Volver a abrir'}</button>
         <button onclick="const n=prompt('Nuevo aforo',${s.aforo_max});if(n)editarSesion(${s.id},{aforo_max:Number(n)})">Cambiar aforo</button>
         <button onclick="const n=prompt('Mínimo de adultos',${s.minimo_personas});if(n)editarSesion(${s.id},{minimo_personas:Number(n)})">Cambiar mínimo</button>
@@ -475,11 +520,41 @@ async function confirmarFecha(id){
   catch(e){ alert(e.message); }
 }
 async function editarSesion(id,c){ try{ await api('/rest/v1/sesiones?id=eq.'+id,{method:'PATCH',body:JSON.stringify(c)}); pintarSabados(); }catch(e){ alert(e.message); } }
+$('sTipo').onchange=()=>$('sEvento').classList.toggle('oculto',$('sTipo').value!=='evento');
+let editandoSesion=null;
+function faltaTxt(n){ return n===1?'Falta 1 persona':'Faltan '+n+' personas'; }
+function aLocal(iso){ if(!iso) return ''; const d=new Date(iso); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,16); }
+function cargarEnFormulario(id){
+  const s=sesiones.find(x=>String(x.id)===String(id)); if(!s) return;
+  editandoSesion=id; const ev=!!s.titulo_evento;
+  $('sTipo').value=ev?'evento':'cata'; $('sTipo').onchange();
+  $('sFecha').value=s.fecha; $('sHora').value=s.hora.slice(0,5); $('sAforo').value=s.aforo_max; $('sMin').value=s.minimo_personas;
+  $('sNombre').value=s.titulo_evento||''; $('sDesc').value=s.descripcion_evento||''; $('sPrecio').value=s.precio_evento??0;
+  $('sDur').value=s.duracion_min||120; $('sAdultos').checked=s.solo_adultos!==false; $('sAbre').value=aLocal(s.abre_at); $('sPreventa').value=s.codigo_preventa||'';
+  $('sAdd').textContent='Guardar cambios'; $('sCancelarEd').classList.remove('oculto');
+  $('sTipo').scrollIntoView({behavior:'smooth',block:'center'});
+}
+function terminarEdicion(){ editandoSesion=null; $('sAdd').textContent='Añadir'; $('sCancelarEd').classList.add('oculto');
+  ['sNombre','sDesc','sPreventa','sAbre'].forEach(i=>$(i).value=''); }
+$('sCancelarEd').onclick=terminarEdicion;
 $('sAdd').onclick=async()=>{
-  try{ await api('/rest/v1/sesiones',{method:'POST',body:JSON.stringify({fecha:$('sFecha').value,hora:$('sHora').value,aforo_max:Number($('sAforo').value),minimo_personas:Number($('sMin').value),
-    experiencia_id:(experiencias.find(e=>e.slug==='completa')||experiencias[0]).id,tipo:'compartida'})}); pintarSabados(); }
+  const ev=$('sTipo').value==='evento';
+  if(!$('sFecha').value){ alert('Pon la fecha'); return; }
+  if(ev && !$('sNombre').value.trim()){ alert('Pon el nombre del evento'); return; }
+  const d={fecha:$('sFecha').value,hora:$('sHora').value,aforo_max:Number($('sAforo').value),minimo_personas:Number($('sMin').value),
+    experiencia_id:(experiencias.find(e=>e.slug==='completa')||experiencias[0]).id,tipo:'compartida'};
+  if(editandoSesion){ delete d.experiencia_id; delete d.tipo; }
+  if(!ev) Object.assign(d,{titulo_evento:null,descripcion_evento:null,precio_evento:null,duracion_min:null,abre_at:null,codigo_preventa:null,solo_adultos:false});
+  if(ev){ Object.assign(d,{titulo_evento:$('sNombre').value.trim(),descripcion_evento:$('sDesc').value.trim()||null,precio_evento:Number($('sPrecio').value||0),
+    duracion_min:Number($('sDur').value||120),solo_adultos:$('sAdultos').checked,abre_at:$('sAbre').value?new Date($('sAbre').value).toISOString():null,
+    codigo_preventa:$('sPreventa').value.trim().toUpperCase()||null}); }
+  try{ if(editandoSesion) await api('/rest/v1/sesiones?id=eq.'+editandoSesion,{method:'PATCH',body:JSON.stringify(d)});
+    else await api('/rest/v1/sesiones',{method:'POST',body:JSON.stringify(d)});
+    terminarEdicion(); pintarSabados(); }
   catch(e){ alert('No se ha podido añadir: '+e.message); }
 };
+async function copiarTexto(t,msg){ try{ await navigator.clipboard.writeText(t); alert(msg||'Copiado'); }catch(e){ prompt('Copia esto:',t); } }
+const RESERVAR_URL='https://reservas.torresfiloso.com/';
 
 const SCRIPT_GCAL="// Sincroniza las reservas de Torres Filoso con tu Google Calendar cada 5 minutos.\n// 1) Pulsa ▶ Ejecutar con la función «activar» seleccionada arriba (solo la primera vez) y da permisos.\n// 2) Listo: aparecerá el calendario «Reservas Torres Filoso» en tu móvil y se mantendrá al día solo.\nconst URL_FEED = '__URL__';\nconst NOMBRE = 'Reservas Torres Filoso';\nconst ZONA = 'Europe/Madrid';\n\nfunction activar() {\n  ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });\n  ScriptApp.newTrigger('sincronizar').timeBased().everyMinutes(5).create();\n  sincronizar();\n}\n\nfunction calendario() {\n  const id = PropertiesService.getScriptProperties().getProperty('calId');\n  let cal = id ? CalendarApp.getCalendarById(id) : null;\n  if (!cal) {\n    cal = CalendarApp.createCalendar(NOMBRE, { color: CalendarApp.Color.BROWN, timeZone: ZONA });\n    PropertiesService.getScriptProperties().setProperty('calId', cal.getId());\n  }\n  return cal;\n}\n\nfunction fecha(s) {\n  return s.length > 10 ? Utilities.parseDate(s, ZONA, \"yyyy-MM-dd'T'HH:mm:ss\") : Utilities.parseDate(s, ZONA, 'yyyy-MM-dd');\n}\n\nfunction sincronizar() {\n  const resp = UrlFetchApp.fetch(URL_FEED, { muteHttpExceptions: true });\n  if (resp.getResponseCode() !== 200) throw new Error('No se pudo leer el feed: ' + resp.getResponseCode());\n  const datos = JSON.parse(resp.getContentText());\n  const cal = calendario();\n  const desde = new Date(Date.now() - 100 * 864e5), hasta = new Date(Date.now() + 500 * 864e5), limite = Date.now() - 85 * 864e5;\n  const existentes = {};\n  cal.getEvents(desde, hasta).forEach(function (e) { const k = e.getTag('tf'); if (k) existentes[k] = e; });\n  const vistos = {};\n  datos.eventos.forEach(function (ev) {\n    vistos[ev.uid] = true;\n    const ini = fecha(ev.inicio), fin = ev.fin ? fecha(ev.fin) : null;\n    let e = existentes[ev.uid];\n    if (!e) {\n      const opciones = { description: ev.descripcion, location: 'C/ Nueva, 9, Villarrobledo' };\n      e = ev.todoElDia ? cal.createAllDayEvent(ev.titulo, ini, opciones) : cal.createEvent(ev.titulo, ini, fin, opciones);\n      e.setTag('tf', ev.uid);\n      return;\n    }\n    if (e.getTitle() !== ev.titulo) e.setTitle(ev.titulo);\n    if (e.getDescription() !== ev.descripcion) e.setDescription(ev.descripcion);\n    if (ev.todoElDia) {\n      if (!e.isAllDayEvent() || e.getAllDayStartDate().getTime() !== ini.getTime()) e.setAllDayDate(ini);\n    } else if (e.isAllDayEvent() || e.getStartTime().getTime() !== ini.getTime() || e.getEndTime().getTime() !== fin.getTime()) {\n      e.setTime(ini, fin);\n    }\n  });\n  // Se borran las reservas canceladas o movidas; el historial antiguo se conserva\n  Object.keys(existentes).forEach(function (k) { const e = existentes[k]; if (!vistos[k] && e.getStartTime().getTime() > limite) e.deleteEvent(); });\n}\n";
 $('gcalCopiar').onclick=async()=>{
@@ -491,7 +566,7 @@ $('gcalCopiar').onclick=async()=>{
 // ---------- Nueva reserva ----------
 async function prepararNueva(){
   await cargarSesiones();
-  $('nSesion').innerHTML='<option value="">Privada (elige formato, fecha y hora)</option>'+sesiones.filter(s=>s.estado==='abierta').map(s=>`<option value="${s.id}">${fechaLarga(s.fecha)} ${s.hora.slice(0,5)}</option>`).join('');
+  $('nSesion').innerHTML='<option value="">Privada (elige formato, fecha y hora)</option>'+sesiones.filter(s=>s.estado==='abierta').map(s=>`<option value="${s.id}">${fechaLarga(s.fecha)} ${s.hora.slice(0,5)}${s.titulo_evento?' · '+esc(s.titulo_evento):''}</option>`).join('');
   $('nExp').innerHTML=experiencias.filter(e=>e.activa).map(e=>`<option value="${e.id}">${esc(e.nombre_es)}</option>`).join('');
   $('nSesion').onchange=()=>$('nPrivada').classList.toggle('oculto',!!$('nSesion').value);
 }
@@ -500,12 +575,12 @@ $('nGuardar').onclick=async()=>{
   const p={sesion_id:$('nSesion').value,experiencia_id:$('nExp').value,fecha:$('nFecha').value,hora:$('nHora').value,nombre:$('nNombre').value,
     personas:Number($('nPersonas').value),menores:Number($('nMenores').value),peques:Number($('nPeques').value),origen:$('nOrigen').value,email:$('nEmail').value,telefono:$('nTel').value,precio_total:$('nPrecio').value,
     alergias:$('nAlergias').value,notas:$('nNotas').value,acepta_comunicaciones:$('nConsent').checked,
-    importe_pagado:$('nPagado').value,
+    importe_pagado:$('nPagado').value, cupon:$('nCupon').value.trim(),
     entradas:$('nEntradas').value.split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean)};
   try{ const r=await api('/rest/v1/rpc/crear_reserva_admin',{method:'POST',body:JSON.stringify({p})}); $('nMsg').innerHTML='<strong>Guardada: '+r.codigo+' · '+r.total+' €'+(r.entradas?' · '+r.entradas+' entrada(s) regalo':'')+'</strong>';
     if($('nEnviar').checked){ const e=await enviarCorreo({codigo:r.codigo,tipo:'confirmacion'}); $('nMsg').innerHTML+= e.ok?' · confirmación enviada a '+esc(e.para):' · <span class="error">no se ha podido enviar el correo ('+esc(e.error||'')+')</span>'; }
     $('nEnviar').checked=false;
-    ['nNombre','nEmail','nTel','nPrecio','nPagado','nAlergias','nNotas','nEntradas'].forEach(i=>$(i).value=''); }
+    ['nNombre','nEmail','nTel','nPrecio','nPagado','nAlergias','nNotas','nEntradas','nCupon'].forEach(i=>$(i).value=''); }
   catch(e){ $('nMsg').innerHTML='<span class="error">'+esc(e.message)+'</span>'; }
 };
 
@@ -553,6 +628,26 @@ $('eGuardar').onclick=async()=>{
     }
   }catch(e){ $('eMsg').innerHTML='<span class="error">'+(/duplicate|unique/i.test(e.message)?'Ese correo ya es de otro cliente':esc(e.message))+'</span>'; }
   finally{ $('eGuardar').disabled=false; }
+};
+
+// ---------- Cupones ----------
+async function cargarCupones(){
+  const l=await api('/rest/v1/cupones?select=*&order=created_at.desc');
+  $('listaCupones').innerHTML = l.length ? '<table><tr><th>Código</th><th>Descuento</th><th>Usos</th><th>Válido hasta</th><th></th></tr>'+l.map(c=>
+    `<tr><td><b>${esc(c.codigo)}</b>${c.descripcion?'<br><span class="gris">'+esc(c.descripcion)+'</span>':''}</td><td>${c.tipo==='porcentaje'?Number(c.valor)+' %':Number(c.valor)+' €'}</td>
+     <td>${c.usos}${c.usos_max?' / '+c.usos_max:''}</td><td>${c.valido_hasta?new Date(c.valido_hasta+'T12:00:00').toLocaleDateString('es-ES'):'—'}</td>
+     <td><button onclick="cambiarCupon('${esc(c.codigo)}',${!c.activo})">${c.activo?'Desactivar':'Activar'}</button></td></tr>`).join('')+'</table>'
+    : '<p class="gris">Todavía no hay cupones.</p>';
+}
+async function cambiarCupon(codigo,activo){ try{ await api('/rest/v1/cupones?codigo=eq.'+encodeURIComponent(codigo),{method:'PATCH',body:JSON.stringify({activo})}); cargarCupones(); }catch(e){ alert(e.message); } }
+$('cuGuardar').onclick=async()=>{
+  $('cuMsg').textContent='';
+  const codigo=$('cuCodigo').value.trim().toUpperCase().replace(/\s+/g,'');
+  if(codigo.length<3){ $('cuMsg').innerHTML='<span class="error">El código tiene que tener al menos 3 letras</span>'; return; }
+  try{ await api('/rest/v1/cupones',{method:'POST',body:JSON.stringify({codigo,tipo:$('cuTipo').value,valor:Number($('cuValor').value),valido_hasta:$('cuHasta').value||null,
+      usos_max:$('cuUsos').value?Number($('cuUsos').value):null,descripcion:$('cuDesc').value.trim()||null})});
+    $('cuMsg').innerHTML='<strong>Cupón '+esc(codigo)+' creado ✓</strong>'; ['cuCodigo','cuHasta','cuUsos','cuDesc'].forEach(i=>$(i).value=''); cargarCupones(); }
+  catch(e){ $('cuMsg').innerHTML='<span class="error">'+(/duplicate|unique/i.test(e.message)?'Ya existe un cupón con ese código':esc(e.message))+'</span>'; }
 };
 
 // ---------- Entradas regalo ----------
