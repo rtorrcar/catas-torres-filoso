@@ -279,7 +279,7 @@ const nombreCorto=n=>(n||'').split(' ')[0];
 // ---------- Plantillas de mensajes ----------
 function duracionTexto(r,l){ const m=(experiencias.find(e=>e.id===r.experiencia_id)||{}).duracion_min||120; const h=m/60;
   return l==='en' ? (h===1?'1 hour':h+' hours') : (h===1?'1 hora':(h===1.5?'1 hora y media':h+' horas')); }
-const PAGAR_URL='https://rtorrcar.github.io/catas-torres-filoso/reservas/pagar.html';
+const PAGAR_URL='https://reservas.torresfiloso.com/reservas/pagar.html';
 function enlacePago(r){ return PAGAR_URL+'?c='+encodeURIComponent(r.codigo)+'&t='+encodeURIComponent(r.pago_token||''); }
 async function copiarPago(id){
   const r=reservasCache[id]; if(!r) return; const url=enlacePago(r);

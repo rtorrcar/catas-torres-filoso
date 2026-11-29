@@ -12,7 +12,7 @@ const cors = {
 };
 const FUC = '164239147';
 const TERMINAL = '100';
-const PAGINA = 'https://rtorrcar.github.io/catas-torres-filoso/reservas/pagar.html';
+const PAGINA = 'https://reservas.torresfiloso.com/reservas/pagar.html';
 const NOTIFICACION = Deno.env.get('SUPABASE_URL') + '/functions/v1/redsys-notificacion';
 const URL_TPV = {
   pruebas: 'https://sis-t.redsys.es:25443/sis/realizarPago',
