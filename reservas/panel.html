@@ -90,7 +90,7 @@
 
     <section id="v-reservas">
       <div class="acciones"><button class="fuerte grande" onclick="irA('nueva')">+ Nueva reserva</button></div>
-      <div class="tarjeta" id="cajaAvisos">
+      <div class="tarjeta oculto" id="cajaAvisos">
         <strong>Avisos en este móvil</strong>
         <p class="gris" id="estadoAvisos">Actívalos para que te llegue una notificación con cada reserva o solicitud nueva.</p>
         <div class="acciones"><button class="fuerte" id="activarAvisos">Activar avisos</button><button id="probarAvisos">Enviar aviso de prueba</button></div>
@@ -104,17 +104,7 @@
     </section>
 
     <section id="v-sabados" class="oculto">
-      <div class="tarjeta">
-        <strong>Reservas en Google Calendar (al momento)</strong>
-        <ol class="gris" style="padding-left:20px;margin:8px 0">
-          <li>Desde el ordenador, con tu cuenta de Google, abre <a target="_blank" href="https://script.google.com/home/projects/create">script.google.com</a> (se crea un proyecto nuevo).</li>
-          <li>Borra lo que haya escrito, pulsa «Copiar script» aquí y pégalo allí. Guarda con el disquete.</li>
-          <li>Arriba, junto a «Ejecutar», elige la función <b>activar</b> y pulsa ▶ Ejecutar. Dale permisos con tu cuenta.</li>
-        </ol>
-        <p class="gris">Aparecerá el calendario «Reservas Torres Filoso» en tu móvil y se actualizará cada 5 minutos, también si cambias o cancelas una reserva. El script lleva una clave privada: no lo compartas.</p>
-        <div class="acciones"><button class="fuerte" id="gcalCopiar">Copiar script</button></div>
-        <input id="icsUrl" type="hidden">
-      </div>
+      <input id="icsUrl" type="hidden"><button id="gcalCopiar" class="oculto"></button>
       <div class="tarjeta">
         <strong>Abrir una fecha para grupos (domingo, festivo, día especial…)</strong>
         <div class="fila">
@@ -697,7 +687,9 @@ function b64aUint8(b){ const p='='.repeat((4-b.length%4)%4); const s=atob((b+p).
 async function estadoAvisos(){
   if(!('PushManager' in window)||!registroSW){ $('estadoAvisos').textContent='Este navegador no admite avisos. En Android usa Chrome e instala el panel en la pantalla de inicio.'; return; }
   const sub=await registroSW.pushManager.getSubscription();
-  if(sub&&Notification.permission==='granted'){ $('estadoAvisos').textContent='✓ Avisos activados en este móvil.'; $('activarAvisos').textContent='Volver a activar'; }
+  // La caja solo aparece si en este dispositivo los avisos no están activados
+  if(sub&&Notification.permission==='granted'){ $('cajaAvisos').classList.add('oculto'); }
+  else $('cajaAvisos').classList.remove('oculto');
 }
 $('activarAvisos').onclick=async()=>{
   try{
@@ -708,7 +700,7 @@ $('activarAvisos').onclick=async()=>{
     const j=sub.toJSON();
     await api('/rest/v1/push_suscripciones?on_conflict=endpoint',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},
       body:JSON.stringify({email:(sesion.user&&sesion.user.email)||'',endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,dispositivo:navigator.userAgent.slice(0,120)})});
-    $('estadoAvisos').textContent='✓ Avisos activados en este móvil. Pulsa «Enviar aviso de prueba» para comprobarlo.';
+    $('estadoAvisos').textContent='✓ Avisos activados en este móvil.'; setTimeout(()=>$('cajaAvisos').classList.add('oculto'),2500);
   }catch(e){ $('estadoAvisos').textContent='No se han podido activar: '+e.message; }
 };
 $('probarAvisos').onclick=async()=>{

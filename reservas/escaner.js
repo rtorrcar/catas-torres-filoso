@@ -22,19 +22,19 @@
       titulo.textContent = op.titulo || 'Apunta la cámara al código QR';
       titulo.style.cssText = 'font-size:20px;font-weight:600;text-align:center';
       const marco = document.createElement('div');
-      marco.style.cssText = 'position:relative;width:min(86vw,420px);aspect-ratio:1;border-radius:18px;overflow:hidden;background:#000';
+      marco.style.cssText = 'position:relative;width:min(86vw,420px);aspect-ratio:1;border-radius:0;overflow:hidden;background:#000';
       const video = document.createElement('video');
       video.setAttribute('playsinline', ''); video.muted = true;
       video.style.cssText = 'width:100%;height:100%;object-fit:cover';
       const guia = document.createElement('div');
-      guia.style.cssText = 'position:absolute;inset:14%;border:3px solid #f1e2d6;border-radius:14px';
+      guia.style.cssText = 'position:absolute;inset:14%;border:3px solid #f1e2d6;border-radius:0';
       marco.append(video, guia);
       const msg = document.createElement('div');
       msg.style.cssText = 'font-size:16px;text-align:center;min-height:22px;color:#f1e2d6';
       const boton = document.createElement('button');
       boton.type = 'button';
       boton.textContent = op.cancelar || 'Cancelar';
-      boton.style.cssText = 'font:inherit;font-size:18px;padding:12px 28px;border-radius:999px;border:0;background:#f6f1e8;color:#1c1a17;font-weight:600;cursor:pointer';
+      boton.style.cssText = 'font:inherit;font-size:18px;padding:12px 28px;border-radius:0;border:0;background:#f6f1e8;color:#1c1a17;font-weight:600;cursor:pointer';
       capa.append(titulo, marco, msg, boton);
       document.body.appendChild(capa);
 

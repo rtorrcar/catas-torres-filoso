@@ -15,19 +15,19 @@
   header{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;max-width:760px;margin:0 auto}
   header img{height:120px}
   @media(max-width:560px){header img{height:96px}}
-  .idioma button{background:none;border:1px solid var(--linea);border-radius:20px;padding:6px 12px;font-size:16px;cursor:pointer;color:var(--tinta)}
+  .idioma button{background:none;border:1px solid var(--linea);border-radius:0;padding:6px 12px;font-size:16px;cursor:pointer;color:var(--tinta)}
   .idioma button.activo{background:var(--tinta);color:var(--papel);border-color:var(--tinta)}
   main{max-width:760px;margin:0 auto;padding:0 20px 60px}
   h1{font-family:'Playfair Display',serif;font-size:36px;line-height:1.2;margin:10px 0 8px}
   h2{font-family:'Playfair Display',serif;font-size:26px;margin:34px 0 12px}
   p.lead{font-size:19px;color:var(--gris);margin-top:0}
   .tarjetas{display:grid;gap:12px}
-  .opcion{display:block;border:2px solid var(--linea);border-radius:14px;padding:16px 18px;background:#fff;cursor:pointer;text-align:left;width:100%;font:inherit;color:inherit}
+  .opcion{display:block;border:2px solid var(--linea);border-radius:0;padding:16px 18px;background:#fff;cursor:pointer;text-align:left;width:100%;font:inherit;color:inherit}
   .opcion:hover{border-color:var(--barro)}
   .opcion.sel{border-color:var(--barro);background:var(--barro-claro)}
   .opcion strong{display:block;font-size:20px}
   .opcion span{color:var(--gris);font-size:17px}
-  .precios{margin-top:12px;border-radius:10px;overflow:hidden;border:1.5px solid var(--linea);background:#fff}
+  .precios{margin-top:12px;border-radius:0;overflow:hidden;border:1.5px solid var(--linea);background:#fff}
   .precios .pt{background:var(--tinta);color:var(--papel);font-weight:600;padding:8px 12px;font-size:16px}
   .precios .pf{display:flex;justify-content:space-between;gap:10px;padding:8px 12px;border-top:1px solid var(--linea);font-size:17px;color:var(--tinta)}
   .precios .pf b{font-size:19px;white-space:nowrap}
@@ -35,64 +35,66 @@
   .precios.grande{margin:18px 0 6px}
   .opcion.llena{opacity:.45;cursor:not-allowed}
   label{display:block;font-weight:600;margin:16px 0 6px}
-  input,select,textarea{width:100%;font:inherit;padding:12px 14px;border:1.5px solid var(--linea);border-radius:10px;background:#fff;color:var(--tinta)}
+  input,select,textarea{width:100%;font:inherit;padding:12px 14px;border:1.5px solid var(--linea);border-radius:0;background:#fff;color:var(--tinta)}
   textarea{min-height:80px}
   .check{display:flex;gap:12px;align-items:flex-start;font-weight:400;margin:14px 0}
   .check input{width:24px;height:24px;flex:none;margin-top:2px}
   .fila{display:grid;grid-template-columns:1fr 1fr;gap:14px}
   @media(max-width:560px){.fila{grid-template-columns:1fr}h1{font-size:30px}}
-  .resumen{background:#fff;border:2px solid var(--barro);border-radius:14px;padding:18px 20px;margin-top:26px}
+  .resumen{background:#fff;border:2px solid var(--barro);border-radius:0;padding:18px 20px;margin-top:26px}
   .resumen h3{font-family:'Playfair Display',serif;font-size:24px;margin:0 0 10px}
   .resumen .linea{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--linea);font-size:18px}
   .resumen .linea b{text-align:right}
   .resumen .total{display:flex;justify-content:space-between;margin-top:12px;font-size:24px;font-weight:700}
   .resumen .sub{font-size:15px;color:var(--gris);text-align:right}
-  .aviso{background:#fff3d6;border-left:5px solid var(--aviso,#9a6a00);border-radius:10px;padding:14px 16px;font-weight:600;font-size:18px;margin-top:16px}
-  button.principal{margin-top:26px;width:100%;background:var(--tinta);color:var(--papel);border:0;border-radius:12px;padding:18px;font-size:20px;font-weight:600;cursor:pointer}
+  .aviso{background:#fff3d6;border-left:5px solid var(--aviso,#9a6a00);border-radius:0;padding:14px 16px;font-weight:600;font-size:18px;margin-top:16px}
+  button.principal{margin-top:26px;width:100%;background:var(--tinta);color:var(--papel);border:0;border-radius:0;padding:18px;font-size:20px;font-weight:600;cursor:pointer}
   button.principal:disabled{opacity:.5;cursor:wait}
   .error{color:var(--error);font-weight:600;margin-top:14px}
   .oculto{display:none}
   .exito{text-align:center;padding:30px 10px}
   .exito .codigo{font-family:'Playfair Display',serif;font-size:34px;letter-spacing:2px;margin:10px 0}
   .nota{font-size:16px;color:var(--gris)}
-  .entradas{background:#fff;border:2px dashed var(--barro);border-radius:14px;padding:16px 18px;margin:20px 0 4px}
+  .entradas{background:#fff;border:2px dashed var(--barro);border-radius:0;padding:16px 18px;margin:20px 0 4px}
   .entradas strong{font-size:20px}
   .entrada-fila{display:flex;gap:10px;margin-top:6px}
   .entrada-fila input{flex:1;text-transform:uppercase;letter-spacing:1px}
-  .entrada-fila button{background:var(--tinta);color:var(--papel);border:0;border-radius:10px;padding:0 18px;font-size:17px;font-weight:600;cursor:pointer;font-family:inherit}
-  .entrada-ok{display:flex;justify-content:space-between;align-items:center;background:var(--barro-claro);border-radius:10px;padding:10px 14px;margin-top:8px;font-weight:600}
+  .entrada-fila button{background:var(--tinta);color:var(--papel);border:0;border-radius:0;padding:0 18px;font-size:17px;font-weight:600;cursor:pointer;font-family:inherit}
+  .entrada-ok{display:flex;justify-content:space-between;align-items:center;background:var(--barro-claro);border-radius:0;padding:10px 14px;margin-top:8px;font-weight:600}
   .entrada-ok button{background:none;border:0;color:var(--barro);font-size:16px;cursor:pointer;text-decoration:underline}
-  .boton-escanear{margin-top:10px;background:none;border:1.5px solid var(--tinta);color:var(--tinta);border-radius:10px;padding:10px 14px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;width:100%}
+  .boton-escanear{margin-top:10px;background:none;border:1.5px solid var(--tinta);color:var(--tinta);border-radius:0;padding:10px 14px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;width:100%}
   .politica{font-size:16px;color:var(--gris);margin-top:14px}
   a{color:var(--barro)}
-  .boton-pago{display:inline-block;background:var(--barro);color:#fff;text-decoration:none;font-weight:700;font-size:21px;padding:16px 34px;border-radius:999px;margin:4px 0 6px}
+  .boton-pago{display:inline-block;background:var(--barro);color:#fff;text-decoration:none;font-weight:700;font-size:21px;padding:16px 34px;border-radius:0;margin:4px 0 6px}
   .cargando{color:var(--gris);font-style:italic}
-  .calendario{background:#fff;border:1.5px solid var(--linea);border-radius:14px;padding:12px;max-width:460px}
+  .calendario{background:#fff;border:1.5px solid var(--linea);border-radius:0;padding:12px;max-width:460px}
   .cal-cab{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
   .cal-cab strong{font-family:'Playfair Display',serif;font-size:22px}
-  .cal-cab button{font:inherit;font-size:22px;width:44px;height:44px;border-radius:50%;border:1.5px solid var(--linea);background:#fff;cursor:pointer;color:var(--tinta)}
+  .cal-cab button{font:inherit;font-size:22px;width:44px;height:44px;border-radius:0;border:1.5px solid var(--linea);background:#fff;cursor:pointer;color:var(--tinta)}
   .cal-cab button:disabled{opacity:.3;cursor:default}
   .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
   .cal-grid .dsem{font-size:14px;color:var(--gris);font-weight:600;padding:4px 0}
-  .cal-grid .d{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:10px;font-size:18px;color:#bdb5a8;border:0;background:none;font-family:inherit;padding:0}
+  .cal-grid .d{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:0;font-size:18px;color:#bdb5a8;border:0;background:none;font-family:inherit;padding:0}
   .cal-grid .d.libre{background:var(--barro-claro);color:var(--tinta);font-weight:600;cursor:pointer}
   .cal-grid .d.libre:hover{outline:2px solid var(--barro)}
   .cal-grid .d.lleno{text-decoration:line-through;color:#a39a8d}
   .cal-grid .d.sel{background:var(--barro);color:#fff}
   .cal-leyenda{display:flex;gap:16px;font-size:15px;color:var(--gris);margin-top:10px;flex-wrap:wrap}
-  .cal-leyenda i{display:inline-block;width:14px;height:14px;border-radius:4px;background:var(--barro-claro);vertical-align:-2px;margin-right:6px}
+  .cal-leyenda i{display:inline-block;width:14px;height:14px;border-radius:0;background:var(--barro-claro);vertical-align:-2px;margin-right:6px}
   #detalleDia{margin-top:14px}
-  .foto{width:100%;aspect-ratio:2/1;object-fit:cover;border-radius:18px;display:block;margin:4px 0 18px}
+  .foto{width:100%;aspect-ratio:2/1;object-fit:cover;border-radius:0;display:block;margin:4px 0 18px}
+  .fecha-elegida{margin-top:26px;background:var(--tinta);color:var(--papel);padding:14px 18px;font-size:19px;font-weight:600}
+  .fecha-elegida small{display:block;font-weight:400;font-size:15px;opacity:.8}
   .datos-clave{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}
-  .datos-clave span{background:#fff;border:1.5px solid var(--linea);border-radius:999px;padding:6px 14px;font-size:17px;font-weight:500}
+  .datos-clave span{background:#fff;border:1.5px solid var(--linea);border-radius:0;padding:6px 14px;font-size:17px;font-weight:500}
   .datos-clave span b{color:var(--barro)}
-  .cambiar-tipo{display:block;width:100%;margin-top:18px;background:#fff;border:2px solid var(--barro);border-radius:14px;padding:16px 18px;font:inherit;font-size:18px;color:var(--tinta);cursor:pointer;text-align:left;line-height:1.4}
+  .cambiar-tipo{display:block;width:100%;margin-top:18px;background:#fff;border:2px solid var(--barro);border-radius:0;padding:16px 18px;font:inherit;font-size:18px;color:var(--tinta);cursor:pointer;text-align:left;line-height:1.4}
   .cambiar-tipo:hover{background:var(--barro-claro)}
   .cambiar-tipo b{display:block;font-size:19px;color:var(--barro);margin-top:4px}
   .cambiar-tipo.volver{border:0;background:none;padding:0;color:var(--barro);text-decoration:underline;font-size:17px}
-  .tarifas-priv{margin-top:12px;background:#fff;border:1.5px solid var(--linea);border-radius:12px;padding:12px 16px;font-size:17px}
+  .tarifas-priv{margin-top:12px;background:#fff;border:1.5px solid var(--linea);border-radius:0;padding:12px 16px;font-size:17px}
   .tarifas-priv div{display:flex;justify-content:space-between;padding:3px 0}
-  button.continuar{margin-top:22px;width:100%;background:var(--barro);color:#fff;border:0;border-radius:12px;padding:16px;font-size:19px;font-weight:600;cursor:pointer;font-family:inherit}
+  button.continuar{margin-top:22px;width:100%;background:var(--barro);color:#fff;border:0;border-radius:0;padding:16px;font-size:19px;font-weight:600;cursor:pointer;font-family:inherit}
 </style>
 </head>
 <body>
@@ -134,6 +136,7 @@
     </div>
 
     <div id="bloqueDatos" class="oculto">
+      <div id="fechaElegida" class="fecha-elegida"></div>
       <h2 data-t="paso3"></h2>
       <div class="fila">
         <div><label for="personas" data-t="personas"></label><select id="personas"></select></div>
@@ -196,8 +199,8 @@ const MAPS_URL = 'https://maps.app.goo.gl/8Kc5cuT3JJLXF7nj6';
 const T = {
   es:{titulo:'Reserva tu visita',intro:'Recorre la bodega centenaria de las tinajas más grandes del mundo y cata nuestros vinos ecológicos en Villarrobledo.',
     dato1:'⏱ 2 horas',dato2:'🍷 3 vinos y quesos manchegos',dato3:'<b>24 €</b> por persona',continuar:'Continuar',paso4:'3. Tus datos',
-    aPrivada:'¿Os viene mejor entre semana o por la tarde? Venid solo vuestro grupo, sin juntaros con nadie.<b>Pedir visita para vuestro grupo →</b>',aGrupo:'← Volver a las visitas de los sábados',
-    tarifasPrivT:'Visita solo para vuestro grupo, de lunes a viernes, a las 12:00 o a las 17:00. Precio por adulto:',
+    aPrivada:'<strong>¿Te viene mejor entre semana o por la tarde?</strong> Ven solo con tu grupo, sin compartir la visita con nadie.<b>Solicitar visita para tu grupo →</b>',aGrupo:'← Volver a las visitas de los sábados',
+    tarifasPrivT:'Visita solo para tu grupo, de lunes a viernes, a las 12:00 o a las 17:00. Precio por adulto:',
     paso1:'1. ¿Cómo quieres venir?',compartidaT:'Visita con otros grupos',compartidaD:'Sábados y fechas especiales, junto a otros grupos. 2 horas, 3 vinos y quesos manchegos.',ptitulo:'Precios por persona, IVA incluido',padulto:'Adulto',p2:'2 adultos',p34:'3 o 4 adultos',p5:'5 adultos o más',pcada:' / adulto',pmenor:'De 6 a 17 años',ppeque:'De 0 a 5 años',pgratis:'Gratis',
     privadaT:'Solicitud de visita privada, de lunes a viernes',privadaD:'Solo tu grupo, de lunes a viernes, en español o inglés. 2 horas, 3 vinos y quesos manchegos. Nos pides el día y te confirmamos si podemos.',
     paso2:'1. Elige el día',libre:'Disponible',completo:'Completo',notaPriv:'Elige un día de lunes a viernes. Es una solicitud que te confirmamos.',fecha:'Fecha',hora:'Hora preferida',tarde:'Tarde (17:00)',
@@ -221,7 +224,7 @@ const T = {
       privadas_solo_lunes_a_viernes:'Las visitas privadas son de lunes a viernes.',privada_minimo_dos:'Las visitas privadas son a partir de 2 adultos.',telefono_obligatorio:'Necesitamos un teléfono por si surge algo.',personas_fuera_de_rango:'El máximo por reserva es de 18 personas.',falta_opcion:'Elige una fecha.',general:'No hemos podido guardar la reserva. Inténtalo de nuevo o escríbenos.'}},
   en:{titulo:'Book your visit',intro:'Walk through our century-old winery with the largest clay jars in the world and taste our organic wines in Villarrobledo, Spain.',
     dato1:'⏱ 2 hours',dato2:'🍷 3 wines and Manchego cheese',dato3:'<b>€24</b> per person',continuar:'Continue',paso4:'3. Your details',
-    aPrivada:'Would a weekday or an afternoon suit you better? Come with just your group, nobody else.<b>Request a visit for your group →</b>',aGrupo:'← Back to Saturday visits',
+    aPrivada:'<strong>Would a weekday or an afternoon suit you better?</strong> Come with just your group, nobody else.<b>Request a visit for your group →</b>',aGrupo:'← Back to Saturday visits',
     tarifasPrivT:'Visit for just your group, Monday to Friday, at 12:00 or 17:00. Price per adult:',
     paso1:'1. How would you like to visit?',compartidaT:'Visit with other groups',compartidaD:'Saturdays and special dates, together with other groups. 2 hours, 3 wines and Manchego cheese.',ptitulo:'Prices per person, VAT included',padulto:'Adult',p2:'2 adults',p34:'3 or 4 adults',p5:'5 adults or more',pcada:' / adult',pmenor:'Ages 6 to 17',ppeque:'Ages 0 to 5',pgratis:'Free',
     privadaT:'Private visit request, Monday to Friday',privadaD:'Just your group, Monday to Friday, in Spanish or English. 2 hours, 3 wines and Manchego cheese. Tell us the day and we will confirm if we can.',
@@ -394,7 +397,17 @@ function mostrarDatos(){
   if(nuevo) setTimeout(()=>$('bloqueDatos').scrollIntoView({behavior:'smooth',block:'start'}),120);
 }
 
+function pintarFechaElegida(){
+  const c=$('fechaElegida'); if(!c) return;
+  const L=T[lang], priv=estado.tipo==='privada';
+  const f = priv ? $('fecha').value : (estado.sesion&&estado.sesion.fecha);
+  const h = priv ? $('hora').value : (estado.sesion&&estado.sesion.hora.slice(0,5));
+  if(!f){ c.innerHTML=''; return; }
+  const dia=fechaLarga(f); 
+  c.innerHTML='📅 '+dia.charAt(0).toUpperCase()+dia.slice(1)+' · '+(lang==='en'?'at ':'a las ')+h+'<small>'+(lang==='en'?'The visit lasts about 2 hours.':'La visita dura unas 2 horas.')+(priv?(lang==='en'?' You can change the time below.':' Puedes cambiar la hora más arriba.'):'')+'</small>';
+}
 function resumen(){
+  pintarFechaElegida();
   const r=$('resumen'); const e=estado.experiencia; if(!e){ r.innerHTML=''; return; }
   const L=T[lang], priv=estado.tipo==='privada';
   const n=Number($('personas').value)||1, m=Number($('menores').value)||0, k=Number($('peques').value)||0;

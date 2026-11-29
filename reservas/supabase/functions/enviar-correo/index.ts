@@ -21,7 +21,7 @@ const POLITICA_EN = 'You can cancel or change the date free of charge up to 48 h
 const pendienteDe = (r: any) => Math.max(Number(r.precio_total || 0) - Number(r.importe_pagado || 0), 0);
 const enlacePago = (r: any) => `${PAGAR}?c=${encodeURIComponent(r.codigo)}&t=${r.pago_token}`;
 const boton = (href: string, txt: string) =>
-  `<a href="${href}" style="display:inline-block;background:#a5532f;color:#ffffff;text-decoration:none;font-weight:700;font-size:19px;padding:14px 30px;border-radius:999px">${txt}</a>`;
+  `<a href="${href}" style="display:inline-block;background:#a5532f;color:#ffffff;text-decoration:none;font-weight:700;font-size:19px;padding:14px 30px;border-radius:0">${txt}</a>`;
 
 const transporte = nodemailer.createTransport({
   host: 'smtp.serviciodecorreo.es', port: 465, secure: true,
@@ -54,7 +54,7 @@ function plantilla(parrafos: string[], resumen: [string, string][], en: boolean)
   return `<!DOCTYPE html><html><body style="margin:0;background:#f6f1e8;font-family:Georgia,'Times New Roman',serif;color:#1c1a17">
   <div style="max-width:600px;margin:0 auto;padding:24px 18px">
     <div style="text-align:center;margin-bottom:18px"><img src="${LOGO}" width="110" height="110" alt="Bodegas Torres Filoso"></div>
-    <div style="background:#ffffff;border-radius:14px;padding:26px 24px;font-size:18px;line-height:1.6">
+    <div style="background:#ffffff;border-radius:0;padding:26px 24px;font-size:18px;line-height:1.6">
       ${cuerpo}
       <table style="width:100%;border-collapse:collapse;font-size:17px;margin:8px 0 18px">${filas}</table>
       <p style="margin:0">${en ? 'See you very soon!' : '¡Nos vemos muy pronto!'}</p>
