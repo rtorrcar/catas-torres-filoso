@@ -145,7 +145,7 @@ function componer(tipo: string, r: any, extra: any = {}) {
   const politica = `<span style="font-size:16px;color:#6b645b">${en ? POLITICA_EN : POLITICA_ES}</span>`;
   const p = en
     ? [`Hi ${nombre}!`,
-      'Your visit to Bodegas Torres Filoso is just around the corner, and we wanted to share a few details so you enjoy it to the full.',
+      '<strong>Your booking is confirmed by the winery.</strong> Your visit to Bodegas Torres Filoso is just around the corner, and we wanted to share a few details so you enjoy it to the full.',
       `We look forward to seeing you on <strong>${fecha} at ${hora}</strong> at ${ubic}.`,
       `The experience lasts about ${dura}.${grupo ? ' Other guests will join, so please be on time.' : ''} Please avoid strong perfumes, as they can interfere with the tasting.`,
       'If you have any allergy or intolerance, let us know in advance so we can adapt.',
@@ -153,14 +153,14 @@ function componer(tipo: string, r: any, extra: any = {}) {
       'If you would like a recommendation for lunch nearby, we will be happy to share ours.',
       ...(pago ? [pago] : []), ...cambiar, politica]
     : [`¡Hola ${nombre}!`,
-      'Ya queda muy poquito para tu visita a Bodegas Torres Filoso y queríamos enviarte unos detalles para que disfrutes al máximo.',
+      '<strong>Tu reserva está confirmada por parte de la bodega.</strong> Ya queda muy poquito para tu visita a Bodegas Torres Filoso y queríamos enviarte unos detalles para que disfrutes al máximo.',
       `Te esperamos el <strong>${fecha} a las ${hora}</strong> en ${ubic}.`,
       `La experiencia dura unas ${dura}${grupo ? ', y asistirá más gente, por lo que rogamos puntualidad' : ''}. Te pedimos evitar el uso de perfumes fuertes, ya que pueden interferir en la cata.`,
       'Si tienes alguna alergia o intolerancia, avísanos con antelación para poder adaptarnos.',
       `Si venís en coche, para aparcar siempre suele haber hueco en las calles de alrededor, <a href="${PARKING}" style="color:#a5532f">en especial aquí</a>.`,
       'Si necesitas alguna recomendación para comer por la zona, estaremos encantados de compartir nuestra opinión.',
       ...(pago ? [pago] : []), ...cambiar, politica];
-  return { asunto: en ? `Your visit to Bodegas Torres Filoso · ${r.codigo}` : `Tu visita a Bodegas Torres Filoso · ${r.codigo}`, html: plantilla(p, resumen, en) };
+  return { asunto: en ? `Booking confirmed · Your visit to Bodegas Torres Filoso · ${r.codigo}` : `Reserva confirmada · Tu visita a Bodegas Torres Filoso · ${r.codigo}`, html: plantilla(p, resumen, en) };
 }
 
 // Aviso interno a la bodega (nueva reserva, solicitud privada o cambio de fecha hecho por el cliente)
