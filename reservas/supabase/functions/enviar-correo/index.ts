@@ -111,6 +111,25 @@ function componer(tipo: string, r: any, extra: any = {}) {
     return { asunto: en ? `New date for your visit · ${r.codigo}` : `Nueva fecha de tu visita · ${r.codigo}`, html: plantilla(p, resumen, en) };
   }
 
+  if (tipo === 'alternativa') {
+    const props: any[] = Array.isArray(r.propuestas) ? r.propuestas : [];
+    const motivo = extra.motivo ? esc(extra.motivo) : (en ? 'that day we are not available at the winery' : 'ese día justo no estamos disponibles en la bodega');
+    const opciones = props.map((p: any, i: number) =>
+      `<strong>${fechaLarga(p.fecha, en)} ${en ? 'at' : 'a las'} ${esc(p.hora)}</strong><br>${boton(`${enlaceMiReserva(r)}&propuesta=${i}`, en ? 'This date suits me' : 'Me viene bien esta fecha')}`);
+    const sab = extra.sabados ? [en
+      ? `You can also join one of our group tastings on Saturdays at 12:00: <a href="https://reservas.torresfiloso.com/" style="color:#a5532f">see available Saturdays</a>.`
+      : `También puedes venir a una de nuestras catas en grupo de los sábados a las 12:00: <a href="https://reservas.torresfiloso.com/" style="color:#a5532f">ver sábados disponibles</a>.`] : [];
+    const p = en
+      ? [`Hi ${nombre}!`, `Thank you so much for wanting to visit us. Unfortunately, ${motivo}, so we cannot welcome you on ${fecha} at ${hora}.`,
+        ...(opciones.length ? ['We would love to have you, so we suggest these alternatives:', ...opciones] : []), ...sab,
+        'If none of them suits you, just reply to this email or call us and we will find another day together.']
+      : [`¡Hola ${nombre}!`, `Muchas gracias por querer visitarnos. Lo sentimos mucho: ${motivo}, así que no podemos recibiros el ${fecha} a las ${hora}.`,
+        ...(opciones.length ? ['Nos encantaría que vinierais, así que te proponemos estas alternativas:', ...opciones] : []), ...sab,
+        'Si ninguna te encaja, responde a este correo o llámanos y buscamos otro día juntos.'];
+    const res = resumen.filter(([k]) => ![en ? 'Date' : 'Fecha'].includes(k));
+    return { asunto: en ? `About your visit request · other dates for you · ${r.codigo}` : `Sobre tu solicitud de visita · te proponemos otras fechas · ${r.codigo}`, html: plantilla(p, res, en) };
+  }
+
   if (tipo === 'aceptada') {
     const falta = pendienteDe(r);
     const p = en
@@ -133,14 +152,14 @@ function componer(tipo: string, r: any, extra: any = {}) {
         grupo ? `We have received your booking${ev ? ` for «${ev}» on` : ' for'} ${fecha} at ${hora}. Thank you for choosing Bodegas Torres Filoso.`
               : `We have received your private visit request for ${fecha} at ${hora}. We will review it and confirm as soon as possible.`,
         grupo ? (ev && minimo <= 1 ? 'We will send you the confirmation with every detail closer to the date.' : `${ev ? 'This event runs' : 'Group visits run'} from ${minimo} ${ev ? 'people' : 'adults'}. We will send you the confirmation with every detail; if the minimum is not reached, we will let you know at least 72 hours ahead and refund your payment in full.`)
-              : 'This is a request: the booking and payment stay pending until we confirm by email.',
+              : 'This is a request: the booking and payment stay pending until we confirm the date is available by email.',
         ...(grupo && !r.pagado && pendienteDe(r) > 0 ? [`To secure your places, please complete the payment here:<br><br>${boton(enlacePago(r), 'Pay now')}`] : []),
         ...cambiar, `<span style="font-size:16px;color:#6b645b">${POLITICA_EN}</span>`]
       : [`¡Hola ${nombre}!`,
         grupo ? `Hemos recibido tu reserva${ev ? ` para «${ev}» el` : ' para el'} ${fecha} a las ${hora}. Gracias por elegir Bodegas Torres Filoso.`
               : `Hemos recibido tu solicitud de visita privada para el ${fecha} a las ${hora}. La revisamos y te confirmamos en cuanto podamos.`,
         grupo ? (ev && minimo <= 1 ? 'Te enviaremos la confirmación con todos los detalles cuando se acerque la fecha.' : `${ev ? 'Este evento se hace' : 'Las visitas en grupo se hacen'} a partir de ${minimo} ${ev ? 'personas' : 'adultos'}. Te enviaremos la confirmación con todos los detalles y, si no se llega al mínimo, te avisamos con al menos 72 horas y te devolvemos el importe íntegro.`)
-              : 'Es una solicitud: la reserva y el pago quedan pendientes hasta que te confirmemos por correo.',
+              : 'Es una solicitud: la reserva y el pago quedan pendientes hasta que te confirmemos disponibilidad de fecha por correo.',
         ...(grupo && !r.pagado && pendienteDe(r) > 0 ? [`Para asegurar tus plazas, completa el pago aquí:<br><br>${boton(enlacePago(r), 'Pagar ahora')}`] : []),
         ...cambiar, `<span style="font-size:16px;color:#6b645b">${POLITICA_ES}</span>`];
     return {
@@ -188,11 +207,13 @@ function avisoBodega(r: any, body: any) {
   const hora = r.hora ? String(r.hora).slice(0, 5) : 'por confirmar';
   const pagado = Number(r.importe_pagado || 0), total = Number(r.precio_total || 0);
   const pagoTxt = pagado > 0 ? `pagado ${eur(pagado)}${pagado < total ? ` de ${eur(total)}` : ''}` : (total > 0 ? 'sin pagar' : 'gratis');
-  const cambio = body.evento === 'cambio';
+  const propuesta = body.evento === 'propuesta';
+  const cambio = body.evento === 'cambio' || propuesta;
   const privada = r.tipo === 'privada';
-  const titulo = cambio ? '📅 Cambio de fecha' : privada ? '🍷 Nueva solicitud de visita privada' : `🍷 Nueva reserva${ev ? ' · ' + ev : ''}`;
+  const titulo = propuesta ? '✅ Ha aceptado la fecha que le propusiste' : cambio ? '📅 Cambio de fecha' : privada ? '🍷 Nueva solicitud de visita privada' : `🍷 Nueva reserva${ev ? ' · ' + ev : ''}`;
   const asunto = `${fechaCorta(r.fecha)} ${hora} · ${titulo}: ${c.nombre || ''} · ${n} pers.${privada ? '' : ' · ' + pagoTxt}`;
-  const intro = cambio ? 'Un cliente ha cambiado él mismo la fecha de su reserva desde su enlace.'
+  const intro = propuesta ? 'El cliente ha elegido una de las fechas alternativas que le propusiste. La reserva queda aceptada y le ha llegado el correo con el enlace para pagar.'
+    : cambio ? 'Un cliente ha cambiado él mismo la fecha de su reserva desde su enlace.'
     : privada ? 'Ha entrado una solicitud de visita privada. Tienes que aceptarla (o rechazarla) en el panel; hasta entonces no paga.'
     : 'Ha entrado una reserva nueva desde la web.';
   const antes = cambio && /^\d{4}-\d{2}-\d{2}$/.test(String(body.antes || '')) ? `${fechaLarga(body.antes, false)}${body.antes_hora ? ' · ' + body.antes_hora : ''}` : '';
@@ -207,7 +228,7 @@ function avisoBodega(r: any, body: any) {
     ['Personas', `${r.personas} adultos${r.menores ? ` + ${r.menores} de 6 a 17` : ''}${r.peques ? ` + ${r.peques} de 0 a 5` : ''}`],
     ...(r.precio_total != null ? [['Total', eur(total)] as [string, string]] : []),
     ...(r.cupon ? [['Cupón', `${r.cupon} (−${eur(r.descuento || 0)})`] as [string, string]] : []),
-    ['Pago', privada && !pagado ? 'pendiente de aceptar' : pagoTxt],
+    ['Pago', privada && !pagado && r.estado === 'solicitada' ? 'pendiente de aceptar' : pagoTxt],
     ...pagos.map((p: any) => ['Pago con tarjeta', `${eur(p.importe)} · pedido ${p.pedido}${p.autorizacion ? ' · aut. ' + p.autorizacion : ''}`] as [string, string]),
     ...(r.alergias ? [['Alergias', r.alergias] as [string, string]] : []),
     ...(r.notas_cliente ? [['Nota del cliente', r.notas_cliente] as [string, string]] : []),
@@ -263,9 +284,10 @@ Deno.serve(async (req) => {
       await sb.from('correos_log').insert({ reserva_id: r.id, tipo, para: destinos.join(', '), ok: true });
       return responder({ ok: true, para: destinos.join(', ') });
     }
-    if (!['recibida', 'confirmacion', 'cambio', 'aceptada'].includes(tipo)) return responder({ error: 'tipo_no_valido' }, 400);
+    if (!['recibida', 'confirmacion', 'cambio', 'aceptada', 'alternativa'].includes(tipo)) return responder({ error: 'tipo_no_valido' }, 400);
     // Las confirmaciones y aceptaciones las pide una administradora desde el panel
     // (o el sistema, con su token, cuando se paga una visita privada ya aceptada)
+    if (tipo === 'alternativa' && !admin) return responder({ error: 'no_autorizado' }, 401);
     if (['confirmacion', 'aceptada'].includes(tipo) && !admin && !tokenOk) return responder({ error: 'no_autorizado' }, 401);
 
     let q = sb.from('reservas').select('*, clientes(nombre,email,acepta_comunicaciones), sesiones(titulo_evento,duracion_min,minimo_personas)');
@@ -277,9 +299,10 @@ Deno.serve(async (req) => {
     if (!para || para.endsWith('.local')) return responder({ error: 'sin_correo' }, 400);
 
     const m = componer(tipo, r, { antes: /^\d{4}-\d{2}-\d{2}$/.test(String(body.antes || '')) ? body.antes : null,
-      antes_hora: /^\d{2}:\d{2}$/.test(String(body.antes_hora || '')) ? body.antes_hora : null });
+      antes_hora: /^\d{2}:\d{2}$/.test(String(body.antes_hora || '')) ? body.antes_hora : null,
+      motivo: String(body.motivo || '').trim().slice(0, 300), sabados: !!body.sabados });
     await transporte.sendMail({ from: `"Bodegas Torres Filoso" <${REMITE}>`, to: para, replyTo: RESPONDER_A, subject: m.asunto, html: m.html, text: aTexto(m.html) });
-    const marca: Record<string, string> = { recibida: 'recibida_enviada_at', confirmacion: 'confirmacion_enviada_at', aceptada: 'aceptada_enviada_at' };
+    const marca: Record<string, string> = { recibida: 'recibida_enviada_at', confirmacion: 'confirmacion_enviada_at', aceptada: 'aceptada_enviada_at', alternativa: 'propuesta_enviada_at' };
     if (marca[tipo]) await sb.from('reservas').update({ [marca[tipo]]: new Date().toISOString() }).eq('id', r.id);
     await sb.from('correos_log').insert({ reserva_id: r.id, tipo, para, ok: true });
     return responder({ ok: true, para });

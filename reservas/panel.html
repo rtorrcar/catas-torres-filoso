@@ -46,6 +46,7 @@
   .regalo{display:inline-block;background:#fbeee4;color:#a5532f;border:1.5px solid #a5532f;border-radius:10px;padding:3px 10px;font-weight:700;margin:6px 0}
   .evento-panel{background:var(--barro-claro);padding:8px 12px;margin:8px 0;font-size:16px}
   h2.seccion-urgente{font-size:22px;margin:22px 0 4px;padding:8px 12px;background:#f6e0e0;border-left:5px solid var(--error)}
+  h2.seccion-espera{font-size:20px;margin:28px 0 4px;padding:8px 12px;background:#fff3d6;border-left:5px solid #b38a00}
   h2.seccion-ok{font-size:20px;margin:28px 0 4px;padding:8px 12px;background:#e4f0e3;border-left:5px solid var(--ok)}
   .devolver{background:#f6e0e0;border-left:5px solid var(--error);padding:8px 12px;margin:8px 0;font-size:17px}
   .modal{position:fixed;inset:0;background:rgba(28,26,23,.55);z-index:10;overflow:auto;padding:20px 12px}
@@ -222,6 +223,22 @@
   </main>
 </div>
 
+<div id="modalAlt" class="modal oculto">
+  <div class="tarjeta modal-caja">
+    <strong id="aTitulo">Proponer otra fecha</strong>
+    <p class="gris" id="aSub"></p>
+    <label>Qué le decimos (se lo explicamos con cariño en el correo)</label>
+    <input id="aMotivo" value="ese día justo no estamos disponibles en la bodega">
+    <p class="gris">El correo dirá: «Lo sentimos mucho: <i id="aMotivoVista"></i>, así que no podemos recibiros el…»</p>
+    <label>Fechas que le propones (el cliente elige una con un botón y le llega el enlace para pagar)</label>
+    <div class="fila"><div><input type="date" id="aF0"></div><div><select id="aH0"><option>12:00</option><option>18:00</option></select></div></div>
+    <div class="fila"><div><input type="date" id="aF1"></div><div><select id="aH1"><option>12:00</option><option>18:00</option></select></div></div>
+    <div class="fila"><div><input type="date" id="aF2"></div><div><select id="aH2"><option>12:00</option><option>18:00</option></select></div></div>
+    <label style="font-weight:400"><input type="checkbox" id="aSab" checked style="width:auto"> Sugerirle también las catas en grupo de los sábados</label>
+    <p id="aMsg"></p>
+    <div class="acciones"><button class="fuerte" id="aEnviar">Enviar propuesta al cliente</button><button id="aCerrar">Cerrar</button></div>
+  </div>
+</div>
 <div id="modalEditar" class="modal oculto">
   <div class="tarjeta modal-caja">
     <strong id="eTitulo">Editar reserva</strong>
@@ -429,12 +446,13 @@ async function cargarReservas(){
   if(!lista.length){ c.innerHTML='<p class="gris">No hay reservas en esta vista.</p>'; return; }
   let html='', dia='';
   // En «Próximas», primero lo que necesita que hagas algo
-  const porContestar=r=>r.tipo==='privada'&&r.estado==='solicitada';
+  const esperandoCliente=r=>r.tipo==='privada'&&r.estado==='solicitada'&&r.propuesta_enviada_at&&r.propuestas;
+  const porContestar=r=>r.tipo==='privada'&&r.estado==='solicitada'&&!esperandoCliente(r);
   const porCobrar=r=>!porContestar(r)&&['solicitada','confirmada'].includes(r.estado)&&Number(r.precio_total)>0&&!r.pagado&&!r.retener_hasta;
   let grupos=[{titulo:'',items:lista}];
   if(f==='proximas'){
-    const a=lista.filter(porContestar), b=lista.filter(porCobrar), resto=lista.filter(r=>!porContestar(r)&&!porCobrar(r));
-    grupos=[{titulo:'⚠️ Solicitudes por contestar',clase:'seccion-urgente',items:a},{titulo:'💶 Pendientes de pago',clase:'seccion-urgente',items:b},{titulo:(a.length||b.length)?'✅ Todo en orden':'',clase:'seccion-ok',items:resto}].filter(g=>g.items.length);
+    const a=lista.filter(porContestar), b=lista.filter(porCobrar), e=lista.filter(esperandoCliente), resto=lista.filter(r=>!porContestar(r)&&!porCobrar(r)&&!esperandoCliente(r));
+    grupos=[{titulo:'⚠️ Solicitudes por contestar',clase:'seccion-urgente',items:a},{titulo:'💶 Pendientes de pago',clase:'seccion-urgente',items:b},{titulo:'⏳ Esperando respuesta del cliente',clase:'seccion-espera',items:e},{titulo:(a.length||b.length)?'✅ Todo en orden':'',clase:'seccion-ok',items:resto}].filter(g=>g.items.length);
   }
   grupos.forEach(g=>{ if(g.titulo) html+=`<h2 class="${g.clase}">${g.titulo} (${g.items.length})</h2>`; dia='';
   g.items.forEach(r=>{
@@ -453,6 +471,7 @@ async function cargarReservas(){
       <label>Notas internas</label><input value="${esc(r.notas_internas)}" onchange="actualizar(${r.id},{notas_internas:this.value})">
       <div class="acciones">
         ${r.estado==='solicitada'?`<button class="fuerte" onclick="aceptarReserva(${r.id}).then(cargarReservas)">${r.tipo==='privada'?'✓ Aceptar solicitud':'✓ Confirmar'}</button>`:''}
+        ${r.estado==='solicitada'&&r.tipo==='privada'?`<button onclick="abrirAlternativa(${r.id})">✗ No puedo ese día · proponer otra fecha</button>`:''}
         <button onclick="abrirEditar(${r.id})">✏️ Editar</button>
         ${r.estado==='cancelada'?`<button onclick="if(confirm('¿Recuperar esta reserva? Volverá a contar en las plazas de ese día.'))actualizar(${r.id},{estado:'confirmada',retener_hasta:null})">↩ Recuperar reserva</button>`:`
         <button onclick="actualizar(${r.id},{estado:'asistida'})">Asistió</button>
@@ -526,11 +545,11 @@ async function cargarSesiones(){
 async function pintarSabados(){
   await cargarSesiones();
   if(!$('icsUrl').value){ try{ const t=await api('/rest/v1/ajustes?select=valor&clave=eq.ics_token'); if(t[0]) $('icsUrl').value=SUPABASE_URL+'/functions/v1/calendario-reservas?token='+t[0].valor; }catch(e){} }
-  const privadas=await api('/rest/v1/reservas?select=*,clientes(nombre,telefono)&tipo=eq.privada&fecha=gte.'+hoyISO()+'&estado=in.(solicitada,confirmada)&order=fecha,hora');
+  const privadas=await api('/rest/v1/reservas?select=*,clientes(nombre,telefono,email)&tipo=eq.privada&fecha=gte.'+hoyISO()+'&estado=in.(solicitada,confirmada)&order=fecha,hora');
   const tarjetaPrivada=r=>{ reservasCache[r.id]=reservasCache[r.id]||r; const cl=r.clientes||{};
     return `<div class="tarjeta" style="border-left:5px solid var(--barro)"><strong style="text-transform:capitalize">${fechaLarga(r.fecha)} · ${(r.hora||'').slice(0,5)}</strong> · Visita privada <span class="badge ${r.estado}">${r.estado==='solicitada'?'pendiente de aceptar':'confirmada'}</span>
       <div><strong>${esc(cl.nombre)}</strong> · ${r.personas} adultos${r.menores?' + '+r.menores+' menores':''}${r.peques?' + '+r.peques+' peques':''} · cata en ${r.idioma_cata==='en'?'inglés':'español'}${r.precio_total!=null?' · '+r.precio_total+' €':''}</div>
-      <div class="acciones">${r.estado==='solicitada'?`<button class="fuerte" onclick="aceptarReserva(${r.id}).then(pintarSabados)">✓ Aceptar solicitud</button><button onclick="if(confirm('¿Rechazar esta solicitud?'))actualizar(${r.id},{estado:'cancelada'}).then(pintarSabados)">Rechazar</button>`:''}${cl.telefono?`<a href="tel:${esc(cl.telefono)}">Llamar</a>`:''}</div></div>`; };
+      <div class="acciones">${r.estado==='solicitada'?`<button class="fuerte" onclick="aceptarReserva(${r.id}).then(pintarSabados)">✓ Aceptar solicitud</button><button onclick="abrirAlternativa(${r.id})">✗ No puedo ese día</button><button onclick="if(confirm('¿Rechazar esta solicitud?'))actualizar(${r.id},{estado:'cancelada'}).then(pintarSabados)">Rechazar</button>`:''}${cl.telefono?`<a href="tel:${esc(cl.telefono)}">Llamar</a>`:''}</div></div>`; };
   const tarjetaSesion=s=>{
     const ocup=(s.reservas||[]).filter(r=>['solicitada','confirmada','asistida'].includes(r.estado)).reduce((a,r)=>a+r.personas+r.menores+r.peques,0);
     const adultos=(s.reservas||[]).filter(r=>['solicitada','confirmada','asistida'].includes(r.estado)).reduce((a,r)=>a+r.personas,0);
@@ -569,6 +588,36 @@ async function enviarConfirmacionPreguntando(id){
   const e=await enviarCorreo({reserva_id:id,tipo:'confirmacion'});
   alert(e.ok?'Confirmación enviada a '+e.para:'No se ha podido enviar: '+textoErrorCorreo(e));
 }
+// ---------- No puedo ese día: proponer otras fechas ----------
+let altId=null;
+function abrirAlternativa(id){
+  const r=reservasCache[id]; if(!r) return; altId=id;
+  $('aSub').textContent=(r.clientes||{}).nombre+' pidió el '+fechaLarga(r.fecha)+' a las '+(r.hora||'').slice(0,5)+' · '+r.personas+' adultos';
+  ['aF0','aF1','aF2'].forEach(i=>{ $(i).value=''; $(i).min=new Date(Date.now()+864e5).toISOString().slice(0,10); });
+  ['aH0','aH1','aH2'].forEach(i=>$(i).value=(r.hora||'12:00').slice(0,5)==='18:00'?'18:00':'12:00');
+  $('aMsg').textContent=''; $('aMotivoVista').textContent=$('aMotivo').value; $('modalAlt').classList.remove('oculto');
+}
+$('aMotivo').oninput=()=>$('aMotivoVista').textContent=$('aMotivo').value;
+$('aCerrar').onclick=()=>$('modalAlt').classList.add('oculto');
+$('aEnviar').onclick=async()=>{
+  const r=reservasCache[altId]; if(!r) return;
+  const props=[0,1,2].map(i=>({fecha:$('aF'+i).value,hora:$('aH'+i).value})).filter(p=>p.fecha);
+  if(!props.length && !$('aSab').checked){ $('aMsg').innerHTML='<span class="error">Pon al menos una fecha o marca lo de los sábados: siempre le damos una alternativa.</span>'; return; }
+  const email=((r.clientes||{}).email||'');
+  if(!email || email.endsWith('.local')){ $('aMsg').innerHTML='<span class="error">Este cliente no tiene correo. Llámale o escríbele por WhatsApp.</span>'; return; }
+  $('aEnviar').disabled=true;
+  try{
+    const nota='Propuesta de otras fechas: '+(props.map(p=>p.fecha.split('-').reverse().join('/')+' '+p.hora).join(', ')||'solo sábados');
+    await api('/rest/v1/reservas?id=eq.'+r.id,{method:'PATCH',body:JSON.stringify({propuestas:props.length?props:null,notas_internas:[r.notas_internas,nota].filter(Boolean).join('\n')})});
+    const e=await enviarCorreo({reserva_id:r.id,tipo:'alternativa',motivo:$('aMotivo').value,sabados:$('aSab').checked});
+    if(!e.ok) throw new Error(textoErrorCorreo(e));
+    $('modalAlt').classList.add('oculto');
+    alert('Propuesta enviada a '+e.para+'.\n\nSi elige una de tus fechas, la reserva queda aceptada sola, le llega el enlace para pagar y a ti te llega un aviso.');
+    if(!$('v-reservas').classList.contains('oculto')) cargarReservas(); else pintarSabados();
+  }catch(err){ $('aMsg').innerHTML='<span class="error">No se ha podido enviar: '+esc(err.message)+'</span>'; }
+  finally{ $('aEnviar').disabled=false; }
+};
+
 async function aceptarReserva(id){
   const r=reservasCache[id]||{};
   const falta=Number(r.precio_total||0)-Number(r.importe_pagado||0);
@@ -598,6 +647,7 @@ $('sTipo').onchange=()=>$('sEvento').classList.toggle('oculto',$('sTipo').value!
 let editandoSesion=null;
 function badgeEstado(r){
   if(r.retener_hasta && r.estado==='solicitada') return `<span class="badge solicitada">⏳ esperando pago hasta las ${new Date(r.retener_hasta).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}</span>`;
+  if(r.tipo==='privada' && r.estado==='solicitada' && r.propuesta_enviada_at && r.propuestas) return `<span class="badge solicitada">otra fecha propuesta el ${new Date(r.propuesta_enviada_at).toLocaleDateString('es-ES',{day:'numeric',month:'short'})}: ${r.propuestas.map(p=>new Date(p.fecha+'T12:00').toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'})+' '+p.hora).join(' / ')}</span>`;
   if(r.tipo==='privada' && r.estado==='solicitada') return `<span class="badge solicitada">pendiente de aceptar</span>`;
   return `<span class="badge ${r.estado}">${r.estado.replace('_',' ')}</span>`;
 }

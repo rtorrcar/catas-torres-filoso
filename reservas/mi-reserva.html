@@ -51,6 +51,12 @@
   <h1 id="titulo"></h1>
   <div id="resultado" class="aviso oculto"></div>
   <div id="detalle" class="caja oculto"></div>
+  <div id="propuestas" class="oculto">
+    <h2 id="tProp"></h2>
+    <p class="nota" style="text-align:left" id="tPropTxt"></p>
+    <div id="listaProp" class="fechas"></div>
+    <button id="aceptarProp" class="oculto"></button>
+  </div>
   <div id="cambio" class="oculto">
     <h2 id="tCambiar"></h2>
     <p class="nota" style="text-align:left" id="tElige"></p>
@@ -75,7 +81,10 @@ const T = {
       menos_48h:'Quedan menos de 48 horas para tu visita, así que ya no se puede cambiar la fecha desde aquí. Si te ha surgido algo, llámanos.',
       demasiados_cambios:'Ya has cambiado la fecha varias veces. Si necesitas otro cambio, llámanos.', sin_plazas:'Esa fecha se acaba de quedar sin plazas. Elige otra, por favor.',
       fecha_no_disponible:'Esa fecha ya no está disponible. Elige otra, por favor.', misma_fecha:'Esa ya es la fecha de tu reserva.',
-      enlace_no_valido:'Este enlace no es válido. Revisa que lo has copiado entero o escríbenos.', general:'Algo ha fallado. Inténtalo de nuevo en un momento.'}},
+      enlace_no_valido:'Este enlace no es válido. Revisa que lo has copiado entero o escríbenos.', general:'Algo ha fallado. Inténtalo de nuevo en un momento.',
+      propuesta_no_disponible:'Esa propuesta ya no está disponible. Llámanos o escríbenos y lo vemos.', propuesta_caducada:'Esa fecha ya ha pasado. Llámanos o escríbenos y buscamos otra.'},
+    tProp:'Te proponemos estas fechas', tPropTxt:'Elige la que mejor te venga. En cuanto la elijas, tu visita privada queda aceptada y te enviamos el enlace para pagar.',
+    elegirProp:f=>'Quiero venir el '+f, propOk:f=>'¡Perfecto! Tu visita privada queda el '+f+'. Te hemos enviado un correo con el enlace para pagar y cerrar la reserva.'},
   en:{titulo:'Your booking', codigo:'Booking code', fecha:'Date', personas:'Guests', adultos:'adults', menores:'aged 6-17', peques:'aged 0-5',
     cambiar:'Change the date', elige:'Choose another day with free places. The price and everything else stay the same.', ninguna:'There are no other dates with room for your group right now. Call us and we will sort it out.',
     libres:n=>n+' places left', confirmar:f=>'Move to '+f, cambiando:'Changing…', seguro:f=>'Do you want to move your visit to '+f+'?',
@@ -86,9 +95,12 @@ const T = {
       menos_48h:'Your visit is less than 48 hours away, so the date can no longer be changed here. If something has come up, please call us.',
       demasiados_cambios:'You have already changed the date several times. Call us if you need another change.', sin_plazas:'That date has just filled up. Please choose another.',
       fecha_no_disponible:'That date is no longer available. Please choose another.', misma_fecha:'That is already your booking date.',
-      enlace_no_valido:'This link is not valid. Check you copied it in full, or write to us.', general:'Something went wrong. Please try again in a moment.'}},
+      enlace_no_valido:'This link is not valid. Check you copied it in full, or write to us.', general:'Something went wrong. Please try again in a moment.',
+      propuesta_no_disponible:'That option is no longer available. Call or write to us and we will sort it out.', propuesta_caducada:'That date has already passed. Call or write to us and we will find another.'},
+    tProp:'We suggest these dates', tPropTxt:'Choose the one that suits you best. As soon as you do, your private visit is accepted and we send you the payment link.',
+    elegirProp:f=>'I want to come on '+f, propOk:f=>'Perfect! Your private visit is now on '+f+'. We have sent you an email with the link to pay and secure the booking.'},
 };
-let lang = q.get('lang')==='en' ? 'en' : 'es', datos = null, fechas = [], elegida = null;
+let lang = q.get('lang')==='en' ? 'en' : 'es', datos = null, fechas = [], elegida = null, prop = q.has('propuesta') ? Number(q.get('propuesta')) : null;
 const $ = id=>document.getElementById(id);
 const fechaLarga = (iso,h)=>new Date(iso+'T12:00:00Z').toLocaleDateString(lang==='en'?'en-GB':'es-ES',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'})+(h?' · '+h.slice(0,5):'');
 async function rpc(f, args){
@@ -109,6 +121,17 @@ function pintar(){
     fila(t.fecha, (datos.evento?datos.evento+' · ':'')+fechaLarga(datos.fecha, datos.hora)),
     fila(t.personas, datos.personas+' '+t.adultos+(datos.menores?' + '+datos.menores+' '+t.menores:'')+(datos.peques?' + '+datos.peques+' '+t.peques:'')));
   d.classList.remove('oculto');
+  const props = Array.isArray(datos.propuestas) ? datos.propuestas : [];
+  $('propuestas').classList.toggle('oculto', !props.length);
+  if(props.length){
+    $('tProp').textContent=t.tProp; $('tPropTxt').textContent=t.tPropTxt;
+    const lp=$('listaProp'); lp.replaceChildren();
+    props.forEach((p,i)=>{ const b=document.createElement('button'); b.type='button'; const fl=fechaLarga(p.fecha,p.hora); b.textContent=fl.charAt(0).toUpperCase()+fl.slice(1);
+      b.classList.toggle('sel', prop===i); b.onclick=()=>{ prop=i; pintar(); }; lp.append(b); });
+    const ap=$('aceptarProp'); ap.classList.toggle('oculto', prop===null || !props[prop]);
+    if(props[prop]) ap.textContent=t.elegirProp(fechaLarga(props[prop].fecha, props[prop].hora));
+    $('cambio').classList.add('oculto'); return;
+  }
   if(!datos.puede_cambiar){ $('cambio').classList.add('oculto'); if(!$('resultado').classList.contains('ok')) aviso('info', t.motivos[datos.motivo]||t.motivos.general); return; }
   $('cambio').classList.remove('oculto');
   const n=datos.personas+datos.menores+datos.peques;
@@ -139,6 +162,14 @@ $('confirmar').onclick=async()=>{
   catch(e){ aviso('ko', t.motivos[e.message]||t.motivos.general); elegida=null;
     try{ fechas = await rpc('disponibilidad',{p_desde:new Date().toISOString().slice(0,10),p_hasta:new Date(Date.now()+365*864e5).toISOString().slice(0,10)}); }catch(_){} }
   finally{ $('confirmar').disabled=false; pintar(); }
+};
+$('aceptarProp').onclick=async()=>{
+  const t=T[lang]; const p=(datos.propuestas||[])[prop]; if(!p) return;
+  $('aceptarProp').disabled=true;
+  try{ await rpc('aceptar_propuesta',{p_codigo:codigo,p_token:token,p_n:prop});
+    const f=fechaLarga(p.fecha,p.hora); prop=null; datos = await rpc('mi_reserva',{p_codigo:codigo,p_token:token}); aviso('ok', t.propOk(f)); window.scrollTo(0,0); }
+  catch(e){ aviso('ko', t.motivos[e.message]||t.motivos.general); }
+  finally{ $('aceptarProp').disabled=false; pintar(); }
 };
 document.querySelectorAll('.idioma button').forEach(b=>b.onclick=()=>{ lang=b.dataset.lang; pintar(); });
 cargar();

@@ -25,6 +25,8 @@
   .opcion{display:block;border:2px solid var(--linea);border-radius:0;padding:16px 18px;background:#fff;cursor:pointer;text-align:left;width:100%;font:inherit;color:inherit}
   .opcion:hover{border-color:var(--barro)}
   .opcion.sel{border-color:var(--barro);background:var(--barro-claro)}
+  .horas{display:grid;gap:8px;margin:0 0 14px}
+  .horas .opcion strong{font-size:22px;margin-right:6px}
   .opcion strong{display:block;font-size:20px}
   .opcion span{color:var(--gris);font-size:17px}
   .precios{margin-top:12px;border-radius:0;overflow:hidden;border:1.5px solid var(--linea);background:#fff}
@@ -131,21 +133,22 @@
       <div id="calendario" class="calendario"><p class="cargando" data-t="cargando"></p></div>
       <div id="detalleDia"></div>
       <button type="button" class="cambiar-tipo" id="cambiarTipo"></button>
-      <div id="bloquePrivada" class="oculto">
-        <input type="hidden" id="fecha">
-        <label for="hora" data-t="hora"></label>
-        <select id="hora">
-          <option value="12:00" selected>12:00</option>
-          <option value="17:00" data-t="tarde"></option>
-        </select>
-        <label for="idiomaCata" data-t="idiomaCata"></label>
-        <select id="idiomaCata"><option value="es">Español</option><option value="en">English</option></select>
-        <p class="aviso" data-t="privadaNota"></p>
-      </div>
     </div>
 
     <div id="bloqueDatos" class="oculto">
       <div id="fechaElegida" class="fecha-elegida"></div>
+      <div id="bloquePrivada" class="oculto">
+        <input type="hidden" id="fecha">
+        <h2 data-t="hora"></h2>
+        <div class="horas">
+          <button type="button" class="opcion sel" data-hora="12:00"><strong>12:00</strong> <span data-t="mediodia"></span></button>
+          <button type="button" class="opcion" data-hora="18:00"><strong>18:00</strong> <span data-t="tarde"></span></button>
+        </div>
+        <select id="hora" class="oculto"><option value="12:00" selected>12:00</option><option value="18:00">18:00</option></select>
+        <label for="idiomaCata" data-t="idiomaCata"></label>
+        <select id="idiomaCata"><option value="es">Español</option><option value="en">English</option></select>
+        <p class="aviso" data-t="privadaNota"></p>
+      </div>
       <h2 data-t="paso3"></h2>
       <div class="fila">
         <div><label for="personas" data-t="personas"></label><select id="personas"></select></div>
@@ -219,11 +222,11 @@ const T = {
   es:{titulo:'Reserva tu visita',intro:'Recorre la bodega centenaria de las tinajas más grandes del mundo y cata nuestros vinos ecológicos en Villarrobledo.',
     dato1:'⏱ 2 horas',dato2:'🍷 3 vinos y quesos manchegos',dato3:'<b>24 €</b> por persona',continuar:'Continuar',paso4:'3. Tus datos',
     aPrivada:'<strong>¿Te viene mejor entre semana o por la tarde?</strong><b>Solicitar visita privada para tu grupo →</b>',aGrupo:'← Volver a las visitas de los sábados',
-    tarifasPrivT:'Visita solo para tu grupo, de lunes a viernes, a las 12:00 o a las 17:00. Precio por adulto:',
+    tarifasPrivT:'Visita solo para tu grupo, de lunes a viernes, a las 12:00 o a las 18:00. Precio por adulto:',
     paso1:'1. ¿Cómo quieres venir?',compartidaT:'Visita con otros grupos',compartidaD:'Sábados y fechas especiales, junto a otros grupos. 2 horas, 3 vinos y quesos manchegos.',ptitulo:'Precios por persona, IVA incluido',padulto:'Adulto',p2:'2 adultos',p34:'3 o 4 adultos',p5:'5 adultos o más',pcada:' / adulto',pmenor:'De 6 a 17 años',ppeque:'De 0 a 5 años',pgratis:'Gratis',
     privadaT:'Solicitud de visita privada, de lunes a viernes',privadaD:'Solo tu grupo, de lunes a viernes, en español o inglés. 2 horas, 3 vinos y quesos manchegos. Nos pides el día y te confirmamos si podemos.',
-    paso2:'1. Elige el día',libre:'Disponible',completo:'Completo',notaPriv:'Elige un día de lunes a viernes. Es una solicitud que te confirmamos.',fecha:'Fecha',hora:'Hora preferida',tarde:'Tarde (17:00)',
-    privadaNota:'Es una solicitud: la reserva y el pago quedan pendientes hasta que te confirmemos por correo.',idiomaCata:'Idioma de la cata',enviarPriv:'Enviar solicitud',graciasTPriv:'¡Solicitud enviada!',graciasNotaPriv:'Te escribiremos en cuanto la revisemos para confirmarla y explicarte cómo pagar. Si necesitas algo, llámanos al 967 14 44 26 o escríbenos por WhatsApp al 686 93 07 60.',tuReserva:'Tu reserva',tuSolicitud:'Tu solicitud',fechaL:'Fecha',horaL:'Hora',visitaL:'Visita',idiomaL:'Idioma',adultosL:'Adultos',menoresL:'De 6 a 17 años',pequesL:'De 0 a 5 años',gratis:'gratis',ivaInc:'IVA incluido',telefono_obligatorio:'',tarifas:'Visita privada por adulto: 2 personas, 35 €; 3 o 4 personas, 29 €; 5 o más, 24 €. IVA incluido.',tarifaMenores:'Menores de 6 a 17 años: 10 € (mosto y quesos). De 0 a 5 años: gratis.',
+    paso2:'1. Elige el día',libre:'Disponible',completo:'Completo',notaPriv:'Elige un día de lunes a viernes. Es una solicitud que te confirmamos.',fecha:'Fecha',hora:'¿A qué hora os viene mejor?',mediodia:'a mediodía (la que recomendamos)',tarde:'por la tarde',
+    privadaNota:'Es una solicitud: la reserva y el pago quedan pendientes hasta que te confirmemos disponibilidad de fecha por correo.',idiomaCata:'Idioma de la cata',enviarPriv:'Enviar solicitud',graciasTPriv:'¡Solicitud enviada!',graciasNotaPriv:'Te escribiremos en cuanto la revisemos para confirmarla y explicarte cómo pagar. Si necesitas algo, llámanos al 967 14 44 26 o escríbenos por WhatsApp al 686 93 07 60.',tuReserva:'Tu reserva',tuSolicitud:'Tu solicitud',fechaL:'Fecha',horaL:'Hora',visitaL:'Visita',idiomaL:'Idioma',adultosL:'Adultos',menoresL:'De 6 a 17 años',pequesL:'De 0 a 5 años',gratis:'gratis',ivaInc:'IVA incluido',telefono_obligatorio:'',tarifas:'Visita privada por adulto: 2 personas, 35 €; 3 o 4 personas, 29 €; 5 o más, 24 €. IVA incluido.',tarifaMenores:'Menores de 6 a 17 años: 10 € (mosto y quesos). De 0 a 5 años: gratis.',
     cuponT:'¿Tienes un cupón descuento?',cuponBoton:'Aplicar',cuponL:'Cupón',cuponOk:(c,t)=>'✓ Cupón '+c+' aplicado: '+t,
     cuponErr:{no_valido:'Ese cupón no existe o ya no está activo.',caducado:'Ese cupón ha caducado.',agotado:'Ese cupón ya se ha usado todas las veces posibles.'},
     soloAdultos:'Solo para adultos',gratisEv:'Gratis',porPersona:'por persona',evDura:m=>'Duración: '+(m>=60?Math.floor(m/60)+' h'+(m%60?' '+(m%60)+' min':''):m+' min'),
@@ -249,11 +252,11 @@ const T = {
   en:{titulo:'Book your visit',intro:'Walk through our century-old winery with the largest clay jars in the world and taste our organic wines in Villarrobledo, Spain.',
     dato1:'⏱ 2 hours',dato2:'🍷 3 wines and Manchego cheese',dato3:'<b>€24</b> per person',continuar:'Continue',paso4:'3. Your details',
     aPrivada:'<strong>Would a weekday or an afternoon suit you better?</strong><b>Request a private visit for your group →</b>',aGrupo:'← Back to Saturday visits',
-    tarifasPrivT:'Visit for just your group, Monday to Friday, at 12:00 or 17:00. Price per adult:',
+    tarifasPrivT:'Visit for just your group, Monday to Friday, at 12:00 or 18:00. Price per adult:',
     paso1:'1. How would you like to visit?',compartidaT:'Visit with other groups',compartidaD:'Saturdays and special dates, together with other groups. 2 hours, 3 wines and Manchego cheese.',ptitulo:'Prices per person, VAT included',padulto:'Adult',p2:'2 adults',p34:'3 or 4 adults',p5:'5 adults or more',pcada:' / adult',pmenor:'Ages 6 to 17',ppeque:'Ages 0 to 5',pgratis:'Free',
     privadaT:'Private visit request, Monday to Friday',privadaD:'Just your group, Monday to Friday, in Spanish or English. 2 hours, 3 wines and Manchego cheese. Tell us the day and we will confirm if we can.',
-    paso2:'1. Choose the day',libre:'Available',completo:'Full',notaPriv:'Choose a weekday, Monday to Friday. It is a request we will confirm.',fecha:'Date',hora:'Preferred time',tarde:'Afternoon (17:00)',
-    privadaNota:'This is a request: the booking and payment stay pending until we confirm by email.',idiomaCata:'Tasting language',enviarPriv:'Send request',graciasTPriv:'Request sent!',graciasNotaPriv:'We will write as soon as we review it to confirm and explain how to pay. If you need anything, call +34 967 14 44 26 or WhatsApp +34 686 93 07 60.',tuReserva:'Your booking',tuSolicitud:'Your request',fechaL:'Date',horaL:'Time',visitaL:'Visit',idiomaL:'Language',adultosL:'Adults',menoresL:'Ages 6 to 17',pequesL:'Ages 0 to 5',gratis:'free',ivaInc:'VAT included',telefono_obligatorio:'',tarifas:'Private visit per adult: 2 people, €35; 3 or 4 people, €29; 5 or more, €24. VAT included.',tarifaMenores:'Ages 6 to 17: €10 (grape juice and cheese). Ages 0 to 5: free.',
+    paso2:'1. Choose the day',libre:'Available',completo:'Full',notaPriv:'Choose a weekday, Monday to Friday. It is a request we will confirm.',fecha:'Date',hora:'What time suits you best?',mediodia:'midday (our recommendation)',tarde:'afternoon',
+    privadaNota:'This is a request: the booking and payment stay pending until we confirm the date is available by email.',idiomaCata:'Tasting language',enviarPriv:'Send request',graciasTPriv:'Request sent!',graciasNotaPriv:'We will write as soon as we review it to confirm and explain how to pay. If you need anything, call +34 967 14 44 26 or WhatsApp +34 686 93 07 60.',tuReserva:'Your booking',tuSolicitud:'Your request',fechaL:'Date',horaL:'Time',visitaL:'Visit',idiomaL:'Language',adultosL:'Adults',menoresL:'Ages 6 to 17',pequesL:'Ages 0 to 5',gratis:'free',ivaInc:'VAT included',telefono_obligatorio:'',tarifas:'Private visit per adult: 2 people, €35; 3 or 4 people, €29; 5 or more, €24. VAT included.',tarifaMenores:'Ages 6 to 17: €10 (grape juice and cheese). Ages 0 to 5: free.',
     cuponT:'Do you have a discount code?',cuponBoton:'Apply',cuponL:'Discount',cuponOk:(c,t)=>'✓ Code '+c+' applied: '+t,
     cuponErr:{no_valido:'That code does not exist or is no longer active.',caducado:'That code has expired.',agotado:'That code has been fully used.'},
     soloAdultos:'Adults only',gratisEv:'Free',porPersona:'per person',evDura:m=>'Duration: '+(m>=60?Math.floor(m/60)+' h'+(m%60?' '+(m%60)+' min':''):m+' min'),
@@ -486,7 +489,7 @@ function pintarFechaElegida(){
   const h = priv ? $('hora').value : (estado.sesion&&estado.sesion.hora.slice(0,5));
   if(!f){ c.innerHTML=''; return; }
   const dia=fechaLarga(f); 
-  const evN=eventoSel(); c.innerHTML=(evN?'<div>'+evN.evento.replace(/[<>&]/g,'')+'</div>':'')+'📅 '+dia.charAt(0).toUpperCase()+dia.slice(1)+' · '+(lang==='en'?'at ':'a las ')+h+'<small>'+(evN&&evN.duracion_min ? T[lang].evDura(evN.duracion_min)+'.' : (lang==='en'?'The visit lasts about 2 hours.':'La visita dura unas 2 horas.'))+(priv?(lang==='en'?' You can change the time below.':' Puedes cambiar la hora más arriba.'):'')+'</small>';
+  const evN=eventoSel(); c.innerHTML=(evN?'<div>'+evN.evento.replace(/[<>&]/g,'')+'</div>':'')+'📅 '+dia.charAt(0).toUpperCase()+dia.slice(1)+' · '+(lang==='en'?'at ':'a las ')+h+'<small>'+(evN&&evN.duracion_min ? T[lang].evDura(evN.duracion_min)+'.' : (lang==='en'?'The visit lasts about 2 hours.':'La visita dura unas 2 horas.'))+(priv?(lang==='en'?' Choose the time just below.':' Elige la hora justo debajo.'):'')+'</small>';
 }
 function resumen(){
   pintarFechaElegida();
@@ -536,7 +539,8 @@ $('continuar').onclick=()=>{
 };
 document.querySelectorAll('.idioma button').forEach(b=>b.onclick=()=>{ lang=b.dataset.lang; traducir(); });
 ['personas','menores','peques'].forEach(id=>$(id).addEventListener('change',()=>{pintarPersonas();resumen();}));
-$('hora').addEventListener('change',resumen);
+$('hora').addEventListener('change',()=>{ document.querySelectorAll('[data-hora]').forEach(b=>b.classList.toggle('sel',b.dataset.hora===$('hora').value)); pintarFechaElegida(); resumen(); });
+document.querySelectorAll('[data-hora]').forEach(b=>b.onclick=()=>{ $('hora').value=b.dataset.hora; $('hora').dispatchEvent(new Event('change')); });
 $('idiomaCata').addEventListener('change',resumen);
 
 
