@@ -163,6 +163,54 @@ function componer(tipo: string, r: any, extra: any = {}) {
   return { asunto: en ? `Your visit to Bodegas Torres Filoso · ${r.codigo}` : `Tu visita a Bodegas Torres Filoso · ${r.codigo}`, html: plantilla(p, resumen, en) };
 }
 
+// Aviso interno a la bodega (nueva reserva, solicitud privada o cambio de fecha hecho por el cliente)
+function avisoBodega(r: any, body: any) {
+  const c = r.clientes || {};
+  const ev = r.sesiones?.titulo_evento;
+  const n = r.personas + (r.menores || 0) + (r.peques || 0);
+  const fechaCorta = (iso: string) => new Date(iso + 'T12:00:00Z').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const hora = r.hora ? String(r.hora).slice(0, 5) : 'por confirmar';
+  const pagado = Number(r.importe_pagado || 0), total = Number(r.precio_total || 0);
+  const pagoTxt = pagado > 0 ? `pagado ${eur(pagado)}${pagado < total ? ` de ${eur(total)}` : ''}` : (total > 0 ? 'sin pagar' : 'gratis');
+  const cambio = body.evento === 'cambio';
+  const privada = r.tipo === 'privada';
+  const titulo = cambio ? '📅 Cambio de fecha' : privada ? '🍷 Nueva solicitud de visita privada' : `🍷 Nueva reserva${ev ? ' · ' + ev : ''}`;
+  const asunto = `${titulo}: ${c.nombre || ''} · ${n} pers. · ${fechaCorta(r.fecha)} ${hora}${privada ? '' : ' · ' + pagoTxt}`;
+  const intro = cambio ? 'Un cliente ha cambiado él mismo la fecha de su reserva desde su enlace.'
+    : privada ? 'Ha entrado una solicitud de visita privada. Tienes que aceptarla (o rechazarla) en el panel; hasta entonces no paga.'
+    : 'Ha entrado una reserva nueva desde la web.';
+  const antes = cambio && /^\d{4}-\d{2}-\d{2}$/.test(String(body.antes || '')) ? `${fechaLarga(body.antes, false)}${body.antes_hora ? ' · ' + body.antes_hora : ''}` : '';
+  const pagos = (r.pagos || []).filter((p: any) => p.estado === 'pagado');
+  const filas: [string, string][] = [
+    ['Código', r.codigo],
+    ['Cliente', c.nombre || ''],
+    ['Teléfono', c.telefono || '—'],
+    ['Correo', c.email && !String(c.email).endsWith('.local') ? c.email : '—'],
+    ...(antes ? [['Fecha anterior', antes] as [string, string]] : []),
+    [cambio ? 'Fecha nueva' : 'Fecha', `${fechaLarga(r.fecha, false)} · ${hora}`],
+    ['Visita', ev ? ev : privada ? `Visita privada · cata en ${r.idioma_cata === 'en' ? 'inglés' : 'español'}` : 'Cata en grupo'],
+    ['Personas', `${r.personas} adultos${r.menores ? ` + ${r.menores} de 6 a 17` : ''}${r.peques ? ` + ${r.peques} de 0 a 5` : ''}`],
+    ...(r.precio_total != null ? [['Total', eur(total)] as [string, string]] : []),
+    ...(r.cupon ? [['Cupón', `${r.cupon} (−${eur(r.descuento || 0)})`] as [string, string]] : []),
+    ['Pago', privada && !pagado ? 'pendiente de aceptar' : pagoTxt],
+    ...pagos.map((p: any) => ['Pago con tarjeta', `${eur(p.importe)} · pedido ${p.pedido}${p.autorizacion ? ' · aut. ' + p.autorizacion : ''}`] as [string, string]),
+    ...(r.alergias ? [['Alergias', r.alergias] as [string, string]] : []),
+    ...(r.notas_cliente ? [['Nota del cliente', r.notas_cliente] as [string, string]] : []),
+    ...(r.idioma === 'en' ? [['Idioma', 'Cliente en inglés'] as [string, string]] : []),
+  ];
+  const panel = `https://reservas.torresfiloso.com/reservas/panel.html?reserva=${encodeURIComponent(r.codigo)}`;
+  const tabla = filas.map(([a, b]) => `<tr><td style="padding:7px 12px 7px 0;border-bottom:1px solid #e5dccd;color:#6b645b;vertical-align:top">${esc(a)}</td><td style="padding:7px 0;border-bottom:1px solid #e5dccd;font-weight:700">${esc(b)}</td></tr>`).join('');
+  const html = `<!DOCTYPE html><html><body style="margin:0;background:#f6f1e8;font-family:Arial,sans-serif;color:#1c1a17">
+  <div style="max-width:600px;margin:0 auto;padding:20px 16px"><div style="background:#fff;padding:22px;font-size:17px;line-height:1.5">
+    <p style="margin:0 0 6px;font-size:22px;font-weight:700">${esc(titulo)}</p>
+    <p style="margin:0 0 14px">${esc(intro)}</p>
+    <table style="width:100%;border-collapse:collapse;font-size:16px;margin:0 0 18px">${tabla}</table>
+    ${boton(panel, 'Abrir en el panel')}
+    <p style="margin:18px 0 0;font-size:14px;color:#6b645b">Si respondes a este correo, la respuesta le llega al cliente.</p>
+  </div></div></body></html>`;
+  return { asunto, html };
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   const body = await req.json().catch(() => ({}));
@@ -184,6 +232,19 @@ Deno.serve(async (req) => {
       });
       await sb.from('correos_log').insert({ tipo, para, ok: true });
       return responder({ ok: true, para });
+    }
+    if (tipo === 'aviso_bodega') {
+      if (!tokenOk) return responder({ error: 'no_autorizado' }, 401);
+      const { data: aj } = await sb.from('ajustes').select('valor').eq('clave', 'email_avisos').maybeSingle();
+      const destinos = String(aj?.valor || RESPONDER_A).split(/[,;\s]+/).filter((e) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e));
+      const { data: r } = await sb.from('reservas')
+        .select('*, clientes(nombre,email,telefono), sesiones(titulo_evento), pagos(pedido,estado,autorizacion,importe)').eq('id', body.reserva_id).single();
+      if (!r || !destinos.length) return responder({ error: 'no_existe' }, 404);
+      const m = avisoBodega(r, body);
+      const emailCliente = r.clientes?.email && !String(r.clientes.email).endsWith('.local') ? r.clientes.email : RESPONDER_A;
+      await transporte.sendMail({ from: `"Reservas Torres Filoso" <${REMITE}>`, to: destinos.join(', '), replyTo: emailCliente, subject: m.asunto, html: m.html, text: aTexto(m.html) });
+      await sb.from('correos_log').insert({ reserva_id: r.id, tipo, para: destinos.join(', '), ok: true });
+      return responder({ ok: true, para: destinos.join(', ') });
     }
     if (!['recibida', 'confirmacion', 'cambio'].includes(tipo)) return responder({ error: 'tipo_no_valido' }, 400);
     // Las confirmaciones solo las puede pedir una administradora desde el panel

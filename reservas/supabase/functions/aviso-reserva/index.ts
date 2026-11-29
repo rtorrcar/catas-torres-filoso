@@ -46,6 +46,11 @@ Deno.serve(async (req) => {
     titulo = r.tipo === 'privada' ? '🍷 Nueva solicitud privada' : '🍷 Nueva reserva de grupo';
     texto = `${r.clientes?.nombre ?? ''} · ${gente}\n${fechaLarga(r.fecha)}${hora}${r.tipo === 'privada' ? ` · cata en ${r.idioma_cata === 'en' ? 'inglés' : 'español'}` : ''}${r.precio_total != null ? ` · ${r.precio_total} €` : ''}`;
     url = './panel.html?reserva=' + r.codigo;
+    if (body.evento === 'nueva_pagada') titulo = `🍷 Nueva reserva pagada${r.importe_pagado ? ` (${Number(r.importe_pagado).toLocaleString('es-ES')} €)` : ''}`;
+    // El pago de una reserva web recién hecha ya se avisa como «Nueva reserva pagada»: no repetimos el aviso
+    if (body.evento === 'pago' && r.origen === 'web' && r.tipo === 'compartida' && Date.now() - new Date(r.created_at).getTime() < 3 * 3600e3) {
+      return new Response(JSON.stringify({ enviados: 0, omitido: true }), { headers: { ...cors, 'Content-Type': 'application/json' } });
+    }
     if (body.evento === 'cambio') {
       titulo = '📅 Cambio de fecha';
       const antes = /^\d{4}-\d{2}-\d{2}$/.test(String(body.antes || '')) ? fechaLarga(body.antes) + ' → ' : '';
