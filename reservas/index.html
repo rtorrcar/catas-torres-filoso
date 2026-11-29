@@ -86,7 +86,10 @@
   .datos-clave{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}
   .datos-clave span{background:#fff;border:1.5px solid var(--linea);border-radius:999px;padding:6px 14px;font-size:17px;font-weight:500}
   .datos-clave span b{color:var(--barro)}
-  .cambiar-tipo{margin-top:16px;background:none;border:0;padding:0;font:inherit;font-size:17px;color:var(--barro);text-decoration:underline;cursor:pointer;text-align:left}
+  .cambiar-tipo{display:block;width:100%;margin-top:18px;background:#fff;border:2px solid var(--barro);border-radius:14px;padding:16px 18px;font:inherit;font-size:18px;color:var(--tinta);cursor:pointer;text-align:left;line-height:1.4}
+  .cambiar-tipo:hover{background:var(--barro-claro)}
+  .cambiar-tipo b{display:block;font-size:19px;color:var(--barro);margin-top:4px}
+  .cambiar-tipo.volver{border:0;background:none;padding:0;color:var(--barro);text-decoration:underline;font-size:17px}
   .tarifas-priv{margin-top:12px;background:#fff;border:1.5px solid var(--linea);border-radius:12px;padding:12px 16px;font-size:17px}
   .tarifas-priv div{display:flex;justify-content:space-between;padding:3px 0}
   button.continuar{margin-top:22px;width:100%;background:var(--barro);color:#fff;border:0;border-radius:12px;padding:16px;font-size:19px;font-weight:600;cursor:pointer;font-family:inherit}
@@ -100,8 +103,8 @@
 
 <main>
   <section id="formulario">
-    <img class="foto" src="tinajas.jpg" srcset="tinajas-900.jpg 900w, tinajas.jpg 1600w" sizes="(max-width:760px) 100vw, 720px" alt="Bodega centenaria de tinajas gigantes de Torres Filoso">
     <h1 data-t="titulo"></h1>
+    <img class="foto" src="tinajas.jpg" srcset="tinajas-900.jpg 900w, tinajas.jpg 1600w" sizes="(max-width:760px) 100vw, 720px" alt="Bodega centenaria de tinajas gigantes de Torres Filoso">
     <p class="lead" data-t="intro"></p>
     <div class="datos-clave"><span data-t="dato1"></span><span data-t="dato2"></span><span data-t="dato3"></span></div>
 
@@ -193,8 +196,8 @@ const MAPS_URL = 'https://maps.app.goo.gl/8Kc5cuT3JJLXF7nj6';
 const T = {
   es:{titulo:'Reserva tu visita',intro:'Recorre la bodega centenaria de las tinajas más grandes del mundo y cata nuestros vinos ecológicos en Villarrobledo.',
     dato1:'⏱ 2 horas',dato2:'🍷 3 vinos y quesos manchegos',dato3:'<b>24 €</b> por persona',continuar:'Continuar',paso4:'3. Tus datos',
-    aPrivada:'¿Queréis venir solos, entre semana? Pide una visita privada →',aGrupo:'← Volver a las visitas en grupo de los sábados',
-    tarifasPrivT:'Visita privada, de lunes a viernes. Precio por adulto:',
+    aPrivada:'¿Os viene mejor entre semana o por la tarde? Venid solo vuestro grupo, sin juntaros con nadie.<b>Pedir visita para vuestro grupo →</b>',aGrupo:'← Volver a las visitas de los sábados',
+    tarifasPrivT:'Visita solo para vuestro grupo, de lunes a viernes, a las 12:00 o a las 17:00. Precio por adulto:',
     paso1:'1. ¿Cómo quieres venir?',compartidaT:'Visita con otros grupos',compartidaD:'Sábados y fechas especiales, junto a otros grupos. 2 horas, 3 vinos y quesos manchegos.',ptitulo:'Precios por persona, IVA incluido',padulto:'Adulto',p2:'2 adultos',p34:'3 o 4 adultos',p5:'5 adultos o más',pcada:' / adulto',pmenor:'De 6 a 17 años',ppeque:'De 0 a 5 años',pgratis:'Gratis',
     privadaT:'Solicitud de visita privada, de lunes a viernes',privadaD:'Solo tu grupo, de lunes a viernes, en español o inglés. 2 horas, 3 vinos y quesos manchegos. Nos pides el día y te confirmamos si podemos.',
     paso2:'1. Elige el día',libre:'Disponible',completo:'Completo',notaPriv:'Elige un día de lunes a viernes. Es una solicitud que te confirmamos.',fecha:'Fecha',hora:'Hora preferida',tarde:'Tarde (17:00)',
@@ -218,8 +221,8 @@ const T = {
       privadas_solo_lunes_a_viernes:'Las visitas privadas son de lunes a viernes.',privada_minimo_dos:'Las visitas privadas son a partir de 2 adultos.',telefono_obligatorio:'Necesitamos un teléfono por si surge algo.',personas_fuera_de_rango:'El máximo por reserva es de 18 personas.',falta_opcion:'Elige una fecha.',general:'No hemos podido guardar la reserva. Inténtalo de nuevo o escríbenos.'}},
   en:{titulo:'Book your visit',intro:'Walk through our century-old winery with the largest clay jars in the world and taste our organic wines in Villarrobledo, Spain.',
     dato1:'⏱ 2 hours',dato2:'🍷 3 wines and Manchego cheese',dato3:'<b>€24</b> per person',continuar:'Continue',paso4:'3. Your details',
-    aPrivada:'Want to come on your own, on a weekday? Request a private visit →',aGrupo:'← Back to Saturday group visits',
-    tarifasPrivT:'Private visit, Monday to Friday. Price per adult:',
+    aPrivada:'Would a weekday or an afternoon suit you better? Come with just your group, nobody else.<b>Request a visit for your group →</b>',aGrupo:'← Back to Saturday visits',
+    tarifasPrivT:'Visit for just your group, Monday to Friday, at 12:00 or 17:00. Price per adult:',
     paso1:'1. How would you like to visit?',compartidaT:'Visit with other groups',compartidaD:'Saturdays and special dates, together with other groups. 2 hours, 3 wines and Manchego cheese.',ptitulo:'Prices per person, VAT included',padulto:'Adult',p2:'2 adults',p34:'3 or 4 adults',p5:'5 adults or more',pcada:' / adult',pmenor:'Ages 6 to 17',ppeque:'Ages 0 to 5',pgratis:'Free',
     privadaT:'Private visit request, Monday to Friday',privadaD:'Just your group, Monday to Friday, in Spanish or English. 2 hours, 3 wines and Manchego cheese. Tell us the day and we will confirm if we can.',
     paso2:'1. Choose the day',libre:'Available',completo:'Full',notaPriv:'Choose a weekday, Monday to Friday. It is a request we will confirm.',fecha:'Date',hora:'Preferred time',tarde:'Afternoon (17:00)',
@@ -265,7 +268,8 @@ function traducir(){
 }
 function pintarTipo(){
   const L=T[lang], priv=estado.tipo==='privada';
-  $('cambiarTipo').textContent = priv ? L.aGrupo : L.aPrivada;
+  $('cambiarTipo').innerHTML = priv ? L.aGrupo : L.aPrivada;
+  $('cambiarTipo').classList.toggle('volver', priv);
   const e=estado.experiencias[0]||{tarifas_privada:[{hasta:2,precio:35},{hasta:4,precio:29},{hasta:null,precio:24}]};
   const t=e.tarifas_privada||[]; const tr=n=>(t.find(x=>x.hasta==null||n<=x.hasta)||{}).precio;
   $('tarifasPriv').innerHTML = '<strong>'+L.tarifasPrivT+'</strong><div><span>'+L.p2+'</span><b>'+tr(2)+' €</b></div><div><span>'+L.p34+'</span><b>'+tr(3)+' €</b></div><div><span>'+L.p5+'</span><b>'+tr(5)+' €</b></div>';
