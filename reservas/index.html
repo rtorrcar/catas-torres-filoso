@@ -342,7 +342,9 @@ function tablaPrecios(tipo,a,m,k){
   } else {
     h+=f(L.padulto, eur(e.precio_persona), a>0);
   }
-  h+=f(L.pmenor, eur(e.precio_menor), m>0) + f(L.ppeque, L.pgratis, k>0);
+  // Los precios de niños solo aparecen cuando la reserva lleva niños
+  if(m>0) h+=f(L.pmenor, eur(e.precio_menor), true);
+  if(k>0) h+=f(L.ppeque, L.pgratis, true);
   return h;
 }
 function precioAdulto(e,tipo,n){
@@ -461,6 +463,13 @@ async function cargar(){
     estado.experiencias=exps; estado.sabados=sabs; estado.cargado=true;
   }catch(e){ estado.cargado=true; estado.sabados=[]; }
   traducir();
+  // Enlace directo a una fecha de grupo: reservas/?fecha=2026-12-05
+  const fParam=new URLSearchParams(location.search).get('fecha');
+  if(fParam && (estado.sabados||[]).some(x=>x.fecha===fParam && x.plazas_libres>0)){
+    document.querySelector('[data-tipo="compartida"]').click();
+    const dm=new Date(fParam+'T12:00:00'); estado.mes=new Date(dm.getFullYear(),dm.getMonth(),1,12); elegirDia(fParam);
+    setTimeout(()=>$('bloqueFecha').scrollIntoView({behavior:'smooth',block:'start'}),150);
+  }
 }
 traducir(); cargar();
 </script>

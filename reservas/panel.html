@@ -150,7 +150,8 @@
         <div class="fila">
           <div><label>Correo</label><input id="nEmail" type="email"></div>
           <div><label>Teléfono</label><input id="nTel"></div>
-          <div><label>Precio total (opcional)</label><input id="nPrecio" type="number" step="0.01"></div>
+          <div><label>Precio total (opcional)</label><input id="nPrecio" type="number" step="0.01" placeholder="Vacío = tarifa"></div>
+          <div><label>Ya ha pagado (€)</label><input id="nPagado" type="number" step="0.01" min="0" placeholder="Señal, bizum…"></div>
         </div>
         <label>Alergias</label><input id="nAlergias">
         <label>Notas internas</label><textarea id="nNotas"></textarea>
@@ -204,7 +205,10 @@
       <div><label>Menores 6-17</label><input id="eMenores" type="number" min="0"></div>
       <div><label>Niños 0-5</label><input id="ePeques" type="number" min="0"></div>
     </div>
-    <label>Precio total</label><input id="ePrecio" type="number" step="0.01" placeholder="Vacío = recalcular con las tarifas">
+    <div class="fila">
+      <div><label>Precio total</label><input id="ePrecio" type="number" step="0.01" placeholder="Vacío = recalcular con las tarifas"></div>
+      <div><label>Pagado hasta ahora (€)</label><input id="ePagado" type="number" step="0.01" min="0"></div>
+    </div>
     <div class="fila">
       <div><label>Nombre</label><input id="eNombre"></div>
       <div><label>Teléfono</label><input id="eTel"></div>
@@ -506,11 +510,12 @@ $('nGuardar').onclick=async()=>{
   const p={sesion_id:$('nSesion').value,experiencia_id:$('nExp').value,fecha:$('nFecha').value,hora:$('nHora').value,nombre:$('nNombre').value,
     personas:Number($('nPersonas').value),menores:Number($('nMenores').value),peques:Number($('nPeques').value),origen:$('nOrigen').value,email:$('nEmail').value,telefono:$('nTel').value,precio_total:$('nPrecio').value,
     alergias:$('nAlergias').value,notas:$('nNotas').value,acepta_comunicaciones:$('nConsent').checked,
+    importe_pagado:$('nPagado').value,
     entradas:$('nEntradas').value.split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean)};
   try{ const r=await api('/rest/v1/rpc/crear_reserva_admin',{method:'POST',body:JSON.stringify({p})}); $('nMsg').innerHTML='<strong>Guardada: '+r.codigo+' · '+r.total+' €'+(r.entradas?' · '+r.entradas+' entrada(s) regalo':'')+'</strong>';
     if($('nEnviar').checked){ const e=await enviarCorreo({codigo:r.codigo,tipo:'confirmacion'}); $('nMsg').innerHTML+= e.ok?' · confirmación enviada a '+esc(e.para):' · <span class="error">no se ha podido enviar el correo ('+esc(e.error||'')+')</span>'; }
     $('nEnviar').checked=false;
-    ['nNombre','nEmail','nTel','nPrecio','nAlergias','nNotas','nEntradas'].forEach(i=>$(i).value=''); }
+    ['nNombre','nEmail','nTel','nPrecio','nPagado','nAlergias','nNotas','nEntradas'].forEach(i=>$(i).value=''); }
   catch(e){ $('nMsg').innerHTML='<span class="error">'+esc(e.message)+'</span>'; }
 };
 
@@ -523,7 +528,7 @@ async function abrirEditar(id){
   $('eSesion').innerHTML='<option value="">Privada</option>'+ops.map(s=>`<option value="${s.id}">${fechaLarga(s.fecha)} ${s.hora.slice(0,5)}</option>`).join('');
   $('eSesion').value=r.sesion_id||'';
   $('eFecha').value=r.fecha; $('eHora').value=(r.hora||'').slice(0,5); $('eIdiomaCata').value=r.idioma_cata||'es';
-  $('ePersonas').value=r.personas; $('eMenores').value=r.menores; $('ePeques').value=r.peques; $('ePrecio').value='';
+  $('ePersonas').value=r.personas; $('eMenores').value=r.menores; $('ePeques').value=r.peques; $('ePrecio').value=''; $('ePagado').value=Number(r.importe_pagado||0);
   $('ePrecio').placeholder='Ahora: '+r.precio_total+' €. Vacío = recalcular con las tarifas';
   const c=r.clientes||{}; $('eNombre').value=c.nombre||''; $('eTel').value=c.telefono||''; $('eEmail').value=(c.email||'').endsWith('.local')?'':(c.email||'');
   $('eTitulo').textContent='Editar '+r.codigo; $('eMsg').textContent='';
@@ -535,7 +540,8 @@ $('eGuardar').onclick=async()=>{
   const r=editando; if(!r) return; $('eMsg').textContent='';
   const ses=$('eSesion').value;
   const p={id:r.id,tipo:ses?'compartida':'privada',sesion_id:ses,fecha:$('eFecha').value,hora:$('eHora').value,idioma_cata:$('eIdiomaCata').value,
-    personas:$('ePersonas').value,menores:$('eMenores').value,peques:$('ePeques').value,precio_total:$('ePrecio').value,recalcular:true};
+    personas:$('ePersonas').value,menores:$('eMenores').value,peques:$('ePeques').value,precio_total:$('ePrecio').value,recalcular:true,
+    importe_pagado: Number($('ePagado').value||0)!==Number(r.importe_pagado||0) ? $('ePagado').value||'0' : ''};
   if(!ses && !p.fecha){ $('eMsg').innerHTML='<span class="error">Pon la fecha</span>'; return; }
   $('eGuardar').disabled=true;
   try{

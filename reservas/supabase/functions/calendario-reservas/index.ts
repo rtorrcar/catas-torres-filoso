@@ -40,12 +40,15 @@ function personasTexto(r: any) {
   if (r.peques) t += ` + ${r.peques} peques`;
   return t;
 }
-// «Cata Laura · 3 personas»; por la tarde «Cata TARDE · Laura · 3 personas»; ¿? si está pendiente de aceptar
+// «Cata 3 personas · Laura (pagado 66€)»; por la tarde «Cata TARDE 3 personas · …»; «¿?» si está pendiente de aceptar
 function tituloCata(r: any) {
   const nombre = (r.clientes?.nombre ?? '').trim();
   const n = r.personas + (r.menores || 0) + (r.peques || 0);
   const tarde = r.hora && Number(String(r.hora).slice(0, 2)) >= 14;
-  return `${r.estado === 'solicitada' ? '¿? ' : ''}Cata ${tarde ? 'TARDE · ' : ''}${nombre} · ${n} persona${n === 1 ? '' : 's'}`;
+  const pagado = Number(r.importe_pagado || 0), total = Number(r.precio_total || 0);
+  const eur = (v: number) => v.toLocaleString('es-ES', { maximumFractionDigits: 2 }) + '€';
+  const pago = pagado > 0 ? ` (pagado ${eur(pagado)}${pagado < total ? ` de ${eur(total)}` : ''})` : (total > 0 ? ' (sin pagar)' : '');
+  return `${r.estado === 'solicitada' ? '¿? ' : ''}Cata ${tarde ? 'TARDE ' : ''}${n} persona${n === 1 ? '' : 's'} · ${nombre}${pago}`;
 }
 function lineaReserva(r: any) {
   const c = r.clientes || {};
