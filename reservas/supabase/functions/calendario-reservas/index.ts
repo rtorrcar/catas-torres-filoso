@@ -74,6 +74,7 @@ Deno.serve(async (req) => {
     .select('*, clientes(nombre,email,telefono), experiencias(nombre_es,duracion_min), sesiones(titulo_evento,duracion_min)')
     .gte('fecha', desde)
     .neq('estado', 'cancelada')
+    .is('retener_hasta', null) // las que aún esperan el pago no salen en el calendario
     .order('fecha');
   if (error) return new Response('Error', { status: 500 });
 

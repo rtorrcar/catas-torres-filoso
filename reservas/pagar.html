@@ -66,13 +66,14 @@ const T = {
     codigo:'Código de reserva', visita:'Visita', visitaTxt:'Visita completa: 2 horas, 3 vinos y quesos manchegos', fecha:'Fecha', personas:'Personas',
     adultos:'adultos', menores:'de 6 a 17 años', peques:'de 0 a 5 años', total:'Total', iva:'IVA incluido', yaPagado:'Ya pagado', pendiente:'Pendiente de pago',
     politica:'Cancelación y cambios de fecha sin coste hasta 48 horas antes de la visita. Después de ese plazo, o si no te presentas, se cobra la visita completa.',
-    ok:'Gracias, {n}. Hemos recibido tu pago y tu visita queda reservada. ¡Nos vemos muy pronto en la bodega!',
+    ok:'Gracias, {n}. Hemos recibido tu pago y tu visita queda reservada. Te hemos enviado la confirmación por correo. ¡Nos vemos muy pronto en la bodega!',
+    tituloRetenida:'Último paso: el pago', retenida:'Te guardamos tu plaza durante 1 hora, hasta las {h}, mientras recibimos el pago. Si no llega a tiempo, la plaza se libera.',
     comprobando:'Gracias, {n}. Estamos comprobando el pago con el banco… esto tarda unos segundos.',
     tarda:'El banco aún no nos ha confirmado el pago. Si te ha llegado el cargo, está todo bien: te escribiremos para confirmarlo. Si no, puedes volver a intentarlo.',
     ko:'El pago no se ha completado y no se ha hecho ningún cargo. Puedes intentarlo de nuevo.',
     pruebas:'Modo de pruebas: no se cobra nada real.',
     motivos:{ya_pagada:'Esta reserva ya está pagada. ¡Gracias!', pendiente_confirmar:'Tu solicitud aún está pendiente. Te escribiremos en cuanto la confirmemos, con el enlace para pagar.',
-      no_disponible:'Esta reserva ya no está activa. Si crees que es un error, llámanos.', fecha_pasada:'La fecha de esta reserva ya ha pasado.', sin_importe:'Esta reserva no tiene importe pendiente.',
+      no_disponible:'Esta reserva ya no está activa. Si crees que es un error, llámanos.', caducada:'El tiempo para pagar ha terminado y las plazas se han liberado. Puedes volver a reservar en reservas.torresfiloso.com', fecha_pasada:'La fecha de esta reserva ya ha pasado.', sin_importe:'Esta reserva no tiene importe pendiente.',
       enlace_no_valido:'Este enlace de pago no es válido. Revisa que lo has copiado entero o escríbenos.', general:'No hemos podido cargar el pago. Inténtalo de nuevo en un momento.'}},
   en:{titulo:'Pay for your visit', tituloOk:'Payment complete!', pagar:'Pay {t} by card', yendo:'Opening secure payment…',
     seguro:'Secure card payment through our bank’s gateway (Redsys). We never store your card details.',
@@ -80,13 +81,14 @@ const T = {
     codigo:'Booking code', visita:'Visit', visitaTxt:'Full visit: 2 hours, 3 wines and Manchego cheese', fecha:'Date', personas:'Guests',
     adultos:'adults', menores:'aged 6-17', peques:'aged 0-5', total:'Total', iva:'VAT included', yaPagado:'Already paid', pendiente:'Left to pay',
     politica:'Free cancellation and date changes up to 48 hours before the visit. After that, or if you do not show up, the full visit is charged.',
-    ok:'Thank you, {n}. We have received your payment and your visit is booked. See you very soon at the winery!',
+    ok:'Thank you, {n}. We have received your payment and your visit is booked. We have sent you the confirmation by email. See you very soon at the winery!',
+    tituloRetenida:'Last step: payment', retenida:'We hold your place for 1 hour, until {h}, while we receive your payment. If it does not arrive in time, the place is released.',
     comprobando:'Thank you, {n}. We are checking the payment with the bank… this takes a few seconds.',
     tarda:'The bank has not confirmed the payment yet. If you see the charge, all is well: we will write to confirm. Otherwise you can try again.',
     ko:'The payment was not completed and nothing was charged. You can try again.',
     pruebas:'Test mode: nothing real is charged.',
     motivos:{ya_pagada:'This booking is already paid. Thank you!', pendiente_confirmar:'Your request is still pending. We will write as soon as we confirm it, with the payment link.',
-      no_disponible:'This booking is no longer active. If you think this is a mistake, please call us.', fecha_pasada:'The date of this booking has passed.', sin_importe:'This booking has nothing left to pay.',
+      no_disponible:'This booking is no longer active. If you think this is a mistake, please call us.', caducada:'The time to pay has run out and the places have been released. You can book again at reservas.torresfiloso.com', fecha_pasada:'The date of this booking has passed.', sin_importe:'This booking has nothing left to pay.',
       enlace_no_valido:'This payment link is not valid. Check you copied it in full, or write to us.', general:'We could not load the payment. Please try again in a moment.'}},
 };
 let lang = 'es', datos = null;
@@ -107,7 +109,7 @@ function pintar(){
   document.documentElement.lang = lang;
   document.querySelectorAll('.idioma button').forEach(b=>b.classList.toggle('activo',b.dataset.lang===lang));
   $('contacto').textContent = t.contacto; $('seguro').textContent = t.seguro;
-  $('titulo').textContent = datos && (datos.pagado) ? t.tituloOk : t.titulo;
+  $('titulo').textContent = datos && (datos.pagado) ? t.tituloOk : (datos && datos.retener_hasta ? t.tituloRetenida : t.titulo);
   if (!datos) return;
   const det = $('detalle'); det.replaceChildren();
   const gente = `${datos.personas} ${t.adultos}${datos.menores?` + ${datos.menores} ${t.menores}`:''}${datos.peques?` + ${datos.peques} ${t.peques}`:''}`;
@@ -127,6 +129,7 @@ function pintar(){
   else if (vuelta==='ok' && datos.comprobando) { res.className='aviso info'; res.textContent = t.comprobando.replace('{n}',n); }
   else if (vuelta==='ok' && datos.tarda) { res.className='aviso info'; res.textContent = t.tarda; }
   else if (vuelta==='ko') { res.className='aviso ko'; res.textContent = t.ko; }
+  else if (datos.retener_hasta && !datos.motivo) { res.className='aviso info'; res.textContent = t.retenida.replace('{h}', new Date(datos.retener_hasta).toLocaleTimeString(lang==='en'?'en-GB':'es-ES',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Madrid'})); }
   else if (datos.motivo && datos.motivo!=='ya_pagada') { res.className='aviso info'; res.textContent = t.motivos[datos.motivo]||t.motivos.general; }
 }
 function error(clave){ const e=$('error'); e.textContent = T[lang].motivos[clave]||T[lang].motivos.general; e.classList.remove('oculto'); }

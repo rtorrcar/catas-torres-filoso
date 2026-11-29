@@ -52,6 +52,7 @@
   button.principal:disabled{opacity:.5;cursor:wait}
   .error{color:var(--error);font-weight:600;margin-top:14px}
   .oculto{display:none}
+  .guardamos{background:var(--barro-claro);border-left:4px solid var(--barro);padding:10px 12px;margin:12px 0 0;font-size:17px}
   .exito{text-align:center;padding:30px 10px}
   .exito .codigo{font-family:'Playfair Display',serif;font-size:34px;letter-spacing:2px;margin:10px 0}
   .nota{font-size:16px;color:var(--gris)}
@@ -237,7 +238,7 @@ const T = {
     mayor:'Confirmo que las personas que van a catar son mayores de 18 años.',
     condiciones:'Acepto la <a target="_blank" href="'+POLITICA_URL+'">política de privacidad</a> y el tratamiento de mis datos para gestionar la reserva.',
     club:'Quiero entrar gratis en el Club de Amigos de la Bodega: acumular puntos que se convierten en regalos y descuentos exclusivos, y recibir sus novedades por correo.',
-    enviar:'Reservar',cargando:'Cargando fechas…',plazas:n=>n+' plazas libres',lleno:'Completo',sinSabados:'Ahora mismo no hay fechas abiertas. Escríbenos a hola@torresfiloso.com.',grupoOk:'Grupo confirmado',grupoFalta:(m,f)=>'Se confirma al llegar a '+m+' adultos (faltan '+f+')',notaGrupo:'Las visitas en grupo se hacen a partir de 5 adultos. Si no se llega al mínimo, te avisamos con al menos 72 horas para cambiar de fecha o devolverte lo pagado.',
+    enviar:'Reservar',enviarPagar:'Reservar y pagar',guardamos:'<strong>Te guardamos tu plaza durante 1 hora</strong> mientras completas el pago. La reserva queda hecha en cuanto recibimos el pago; si no llega en esa hora, la plaza se libera.',cargando:'Cargando fechas…',plazas:n=>n+' plazas libres',lleno:'Completo',sinSabados:'Ahora mismo no hay fechas abiertas. Llámanos al 967 14 44 26 o escríbenos por WhatsApp al 686 93 07 60.',grupoOk:'Grupo confirmado',grupoFalta:(m,f)=>'Se confirma al llegar a '+m+' adultos (faltan '+f+')',notaGrupo:'Las visitas en grupo se hacen a partir de 5 adultos. Si no se llega al mínimo, te avisamos con al menos 72 horas para cambiar de fecha o devolverte lo pagado.',
     total:'Total',precioConsulta:'Precio a confirmar',min:'min',vinos:n=>n+(n>1?' vinos':' vino'),
     graciasT:'¡Reserva recibida!',pagoTexto:'Para asegurar tus plazas, completa ahora el pago. Si no se llega al mínimo de personas, te devolvemos el importe íntegro.',pagoBoton:'Pagar ahora',pagoSeguro:'Pago seguro con tarjeta a través de la pasarela del banco. También te enviamos el enlace por correo.',graciasD:'Este es tu código de reserva:',graciasNota:'Te enviaremos la confirmación por correo. Si necesitas algo, llámanos al 967 14 44 26 o escríbenos por WhatsApp al 686 93 07 60.',
     volver:'Volver a la web',
@@ -267,7 +268,7 @@ const T = {
     mayor:'I confirm that everyone tasting wine is over 18.',
     condiciones:'I accept the <a target="_blank" href="'+POLITICA_URL+'">privacy policy</a> and the use of my data to manage the booking.',
     club:'I want to join the Friends of the Winery Club for free: collect points that turn into gifts and exclusive discounts, and receive its news by email.',
-    enviar:'Book',cargando:'Loading dates…',plazas:n=>n+' places left',lleno:'Full',sinSabados:'There are no dates open right now. Write to hola@torresfiloso.com.',grupoOk:'Group confirmed',grupoFalta:(m,f)=>'Confirmed once '+m+' adults join ('+f+' to go)',notaGrupo:'Group visits run from 5 adults. If the minimum is not reached, we will let you know at least 72 hours ahead to change the date or refund you.',
+    enviar:'Book',enviarPagar:'Book and pay',guardamos:'<strong>We hold your place for 1 hour</strong> while you complete the payment. Your booking is made as soon as we receive the payment; if it does not arrive within that hour, the place is released.',cargando:'Loading dates…',plazas:n=>n+' places left',lleno:'Full',sinSabados:'There are no dates open right now. Call +34 967 14 44 26 or WhatsApp +34 686 93 07 60.',grupoOk:'Group confirmed',grupoFalta:(m,f)=>'Confirmed once '+m+' adults join ('+f+' to go)',notaGrupo:'Group visits run from 5 adults. If the minimum is not reached, we will let you know at least 72 hours ahead to change the date or refund you.',
     total:'Total',precioConsulta:'Price to be confirmed',min:'min',vinos:n=>n+(n>1?' wines':' wine'),
     graciasT:'Booking received!',pagoTexto:'To secure your places, please complete the payment now. If the minimum group size is not reached, we refund you in full.',pagoBoton:'Pay now',pagoSeguro:'Secure card payment through the bank’s gateway. We have also emailed you the link.',graciasD:'Your booking code:',graciasNota:'We will send you the confirmation by email. If you need anything, call +34 967 14 44 26 or WhatsApp +34 686 93 07 60.',
     volver:'Back to the website',
@@ -510,11 +511,13 @@ function resumen(){
   const cu = $('tengoCupon').checked ? estado.cupon : null;
   if(cu && tot!=null && tot>0){ const d = cu.tipo==='porcentaje' ? Math.round(tot*cu.valor)/100 : Math.min(cu.valor, tot); h+=fila(L.cuponL+' '+cu.codigo, '−'+eur(d)); tot-=d; }
   if(tot!=null) h+='<div class="total"><span>'+L.total+'</span><span>'+eur(Math.max(tot,0))+'</span></div><div class="sub">'+L.ivaInc+'</div>';
+  const paga = !priv && tot!=null && tot>0;
+  if(paga) h+='<p class="guardamos">'+L.guardamos+'</p>';
   h+='<p class="politica">'+L.politica+'</p>';
   r.innerHTML=h;
   $('bloqueEntradas').classList.toggle('oculto', priv || !!ev);
   $('bloqueCupon').classList.toggle('oculto', !!(ev && !(Number(ev.precio)>0)));
-  $('enviar').textContent = priv ? L.enviarPriv : L.enviar;
+  $('enviar').textContent = priv ? L.enviarPriv : (paga ? L.enviarPagar : L.enviar);
 }
 
 document.querySelectorAll('[data-tipo]').forEach(b=>b.onclick=()=>{
@@ -596,9 +599,11 @@ $('enviar').onclick = async ()=>{
   try{
     const res = await api('/rest/v1/rpc/crear_reserva',{method:'POST',body:JSON.stringify({p})});
     $('codigo').textContent=res.codigo;
-    if(estado.tipo==='compartida' && res.pago_token && Number(res.total)>0 && !EMBEBIDA_PAGO()){
-      $('botonPago').href='pagar.html?c='+encodeURIComponent(res.codigo)+'&t='+encodeURIComponent(res.pago_token)+(lang==='en'?'&lang=en':'');
-      $('bloquePago').classList.remove('oculto');
+    if(estado.tipo==='compartida' && res.pago_token && Number(res.total)>0){
+      // La plaza queda guardada 30 minutos: vamos directos al pago y el código se muestra al pagar
+      const url=new URL('pagar.html?c='+encodeURIComponent(res.codigo)+'&t='+encodeURIComponent(res.pago_token)+(lang==='en'?'&lang=en':''), location.href).href;
+      if(EMBEBIDA_PAGO()){ try{ window.top.location.href=url; }catch(e){ location.href=url; } } else location.href=url;
+      return;
     }
     if(estado.tipo==='privada'){ document.querySelector('[data-t=graciasT]').textContent=T[lang].graciasTPriv; document.querySelector('[data-t=graciasNota]').textContent=T[lang].graciasNotaPriv; }
     $('formulario').classList.add('oculto'); $('hecho').classList.remove('oculto'); window.scrollTo(0,0);

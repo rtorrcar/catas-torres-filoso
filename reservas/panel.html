@@ -24,7 +24,7 @@
   .destacada{outline:3px solid var(--barro)}
   .tarjeta{background:#fff;border:1px solid var(--linea);border-radius:14px;padding:14px 16px;margin:12px 0}
   .dia{font-weight:700;font-size:20px;margin:26px 0 4px;text-transform:capitalize}
-  .badge{display:inline-block;padding:2px 10px;border-radius:12px;font-size:15px;font-weight:600}
+  .badge{display:inline-block;padding:2px 10px;border-radius:0;font-size:15px;font-weight:600}
   .solicitada{background:#fff3d6;color:var(--aviso)} .confirmada{background:#e3f1e5;color:var(--ok)}
   .cancelada{background:#f6e0e0;color:var(--error)} .asistida{background:#e7eefb;color:#2c4f8f} .no_show{background:#eee;color:#555}
   .acciones{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
@@ -426,7 +426,7 @@ async function cargarReservas(){
     if(r.fecha!==dia){ dia=r.fecha; html+=`<div class="dia">${fechaLarga(r.fecha)}</div>`; }
     const cl=r.clientes||{};
     html+=`<div class="tarjeta${r.codigo===codigoAbrir?' destacada':''}" data-id="${r.id}" data-codigo="${r.codigo}">
-      <div><span class="badge ${r.estado}">${r.estado.replace('_',' ')}</span> <strong>${(r.hora||'').slice(0,5)} · ${esc(cl.nombre)}</strong> · ${r.personas} adultos${r.menores?' + '+r.menores+' menores':''}${r.peques?' + '+r.peques+' peques':''} · ${esc(expNombre(r.experiencia_id))} · ${r.tipo}${r.tipo==='privada'?' · cata en '+(r.idioma_cata==='en'?'inglés':'español'):''}${r.idioma==='en'?' · cliente EN':''}</div>
+      <div>${badgeEstado(r)} <strong>${(r.hora||'').slice(0,5)} · ${esc(cl.nombre)}</strong> · ${r.personas} adultos${r.menores?' + '+r.menores+' menores':''}${r.peques?' + '+r.peques+' peques':''} · ${esc(expNombre(r.experiencia_id))} · ${r.tipo}${r.tipo==='privada'?' · cata en '+(r.idioma_cata==='en'?'inglés':'español'):''}${r.idioma==='en'?' · cliente EN':''}</div>
       <div class="gris">${esc(r.codigo)} · ${cl.email&&!cl.email.endsWith('.local')?esc(cl.email):'sin correo'}${cl.telefono?' · '+esc(cl.telefono):''} · ${r.origen}${cl.acepta_comunicaciones?' · Amigo ✓':''}${r.precio_total!=null?' · '+r.precio_total+' €':''}${r.cupon?' · 🏷️ '+esc(r.cupon)+' (−'+r.descuento+' €)':''}</div>
       ${etiquetaEntradas(r)}
       ${r.pagado?`<div class="pagado-ok">💳 Pagado${r.pago_metodo?' ('+esc(r.pago_metodo)+')':''}${r.pagado_at?' el '+new Date(r.pagado_at).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}</div>`:(r.precio_total>0&&r.estado!=='cancelada'?`<div class="pendiente-pago">${r.importe_pagado>0?'Pagado '+r.importe_pagado+' € · faltan '+(r.precio_total-r.importe_pagado).toFixed(2).replace('.00','')+' €':'Pendiente de pago'}</div>`:'')}
@@ -522,6 +522,10 @@ async function confirmarFecha(id){
 async function editarSesion(id,c){ try{ await api('/rest/v1/sesiones?id=eq.'+id,{method:'PATCH',body:JSON.stringify(c)}); pintarSabados(); }catch(e){ alert(e.message); } }
 $('sTipo').onchange=()=>$('sEvento').classList.toggle('oculto',$('sTipo').value!=='evento');
 let editandoSesion=null;
+function badgeEstado(r){
+  if(r.retener_hasta && r.estado==='solicitada') return `<span class="badge solicitada">⏳ esperando pago hasta las ${new Date(r.retener_hasta).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}</span>`;
+  return `<span class="badge ${r.estado}">${r.estado.replace('_',' ')}</span>`;
+}
 function faltaTxt(n){ return n===1?'Falta 1 persona':'Faltan '+n+' personas'; }
 function aLocal(iso){ if(!iso) return ''; const d=new Date(iso); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,16); }
 function cargarEnFormulario(id){
@@ -744,7 +748,7 @@ async function cargarCata(){
     if(hh!==hora){ hora=hh; h+=`<div class="dia">${hh}${r.tipo==='compartida'?' · grupo':''}</div>`; }
     const cl=r.clientes||{}; const vs=ventas.filter(v=>v.reserva_id===r.id); const tot=vs.reduce((a,v)=>a+Number(v.total||0),0);
     h+=`<div class="tarjeta">
-      <div><strong style="font-size:20px">${esc(cl.nombre)}</strong> · ${r.personas} adultos${r.menores?' + '+r.menores+' menores':''}${r.peques?' + '+r.peques+' peques':''} <span class="badge ${r.estado}">${r.estado.replace('_',' ')}</span></div>
+      <div><strong style="font-size:20px">${esc(cl.nombre)}</strong> · ${r.personas} adultos${r.menores?' + '+r.menores+' menores':''}${r.peques?' + '+r.peques+' peques':''} ${badgeEstado(r)}</div>
       ${etiquetaEntradas(r)}
       ${r.alergias?`<div><strong>Alergias:</strong> ${esc(r.alergias)}</div>`:''}
       <div style="margin-top:8px">${vs.map(lineaVenta).join('')||'<span class="gris">Todavía no ha comprado nada.</span>'}</div>
