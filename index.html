@@ -1,6 +1,12 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<script>
+// En reservas.torresfiloso.com la portada es la página de reservas (la app de catas sigue disponible para el panel)
+if (location.hostname === 'reservas.torresfiloso.com' && (location.pathname === '/' || location.pathname === '/index.html') && !/[?&](embebida|nueva|app)=/.test(location.search)) {
+  location.replace('/reservas/' + location.search);
+}
+</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Catas Torres Filoso</title>
