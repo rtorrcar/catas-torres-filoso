@@ -40,6 +40,13 @@ function personasTexto(r: any) {
   if (r.peques) t += ` + ${r.peques} peques`;
   return t;
 }
+// «Cata Laura · 3 personas»; por la tarde «Cata TARDE · Laura · 3 personas»; ¿? si está pendiente de aceptar
+function tituloCata(r: any) {
+  const nombre = (r.clientes?.nombre ?? '').trim();
+  const n = r.personas + (r.menores || 0) + (r.peques || 0);
+  const tarde = r.hora && Number(String(r.hora).slice(0, 2)) >= 14;
+  return `${r.estado === 'solicitada' ? '¿? ' : ''}Cata ${tarde ? 'TARDE · ' : ''}${nombre} · ${n} persona${n === 1 ? '' : 's'}`;
+}
 function lineaReserva(r: any) {
   const c = r.clientes || {};
   const partes = [`${c.nombre ?? ''} · ${personasTexto(r)} · ${r.estado}${r.pagado ? ' · pagado' : (Number(r.precio_total) > 0 ? ` · pendiente ${Number(r.precio_total) - Number(r.importe_pagado || 0)} €` : '')} · ${r.codigo}`];
@@ -87,8 +94,11 @@ Deno.serve(async (req) => {
     const pendientes = lista.filter((r) => r.estado === 'solicitada').length;
     const dur = r0.experiencias?.duracion_min ?? 120;
     const tituloG = `Cata en grupo · ${adultos} adultos (${total} en total)${pendientes ? ` · ${pendientes} pendientes` : ''}`;
-    json.push({ uid: `sesion-${sid}`, titulo: tituloG, inicio: conHora(r0.fecha, r0.hora), fin: masMin(r0.fecha, r0.hora, dur),
-      descripcion: lista.map(lineaReserva).join('\n\n') });
+    // Google Calendar: un evento por reserva, con el total del grupo en la descripción
+    for (const r of lista) {
+      json.push({ uid: `reserva-${r.id}`, titulo: tituloCata(r), inicio: conHora(r.fecha, r.hora), fin: masMin(r.fecha, r.hora, dur),
+        descripcion: lineaReserva(r) + `\n\nGrupo de ese día: ${total} personas en ${lista.length} reserva${lista.length > 1 ? 's' : ''}` });
+    }
     eventos.push([
       'BEGIN:VEVENT',
       `UID:sesion-${sid}@torresfiloso`,
@@ -110,7 +120,7 @@ Deno.serve(async (req) => {
     const inicio = r.hora
       ? [`DTSTART;TZID=Europe/Madrid:${fechaCompacta(r.fecha)}T${horaCompacta(r.hora)}`, `DTEND;TZID=Europe/Madrid:${sumarMinutos(r.fecha, r.hora, dur)}`]
       : [`DTSTART;VALUE=DATE:${fechaCompacta(r.fecha)}`, `DTEND;VALUE=DATE:${diaSiguiente(r.fecha)}`];
-    json.push({ uid: `reserva-${r.id}`, titulo,
+    json.push({ uid: `reserva-${r.id}`, titulo: tituloCata(r),
       inicio: r.hora ? conHora(r.fecha, r.hora) : r.fecha, fin: r.hora ? masMin(r.fecha, r.hora, dur) : null,
       todoElDia: !r.hora, descripcion: lineaReserva(r) });
     eventos.push([
