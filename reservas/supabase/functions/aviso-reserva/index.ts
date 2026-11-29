@@ -46,6 +46,11 @@ Deno.serve(async (req) => {
     titulo = r.tipo === 'privada' ? '🍷 Nueva solicitud privada' : '🍷 Nueva reserva de grupo';
     texto = `${r.clientes?.nombre ?? ''} · ${gente}\n${fechaLarga(r.fecha)}${hora}${r.tipo === 'privada' ? ` · cata en ${r.idioma_cata === 'en' ? 'inglés' : 'español'}` : ''}${r.precio_total != null ? ` · ${r.precio_total} €` : ''}`;
     url = './panel.html?reserva=' + r.codigo;
+    if (body.evento === 'cambio') {
+      titulo = '📅 Cambio de fecha';
+      const antes = /^\d{4}-\d{2}-\d{2}$/.test(String(body.antes || '')) ? fechaLarga(body.antes) + ' → ' : '';
+      texto = `${r.clientes?.nombre ?? ''} · ${gente} · ${r.codigo}\n${antes}${fechaLarga(r.fecha)}${hora}`;
+    }
     if (body.evento === 'pago') {
       titulo = body.entorno === 'pruebas' ? '💳 Pago de PRUEBA recibido' : '💳 Pago recibido';
       texto = `${r.clientes?.nombre ?? ''} · ${Number(body.importe ?? r.precio_total).toLocaleString('es-ES')} € · ${r.codigo}\n${fechaLarga(r.fecha)}${hora}`;

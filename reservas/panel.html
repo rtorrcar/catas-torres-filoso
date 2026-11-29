@@ -680,8 +680,14 @@ $('eGuardar').onclick=async()=>{
     alert(txt);
     await cargarReservas();
     const email=(camb.email||c.email||'');
-    if(email && !email.endsWith('.local') && confirm('¿Enviar al cliente la confirmación por correo con los datos nuevos?')){
-      const e=await enviarCorreo({reserva_id:r.id,tipo:'confirmacion'}); alert(e.ok?'Confirmación enviada a '+e.para:'No se ha podido enviar el correo'); cargarReservas();
+    const nueva=reservasCache[r.id]||{};
+    const cambioFecha = nueva.fecha && (nueva.fecha!==r.fecha || (nueva.hora||'').slice(0,5)!==(r.hora||'').slice(0,5));
+    if(email && !email.endsWith('.local')){
+      if(cambioFecha && confirm('Has cambiado la fecha: '+fechaLarga(r.fecha)+' '+(r.hora||'').slice(0,5)+' → '+fechaLarga(nueva.fecha)+' '+(nueva.hora||'').slice(0,5)+'.\n\n¿Avisar al cliente por correo de la nueva fecha?')){
+        const e=await enviarCorreo({reserva_id:r.id,tipo:'cambio',antes:r.fecha,antes_hora:(r.hora||'').slice(0,5)}); alert(e.ok?'Correo con la nueva fecha enviado a '+e.para:'No se ha podido enviar el correo');
+      } else if(!cambioFecha && confirm('¿Enviar al cliente la confirmación por correo con los datos nuevos?')){
+        const e=await enviarCorreo({reserva_id:r.id,tipo:'confirmacion'}); alert(e.ok?'Confirmación enviada a '+e.para:'No se ha podido enviar el correo'); cargarReservas();
+      }
     }
   }catch(e){ $('eMsg').innerHTML='<span class="error">'+(/duplicate|unique/i.test(e.message)?'Ese correo ya es de otro cliente':esc(e.message))+'</span>'; }
   finally{ $('eGuardar').disabled=false; }

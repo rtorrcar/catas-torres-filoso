@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Mi reserva · Bodegas Torres Filoso</title>
+<meta name="theme-color" content="#1c1a17">
+<link rel="icon" href="icono-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--tinta:#1c1a17;--papel:#f6f1e8;--barro:#a5532f;--barro-claro:#f1e2d6;--gris:#6b645b;--linea:#d9cfbf;--ok:#2f6b3a;--error:#a12d2d}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--papel);color:var(--tinta);font-family:Inter,system-ui,sans-serif;font-size:19px;line-height:1.55}
+  main{max-width:620px;margin:0 auto;padding:22px 20px 60px}
+  .logo{display:block;margin:0 auto 10px;height:130px}
+  h1{font-family:'Playfair Display',serif;font-size:34px;line-height:1.2;margin:10px 0 14px;text-align:center}
+  .caja{background:#fff;border:2px solid var(--barro);border-radius:0;padding:20px 22px;margin:18px 0}
+  .fila{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #eee4d6}
+  .fila span:first-child{color:var(--gris)}
+  .fila span:last-child{font-weight:600;text-align:right}
+  .total{display:flex;justify-content:space-between;font-size:26px;font-weight:700;padding-top:14px}
+  .total small{display:block;font-size:15px;font-weight:400;color:var(--gris)}
+  button{width:100%;background:var(--barro);color:#fff;border:0;border-radius:0;padding:18px;font-size:21px;font-weight:700;cursor:pointer;font-family:inherit;margin-top:8px}
+  button:disabled{opacity:.6;cursor:default}
+  .nota{color:var(--gris);font-size:16px;text-align:center}
+  .aviso{border-radius:0;padding:16px 18px;margin:16px 0;font-size:19px}
+  .aviso.ok{background:#e4f0e3;color:var(--ok);border:2px solid var(--ok)}
+  .aviso.ko{background:#f6e1e1;color:var(--error);border:2px solid var(--error)}
+  .aviso.info{background:var(--barro-claro);border:2px solid var(--barro)}
+  .pruebas{background:#fff3c4;border:2px dashed #b38a00;border-radius:0;padding:10px 14px;font-size:16px;text-align:center;margin-bottom:12px}
+  .oculto{display:none}
+  .idioma{text-align:right}
+  .idioma button{width:auto;background:none;color:var(--tinta);border:1px solid var(--linea);padding:6px 12px;font-size:16px;font-weight:500;margin:0}
+  .idioma button.activo{background:var(--tinta);color:var(--papel)}
+
+  .fechas{display:grid;gap:8px;margin:10px 0}
+  .fechas button{background:#fff;color:var(--tinta);border:2px solid var(--linea);font-size:18px;font-weight:600;text-align:left;padding:14px 16px;margin:0}
+  .fechas button small{display:block;font-weight:400;color:var(--gris);font-size:15px;text-transform:none}
+  .fechas button.sel{border-color:var(--barro);background:var(--barro-claro)}
+  .secundario{background:none;color:var(--tinta);border:2px solid var(--tinta)}
+  h2{font-family:'Playfair Display',serif;font-size:25px;margin:26px 0 6px}
+</style>
+</head>
+<body>
+<main>
+  <div class="idioma"><button data-lang="es">ES</button> <button data-lang="en">EN</button></div>
+  <img class="logo" src="https://torresfiloso.com/wp-content/uploads/2026/11/Logo_negro_redondo_WEB_optimizado.svg" alt="Bodegas Torres Filoso">
+  <h1 id="titulo"></h1>
+  <div id="resultado" class="aviso oculto"></div>
+  <div id="detalle" class="caja oculto"></div>
+  <div id="cambio" class="oculto">
+    <h2 id="tCambiar"></h2>
+    <p class="nota" style="text-align:left" id="tElige"></p>
+    <div id="fechas" class="fechas"></div>
+    <button id="confirmar" class="oculto"></button>
+  </div>
+  <p class="nota" id="contacto"></p>
+</main>
+<script>
+const SB = 'https://rsuhivjxudmghqrqjbub.supabase.co';
+const KEY = 'sb_publishable_fodpD3-9lvLM4N90-A6-Dg_5ffa9GIj';
+const q = new URLSearchParams(location.search);
+const codigo = (q.get('c')||'').toUpperCase(), token = q.get('t')||'';
+const T = {
+  es:{titulo:'Tu reserva', codigo:'Código de reserva', fecha:'Fecha', personas:'Personas', adultos:'adultos', menores:'de 6 a 17 años', peques:'de 0 a 5 años',
+    cambiar:'Cambiar la fecha', elige:'Elige otro día con plazas libres. El precio y todo lo demás se mantienen igual.', ninguna:'Ahora mismo no hay otras fechas con plazas para tu grupo. Llámanos y lo vemos.',
+    libres:n=>n+' plazas libres', confirmar:f=>'Cambiar al '+f, cambiando:'Cambiando…', seguro:f=>'¿Seguro que quieres cambiar tu visita al '+f+'?',
+    ok:f=>'¡Hecho! Tu visita ahora es el '+f+'. Te hemos enviado un correo con la nueva fecha.',
+    contacto:'¿Alguna duda? Llámanos al 967 14 44 26 o escríbenos por WhatsApp al 686 93 07 60.',
+    motivos:{no_activa:'Esta reserva ya no está activa.', privada:'Para cambiar la fecha de una visita privada, llámanos o escríbenos por WhatsApp y lo organizamos.',
+      evento:'Las reservas de eventos especiales no se pueden cambiar de fecha desde aquí. Si lo necesitas, llámanos.', sin_pagar:'Primero completa el pago de tu reserva; después podrás cambiar la fecha desde aquí.',
+      menos_48h:'Quedan menos de 48 horas para tu visita, así que ya no se puede cambiar la fecha desde aquí. Si te ha surgido algo, llámanos.',
+      demasiados_cambios:'Ya has cambiado la fecha varias veces. Si necesitas otro cambio, llámanos.', sin_plazas:'Esa fecha se acaba de quedar sin plazas. Elige otra, por favor.',
+      fecha_no_disponible:'Esa fecha ya no está disponible. Elige otra, por favor.', misma_fecha:'Esa ya es la fecha de tu reserva.',
+      enlace_no_valido:'Este enlace no es válido. Revisa que lo has copiado entero o escríbenos.', general:'Algo ha fallado. Inténtalo de nuevo en un momento.'}},
+  en:{titulo:'Your booking', codigo:'Booking code', fecha:'Date', personas:'Guests', adultos:'adults', menores:'aged 6-17', peques:'aged 0-5',
+    cambiar:'Change the date', elige:'Choose another day with free places. The price and everything else stay the same.', ninguna:'There are no other dates with room for your group right now. Call us and we will sort it out.',
+    libres:n=>n+' places left', confirmar:f=>'Move to '+f, cambiando:'Changing…', seguro:f=>'Do you want to move your visit to '+f+'?',
+    ok:f=>'Done! Your visit is now on '+f+'. We have sent you an email with the new date.',
+    contacto:'Any questions? Call +34 967 14 44 26 or WhatsApp +34 686 93 07 60.',
+    motivos:{no_activa:'This booking is no longer active.', privada:'To change the date of a private visit, call us or send us a WhatsApp and we will arrange it.',
+      evento:'Special event bookings cannot be moved from here. Call us if you need to.', sin_pagar:'Please complete the payment first; then you can change the date here.',
+      menos_48h:'Your visit is less than 48 hours away, so the date can no longer be changed here. If something has come up, please call us.',
+      demasiados_cambios:'You have already changed the date several times. Call us if you need another change.', sin_plazas:'That date has just filled up. Please choose another.',
+      fecha_no_disponible:'That date is no longer available. Please choose another.', misma_fecha:'That is already your booking date.',
+      enlace_no_valido:'This link is not valid. Check you copied it in full, or write to us.', general:'Something went wrong. Please try again in a moment.'}},
+};
+let lang = q.get('lang')==='en' ? 'en' : 'es', datos = null, fechas = [], elegida = null;
+const $ = id=>document.getElementById(id);
+const fechaLarga = (iso,h)=>new Date(iso+'T12:00:00Z').toLocaleDateString(lang==='en'?'en-GB':'es-ES',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'})+(h?' · '+h.slice(0,5):'');
+async function rpc(f, args){
+  const r = await fetch(SB+'/rest/v1/rpc/'+f,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(args)});
+  const j = await r.json().catch(()=>({}));
+  if(!r.ok){ const m=Object.keys(T.es.motivos).find(k=>(j.message||'').includes(k)); throw new Error(m||'general'); }
+  return j;
+}
+function fila(a,b){ const d=document.createElement('div'); d.className='fila'; const x=document.createElement('span'); x.textContent=a; const y=document.createElement('span'); y.textContent=b; d.append(x,y); return d; }
+function aviso(clase, texto){ const r=$('resultado'); r.className='aviso '+clase; r.textContent=texto; }
+function pintar(){
+  const t=T[lang]; document.documentElement.lang=lang;
+  document.querySelectorAll('.idioma button').forEach(b=>b.classList.toggle('activo',b.dataset.lang===lang));
+  $('titulo').textContent=t.titulo; $('contacto').textContent=t.contacto; $('tCambiar').textContent=t.cambiar; $('tElige').textContent=t.elige;
+  if(!datos) return;
+  const d=$('detalle'); d.replaceChildren(
+    fila(t.codigo, datos.codigo),
+    fila(t.fecha, (datos.evento?datos.evento+' · ':'')+fechaLarga(datos.fecha, datos.hora)),
+    fila(t.personas, datos.personas+' '+t.adultos+(datos.menores?' + '+datos.menores+' '+t.menores:'')+(datos.peques?' + '+datos.peques+' '+t.peques:'')));
+  d.classList.remove('oculto');
+  if(!datos.puede_cambiar){ $('cambio').classList.add('oculto'); if(!$('resultado').classList.contains('ok')) aviso('info', t.motivos[datos.motivo]||t.motivos.general); return; }
+  $('cambio').classList.remove('oculto');
+  const n=datos.personas+datos.menores+datos.peques;
+  const ops=fechas.filter(s=>s.sesion_id!==datos.sesion_id && !s.evento && s.abierta && s.plazas_libres>=n);
+  const cont=$('fechas'); cont.replaceChildren();
+  if(!ops.length){ const p=document.createElement('p'); p.textContent=t.ninguna; cont.append(p); }
+  ops.forEach(s=>{ const b=document.createElement('button'); b.type='button'; const fl=fechaLarga(s.fecha, s.hora); b.textContent=fl.charAt(0).toUpperCase()+fl.slice(1);
+    const sm=document.createElement('small'); sm.textContent=t.libres(s.plazas_libres); b.append(sm);
+    b.classList.toggle('sel', elegida && elegida.sesion_id===s.sesion_id);
+    b.onclick=()=>{ elegida=s; pintar(); }; cont.append(b); });
+  const c=$('confirmar'); c.classList.toggle('oculto', !elegida); if(elegida) c.textContent=t.confirmar(fechaLarga(elegida.fecha, elegida.hora));
+}
+async function cargar(){
+  try{
+    datos = await rpc('mi_reserva',{p_codigo:codigo,p_token:token});
+    if(!q.has('lang')) lang = datos.idioma==='en'?'en':'es';
+    if(datos.puede_cambiar){ const hoy=new Date(); const fin=new Date(Date.now()+365*864e5);
+      fechas = await rpc('disponibilidad',{p_desde:hoy.toISOString().slice(0,10),p_hasta:fin.toISOString().slice(0,10)}); }
+    pintar();
+  }catch(e){ pintar(); aviso('ko', T[lang].motivos[e.message]||T[lang].motivos.general); }
+}
+$('confirmar').onclick=async()=>{
+  if(!elegida) return; const t=T[lang]; const f=fechaLarga(elegida.fecha, elegida.hora);
+  if(!confirm(t.seguro(f))) return;
+  $('confirmar').disabled=true; $('confirmar').textContent=t.cambiando;
+  try{ await rpc('cambiar_fecha_cliente',{p_codigo:codigo,p_token:token,p_sesion:elegida.sesion_id});
+    elegida=null; datos = await rpc('mi_reserva',{p_codigo:codigo,p_token:token}); aviso('ok', t.ok(f)); window.scrollTo(0,0); }
+  catch(e){ aviso('ko', t.motivos[e.message]||t.motivos.general); elegida=null;
+    try{ fechas = await rpc('disponibilidad',{p_desde:new Date().toISOString().slice(0,10),p_hasta:new Date(Date.now()+365*864e5).toISOString().slice(0,10)}); }catch(_){} }
+  finally{ $('confirmar').disabled=false; pintar(); }
+};
+document.querySelectorAll('.idioma button').forEach(b=>b.onclick=()=>{ lang=b.dataset.lang; pintar(); });
+cargar();
+</script>
+</body>
+</html>
