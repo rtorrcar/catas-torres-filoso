@@ -82,6 +82,14 @@
   .cal-leyenda{display:flex;gap:16px;font-size:15px;color:var(--gris);margin-top:10px;flex-wrap:wrap}
   .cal-leyenda i{display:inline-block;width:14px;height:14px;border-radius:4px;background:var(--barro-claro);vertical-align:-2px;margin-right:6px}
   #detalleDia{margin-top:14px}
+  .foto{width:100%;aspect-ratio:2/1;object-fit:cover;border-radius:18px;display:block;margin:4px 0 18px}
+  .datos-clave{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}
+  .datos-clave span{background:#fff;border:1.5px solid var(--linea);border-radius:999px;padding:6px 14px;font-size:17px;font-weight:500}
+  .datos-clave span b{color:var(--barro)}
+  .cambiar-tipo{margin-top:16px;background:none;border:0;padding:0;font:inherit;font-size:17px;color:var(--barro);text-decoration:underline;cursor:pointer;text-align:left}
+  .tarifas-priv{margin-top:12px;background:#fff;border:1.5px solid var(--linea);border-radius:12px;padding:12px 16px;font-size:17px}
+  .tarifas-priv div{display:flex;justify-content:space-between;padding:3px 0}
+  button.continuar{margin-top:22px;width:100%;background:var(--barro);color:#fff;border:0;border-radius:12px;padding:16px;font-size:19px;font-weight:600;cursor:pointer;font-family:inherit}
 </style>
 </head>
 <body>
@@ -92,11 +100,12 @@
 
 <main>
   <section id="formulario">
+    <img class="foto" src="tinajas.jpg" srcset="tinajas-900.jpg 900w, tinajas.jpg 1600w" sizes="(max-width:760px) 100vw, 720px" alt="Bodega centenaria de tinajas gigantes de Torres Filoso">
     <h1 data-t="titulo"></h1>
     <p class="lead" data-t="intro"></p>
+    <div class="datos-clave"><span data-t="dato1"></span><span data-t="dato2"></span><span data-t="dato3"></span></div>
 
-    <h2 data-t="paso1"></h2>
-    <div class="tarjetas">
+    <div class="tarjetas oculto">
       <button type="button" class="opcion" data-tipo="compartida"><strong data-t="compartidaT"></strong><span data-t="compartidaD"></span><div class="precios" data-precios="compartida"></div></button>
       <button type="button" class="opcion" data-tipo="privada"><strong data-t="privadaT"></strong><span data-t="privadaD"></span><div class="precios" data-precios="privada"></div></button>
     </div>
@@ -104,8 +113,10 @@
     <div id="bloqueFecha" class="oculto">
       <h2 data-t="paso2"></h2>
       <p class="nota" id="notaFecha"></p>
+      <div id="tarifasPriv" class="tarifas-priv oculto"></div>
       <div id="calendario" class="calendario"><p class="cargando" data-t="cargando"></p></div>
       <div id="detalleDia"></div>
+      <button type="button" class="cambiar-tipo" id="cambiarTipo"></button>
       <div id="bloquePrivada" class="oculto">
         <input type="hidden" id="fecha">
         <label for="hora" data-t="hora"></label>
@@ -135,6 +146,9 @@
         <p id="errorEntrada" class="error"></p>
         <div id="listaEntradas"></div>
       </div>
+      <button type="button" class="continuar" id="continuar" data-t="continuar"></button>
+      <div id="bloqueTusDatos" class="oculto">
+      <h2 data-t="paso4"></h2>
       <div class="fila">
         <div><label for="nombre" data-t="nombre"></label><input id="nombre" autocomplete="name"></div>
         <div><label for="telefono" data-t="telefono"></label><input id="telefono" type="tel" autocomplete="tel"></div>
@@ -150,6 +164,7 @@
       <div id="resumen" class="resumen"></div>
       <button class="principal" id="enviar" data-t="enviar"></button>
       <p id="error" class="error"></p>
+      </div>
     </div>
   </section>
 
@@ -176,16 +191,19 @@ const POLITICA_URL = 'https://torresfiloso.com/politica-de-privacidad/';
 const MAPS_URL = 'https://maps.app.goo.gl/8Kc5cuT3JJLXF7nj6';
 
 const T = {
-  es:{titulo:'Reserva tu visita',intro:'Recorre las tinajas más grandes del mundo y cata nuestros vinos ecológicos en Villarrobledo.',
+  es:{titulo:'Reserva tu visita',intro:'Recorre la bodega centenaria de las tinajas más grandes del mundo y cata nuestros vinos ecológicos en Villarrobledo.',
+    dato1:'⏱ 2 horas',dato2:'🍷 3 vinos y quesos manchegos',dato3:'<b>24 €</b> por persona',continuar:'Continuar',paso4:'3. Tus datos',
+    aPrivada:'¿Queréis venir solos, entre semana? Pide una visita privada →',aGrupo:'← Volver a las visitas en grupo de los sábados',
+    tarifasPrivT:'Visita privada, de lunes a viernes. Precio por adulto:',
     paso1:'1. ¿Cómo quieres venir?',compartidaT:'Visita con otros grupos',compartidaD:'Sábados y fechas especiales, junto a otros grupos. 2 horas, 3 vinos y quesos manchegos.',ptitulo:'Precios por persona, IVA incluido',padulto:'Adulto',p2:'2 adultos',p34:'3 o 4 adultos',p5:'5 adultos o más',pcada:' / adulto',pmenor:'De 6 a 17 años',ppeque:'De 0 a 5 años',pgratis:'Gratis',
     privadaT:'Solicitud de visita privada, de lunes a viernes',privadaD:'Solo tu grupo, de lunes a viernes, en español o inglés. 2 horas, 3 vinos y quesos manchegos. Nos pides el día y te confirmamos si podemos.',
-    paso2:'2. Elige fecha',libre:'Disponible',completo:'Completo',notaPriv:'Elige un día de lunes a viernes. Es una solicitud que te confirmamos.',fecha:'Fecha',hora:'Hora preferida',tarde:'Tarde (17:00)',
+    paso2:'1. Elige el día',libre:'Disponible',completo:'Completo',notaPriv:'Elige un día de lunes a viernes. Es una solicitud que te confirmamos.',fecha:'Fecha',hora:'Hora preferida',tarde:'Tarde (17:00)',
     privadaNota:'Es una solicitud: la reserva y el pago quedan pendientes hasta que te confirmemos por correo.',idiomaCata:'Idioma de la cata',enviarPriv:'Enviar solicitud',graciasTPriv:'¡Solicitud enviada!',graciasNotaPriv:'Te escribiremos en cuanto la revisemos para confirmarla y explicarte cómo pagar. Si necesitas algo, llámanos al 967 14 44 26 o escríbenos por WhatsApp al 686 93 07 60.',tuReserva:'Tu reserva',tuSolicitud:'Tu solicitud',fechaL:'Fecha',horaL:'Hora',visitaL:'Visita',idiomaL:'Idioma',adultosL:'Adultos',menoresL:'De 6 a 17 años',pequesL:'De 0 a 5 años',gratis:'gratis',ivaInc:'IVA incluido',telefono_obligatorio:'',tarifas:'Visita privada por adulto: 2 personas, 35 €; 3 o 4 personas, 29 €; 5 o más, 24 €. IVA incluido.',tarifaMenores:'Menores de 6 a 17 años: 10 € (mosto y quesos). De 0 a 5 años: gratis.',
     entradasT:'¿Tienes una entrada regalo?',entradasD:'Escribe el número de tu entrada: aparece junto al QR como «Entrada Nº 0002». Cada entrada vale por un adulto. Tráela el día de la visita.',entradasBoton:'Añadir',entradasEscanear:'📷 O escanea el QR de la entrada',
     entradaOk:n=>'Entrada nº '+n,quitar:'Quitar',entradaL:'Entradas regalo',
     politica:'Cancelación y cambios de fecha sin coste hasta 48 horas antes de la visita. Después de ese plazo, o si no te presentas, se cobra la visita completa.',
     entradaErr:{no_valida:'No encontramos esa entrada. Revisa el número que aparece junto al QR.',ya_usada:'Esa entrada ya se ha usado o ya está en otra reserva. Si crees que es un error, llámanos.',repetida:'Ya has añadido esa entrada.',muchas:'Hay más entradas que adultos: sube el número de adultos.'},
-    paso3:'3. Tus datos',personas:'Adultos que catan',menores:'Menores de 6 a 17 años',peques:'Niños de 0 a 5 años (gratis)',nombre:'Nombre',telefono:'Teléfono',email:'Correo electrónico',
+    paso3:'2. ¿Cuántos sois?',personas:'Adultos que catan',menores:'Menores de 6 a 17 años',peques:'Niños de 0 a 5 años (gratis)',nombre:'Nombre',telefono:'Teléfono',email:'Correo electrónico',
     alergias:'Alergias o intolerancias (opcional)',notas:'¿Algo más que debamos saber? (opcional)',
     mayor:'Confirmo que las personas que van a catar son mayores de 18 años.',
     condiciones:'Acepto la <a target="_blank" href="'+POLITICA_URL+'">política de privacidad</a> y el tratamiento de mis datos para gestionar la reserva.',
@@ -198,16 +216,19 @@ const T = {
       condiciones_obligatorias:'Para reservar tienes que aceptar la política de privacidad.',sin_plazas:'Ya no quedan plazas suficientes ese día. Elige otro, por favor.',
       sesion_no_disponible:'Esa fecha ya no está disponible.',fecha_no_valida:'Elige una fecha con al menos 2 días de antelación.',
       privadas_solo_lunes_a_viernes:'Las visitas privadas son de lunes a viernes.',privada_minimo_dos:'Las visitas privadas son a partir de 2 adultos.',telefono_obligatorio:'Necesitamos un teléfono por si surge algo.',personas_fuera_de_rango:'El máximo por reserva es de 18 personas.',falta_opcion:'Elige una fecha.',general:'No hemos podido guardar la reserva. Inténtalo de nuevo o escríbenos.'}},
-  en:{titulo:'Book your visit',intro:'Walk among the largest clay jars in the world and taste our organic wines in Villarrobledo, Spain.',
+  en:{titulo:'Book your visit',intro:'Walk through our century-old winery with the largest clay jars in the world and taste our organic wines in Villarrobledo, Spain.',
+    dato1:'⏱ 2 hours',dato2:'🍷 3 wines and Manchego cheese',dato3:'<b>€24</b> per person',continuar:'Continue',paso4:'3. Your details',
+    aPrivada:'Want to come on your own, on a weekday? Request a private visit →',aGrupo:'← Back to Saturday group visits',
+    tarifasPrivT:'Private visit, Monday to Friday. Price per adult:',
     paso1:'1. How would you like to visit?',compartidaT:'Visit with other groups',compartidaD:'Saturdays and special dates, together with other groups. 2 hours, 3 wines and Manchego cheese.',ptitulo:'Prices per person, VAT included',padulto:'Adult',p2:'2 adults',p34:'3 or 4 adults',p5:'5 adults or more',pcada:' / adult',pmenor:'Ages 6 to 17',ppeque:'Ages 0 to 5',pgratis:'Free',
     privadaT:'Private visit request, Monday to Friday',privadaD:'Just your group, Monday to Friday, in Spanish or English. 2 hours, 3 wines and Manchego cheese. Tell us the day and we will confirm if we can.',
-    paso2:'2. Choose a date',libre:'Available',completo:'Full',notaPriv:'Choose a weekday, Monday to Friday. It is a request we will confirm.',fecha:'Date',hora:'Preferred time',tarde:'Afternoon (17:00)',
+    paso2:'1. Choose the day',libre:'Available',completo:'Full',notaPriv:'Choose a weekday, Monday to Friday. It is a request we will confirm.',fecha:'Date',hora:'Preferred time',tarde:'Afternoon (17:00)',
     privadaNota:'This is a request: the booking and payment stay pending until we confirm by email.',idiomaCata:'Tasting language',enviarPriv:'Send request',graciasTPriv:'Request sent!',graciasNotaPriv:'We will write as soon as we review it to confirm and explain how to pay. If you need anything, call +34 967 14 44 26 or WhatsApp +34 686 93 07 60.',tuReserva:'Your booking',tuSolicitud:'Your request',fechaL:'Date',horaL:'Time',visitaL:'Visit',idiomaL:'Language',adultosL:'Adults',menoresL:'Ages 6 to 17',pequesL:'Ages 0 to 5',gratis:'free',ivaInc:'VAT included',telefono_obligatorio:'',tarifas:'Private visit per adult: 2 people, €35; 3 or 4 people, €29; 5 or more, €24. VAT included.',tarifaMenores:'Ages 6 to 17: €10 (grape juice and cheese). Ages 0 to 5: free.',
     entradasT:'Do you have a gift ticket?',entradasD:'Type your ticket number: it appears next to the QR as «Entrada Nº 0002». Each ticket covers one adult. Bring it on the day of your visit.',entradasBoton:'Add',entradasEscanear:'📷 Or scan the ticket QR',
     entradaOk:n=>'Ticket no. '+n,quitar:'Remove',entradaL:'Gift tickets',
     politica:'Free cancellation and date changes up to 48 hours before the visit. After that, or if you do not show up, the full visit is charged.',
     entradaErr:{no_valida:'We could not find that ticket. Check the number printed next to the QR.',ya_usada:'That ticket has already been used or is in another booking. If you think this is a mistake, please call us.',repetida:'You have already added that ticket.',muchas:'There are more tickets than adults: increase the number of adults.'},
-    paso3:'3. Your details',personas:'Adults tasting',menores:'Ages 6 to 17',peques:'Ages 0 to 5 (free)',nombre:'Name',telefono:'Phone',email:'Email',
+    paso3:'2. How many of you?',personas:'Adults tasting',menores:'Ages 6 to 17',peques:'Ages 0 to 5 (free)',nombre:'Name',telefono:'Phone',email:'Email',
     alergias:'Allergies or intolerances (optional)',notas:'Anything else we should know? (optional)',
     mayor:'I confirm that everyone tasting wine is over 18.',
     condiciones:'I accept the <a target="_blank" href="'+POLITICA_URL+'">privacy policy</a> and the use of my data to manage the booking.',
@@ -240,6 +261,15 @@ function traducir(){
   document.querySelectorAll('.idioma button').forEach(b=>b.classList.toggle('activo', b.dataset.lang===lang));
   document.querySelectorAll('[data-precios]').forEach(d=>d.innerHTML=tablaPrecios(d.dataset.precios,0,0,0));
   pintarSabados(); pintarExperiencias(); pintarPersonas(); resumen(); if(typeof pintarEntradas==='function') pintarEntradas();
+  pintarTipo();
+}
+function pintarTipo(){
+  const L=T[lang], priv=estado.tipo==='privada';
+  $('cambiarTipo').textContent = priv ? L.aGrupo : L.aPrivada;
+  const e=estado.experiencias[0]||{tarifas_privada:[{hasta:2,precio:35},{hasta:4,precio:29},{hasta:null,precio:24}]};
+  const t=e.tarifas_privada||[]; const tr=n=>(t.find(x=>x.hasta==null||n<=x.hasta)||{}).precio;
+  $('tarifasPriv').innerHTML = '<strong>'+L.tarifasPrivT+'</strong><div><span>'+L.p2+'</span><b>'+tr(2)+' €</b></div><div><span>'+L.p34+'</span><b>'+tr(3)+' €</b></div><div><span>'+L.p5+'</span><b>'+tr(5)+' €</b></div>';
+  $('tarifasPriv').classList.toggle('oculto', !priv);
 }
 
 function fechaLarga(iso){
@@ -354,7 +384,11 @@ function precioAdulto(e,tipo,n){
   return e.precio_persona!=null?Number(e.precio_persona):null;
 }
 
-function mostrarDatos(){ $('bloqueDatos').classList.remove('oculto'); resumen(); }
+function mostrarDatos(){
+  const nuevo=$('bloqueDatos').classList.contains('oculto');
+  $('bloqueDatos').classList.remove('oculto'); resumen();
+  if(nuevo) setTimeout(()=>$('bloqueDatos').scrollIntoView({behavior:'smooth',block:'start'}),120);
+}
 
 function resumen(){
   const r=$('resumen'); const e=estado.experiencia; if(!e){ r.innerHTML=''; return; }
@@ -386,8 +420,14 @@ document.querySelectorAll('[data-tipo]').forEach(b=>b.onclick=()=>{
   $('bloqueFecha').classList.remove('oculto');
   $('bloquePrivada').classList.add('oculto');
   $('bloqueDatos').classList.add('oculto');
-  pintarExperiencias(); pintarSabados(); pintarPersonas();
+  $('bloqueTusDatos').classList.add('oculto'); $('continuar').classList.remove('oculto');
+  pintarExperiencias(); pintarSabados(); pintarPersonas(); pintarTipo();
 });
+$('cambiarTipo').onclick=()=>document.querySelector('[data-tipo="'+(estado.tipo==='privada'?'compartida':'privada')+'"]').click();
+$('continuar').onclick=()=>{
+  $('bloqueTusDatos').classList.remove('oculto'); $('continuar').classList.add('oculto');
+  setTimeout(()=>$('bloqueTusDatos').scrollIntoView({behavior:'smooth',block:'start'}),80);
+};
 document.querySelectorAll('.idioma button').forEach(b=>b.onclick=()=>{ lang=b.dataset.lang; traducir(); });
 ['personas','menores','peques'].forEach(id=>$(id).addEventListener('change',()=>{pintarPersonas();resumen();}));
 $('hora').addEventListener('change',resumen);
@@ -466,12 +506,11 @@ async function cargar(){
   // Enlace directo a una fecha de grupo: reservas/?fecha=2026-12-05
   const fParam=new URLSearchParams(location.search).get('fecha');
   if(fParam && (estado.sabados||[]).some(x=>x.fecha===fParam && x.plazas_libres>0)){
-    document.querySelector('[data-tipo="compartida"]').click();
+    if(estado.tipo!=='compartida') document.querySelector('[data-tipo="compartida"]').click();
     const dm=new Date(fParam+'T12:00:00'); estado.mes=new Date(dm.getFullYear(),dm.getMonth(),1,12); elegirDia(fParam);
-    setTimeout(()=>$('bloqueFecha').scrollIntoView({behavior:'smooth',block:'start'}),150);
   }
 }
-traducir(); cargar();
+traducir(); document.querySelector('[data-tipo="compartida"]').click(); cargar();
 </script>
 <script src="escaner.js"></script>
 </body>
