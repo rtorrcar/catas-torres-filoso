@@ -527,10 +527,10 @@ async function pintarSabados(){
   await cargarSesiones();
   if(!$('icsUrl').value){ try{ const t=await api('/rest/v1/ajustes?select=valor&clave=eq.ics_token'); if(t[0]) $('icsUrl').value=SUPABASE_URL+'/functions/v1/calendario-reservas?token='+t[0].valor; }catch(e){} }
   const privadas=await api('/rest/v1/reservas?select=*,clientes(nombre,telefono)&tipo=eq.privada&fecha=gte.'+hoyISO()+'&estado=in.(solicitada,confirmada)&order=fecha,hora');
-  const tarjetaPrivada=r=>{ const cl=r.clientes||{};
+  const tarjetaPrivada=r=>{ reservasCache[r.id]=reservasCache[r.id]||r; const cl=r.clientes||{};
     return `<div class="tarjeta" style="border-left:5px solid var(--barro)"><strong style="text-transform:capitalize">${fechaLarga(r.fecha)} · ${(r.hora||'').slice(0,5)}</strong> · Visita privada <span class="badge ${r.estado}">${r.estado==='solicitada'?'pendiente de aceptar':'confirmada'}</span>
       <div><strong>${esc(cl.nombre)}</strong> · ${r.personas} adultos${r.menores?' + '+r.menores+' menores':''}${r.peques?' + '+r.peques+' peques':''} · cata en ${r.idioma_cata==='en'?'inglés':'español'}${r.precio_total!=null?' · '+r.precio_total+' €':''}</div>
-      <div class="acciones">${r.estado==='solicitada'?`<button class="fuerte" onclick="aceptarReserva(${r.id}).then(pintarSabados)">Aceptar</button><button onclick="if(confirm('¿Rechazar esta solicitud?'))actualizar(${r.id},{estado:'cancelada'}).then(pintarSabados)">Rechazar</button>`:''}${cl.telefono?`<a href="tel:${esc(cl.telefono)}">Llamar</a>`:''}</div></div>`; };
+      <div class="acciones">${r.estado==='solicitada'?`<button class="fuerte" onclick="aceptarReserva(${r.id}).then(pintarSabados)">✓ Aceptar solicitud</button><button onclick="if(confirm('¿Rechazar esta solicitud?'))actualizar(${r.id},{estado:'cancelada'}).then(pintarSabados)">Rechazar</button>`:''}${cl.telefono?`<a href="tel:${esc(cl.telefono)}">Llamar</a>`:''}</div></div>`; };
   const tarjetaSesion=s=>{
     const ocup=(s.reservas||[]).filter(r=>['solicitada','confirmada','asistida'].includes(r.estado)).reduce((a,r)=>a+r.personas+r.menores+r.peques,0);
     const adultos=(s.reservas||[]).filter(r=>['solicitada','confirmada','asistida'].includes(r.estado)).reduce((a,r)=>a+r.personas,0);
@@ -570,7 +570,17 @@ async function enviarConfirmacionPreguntando(id){
   alert(e.ok?'Confirmación enviada a '+e.para:'No se ha podido enviar: '+textoErrorCorreo(e));
 }
 async function aceptarReserva(id){
+  const r=reservasCache[id]||{};
+  const falta=Number(r.precio_total||0)-Number(r.importe_pagado||0);
   await actualizar(id,{estado:'confirmada',confirmada_at:new Date().toISOString()});
+  if(r.tipo==='privada' && falta>0 && !r.pagado){
+    // Primero: «tu fecha está disponible, paga aquí». La confirmación sale sola cuando pague.
+    if(confirm('Solicitud aceptada.\n\n¿Enviar al cliente el correo de «Tu fecha está disponible» con el enlace para pagar '+falta.toFixed(2).replace('.00','')+' €?\n\nCuando pague, le llegará solo el correo de confirmación con todos los detalles.')){
+      const e=await enviarCorreo({reserva_id:id,tipo:'aceptada'});
+      alert(e.ok?'Correo con el enlace de pago enviado a '+e.para:'No se ha podido enviar: '+textoErrorCorreo(e));
+    }
+    return;
+  }
   if(confirm('Reserva confirmada. ¿Enviar también la confirmación por correo al cliente?')){
     const e=await enviarCorreo({reserva_id:id,tipo:'confirmacion'});
     alert(e.ok?'Confirmación enviada a '+e.para:'No se ha podido enviar: '+textoErrorCorreo(e));

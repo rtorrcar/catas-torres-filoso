@@ -111,6 +111,22 @@ function componer(tipo: string, r: any, extra: any = {}) {
     return { asunto: en ? `New date for your visit · ${r.codigo}` : `Nueva fecha de tu visita · ${r.codigo}`, html: plantilla(p, resumen, en) };
   }
 
+  if (tipo === 'aceptada') {
+    const falta = pendienteDe(r);
+    const p = en
+      ? [`Hi ${nombre}!`,
+        `Good news: <strong>the date you asked for is available</strong>. We will be delighted to welcome you on <strong>${fecha} at ${hora}</strong>.`,
+        `To secure your private visit, please complete the payment${falta > 0 ? ` (${eur(falta)})` : ''} here:<br><br>${boton(enlacePago(r), 'Pay now')}`,
+        'As soon as we receive it, we will send you the confirmation with every detail of your visit.',
+        `<span style="font-size:16px;color:#6b645b">${POLITICA_EN}</span>`]
+      : [`¡Hola ${nombre}!`,
+        `¡Buenas noticias! <strong>Tenemos disponible la fecha que nos pediste</strong>: te esperamos el <strong>${fecha} a las ${hora}</strong>.`,
+        `Para cerrar tu visita privada, completa el pago${falta > 0 ? ` (${eur(falta)})` : ''} aquí:<br><br>${boton(enlacePago(r), 'Pagar ahora')}`,
+        'En cuanto lo recibamos, te enviaremos la confirmación con todos los detalles de tu visita.',
+        `<span style="font-size:16px;color:#6b645b">${POLITICA_ES}</span>`];
+    return { asunto: en ? `Your date is available · pay to secure your visit · ${r.codigo}` : `Tu fecha está disponible · completa el pago · ${r.codigo}`, html: plantilla(p, resumen, en) };
+  }
+
   if (tipo === 'recibida') {
     const p = en
       ? [`Hi ${nombre}!`,
@@ -247,9 +263,10 @@ Deno.serve(async (req) => {
       await sb.from('correos_log').insert({ reserva_id: r.id, tipo, para: destinos.join(', '), ok: true });
       return responder({ ok: true, para: destinos.join(', ') });
     }
-    if (!['recibida', 'confirmacion', 'cambio'].includes(tipo)) return responder({ error: 'tipo_no_valido' }, 400);
-    // Las confirmaciones solo las puede pedir una administradora desde el panel
-    if (tipo === 'confirmacion' && !admin) return responder({ error: 'no_autorizado' }, 401);
+    if (!['recibida', 'confirmacion', 'cambio', 'aceptada'].includes(tipo)) return responder({ error: 'tipo_no_valido' }, 400);
+    // Las confirmaciones y aceptaciones las pide una administradora desde el panel
+    // (o el sistema, con su token, cuando se paga una visita privada ya aceptada)
+    if (['confirmacion', 'aceptada'].includes(tipo) && !admin && !tokenOk) return responder({ error: 'no_autorizado' }, 401);
 
     let q = sb.from('reservas').select('*, clientes(nombre,email,acepta_comunicaciones), sesiones(titulo_evento,duracion_min,minimo_personas)');
     q = body.reserva_id ? q.eq('id', body.reserva_id) : q.eq('codigo', String(body.codigo || ''));
@@ -262,7 +279,8 @@ Deno.serve(async (req) => {
     const m = componer(tipo, r, { antes: /^\d{4}-\d{2}-\d{2}$/.test(String(body.antes || '')) ? body.antes : null,
       antes_hora: /^\d{2}:\d{2}$/.test(String(body.antes_hora || '')) ? body.antes_hora : null });
     await transporte.sendMail({ from: `"Bodegas Torres Filoso" <${REMITE}>`, to: para, replyTo: RESPONDER_A, subject: m.asunto, html: m.html, text: aTexto(m.html) });
-    if (tipo !== 'cambio') await sb.from('reservas').update(tipo === 'recibida' ? { recibida_enviada_at: new Date().toISOString() } : { confirmacion_enviada_at: new Date().toISOString() }).eq('id', r.id);
+    const marca: Record<string, string> = { recibida: 'recibida_enviada_at', confirmacion: 'confirmacion_enviada_at', aceptada: 'aceptada_enviada_at' };
+    if (marca[tipo]) await sb.from('reservas').update({ [marca[tipo]]: new Date().toISOString() }).eq('id', r.id);
     await sb.from('correos_log').insert({ reserva_id: r.id, tipo, para, ok: true });
     return responder({ ok: true, para });
   } catch (e: any) {
