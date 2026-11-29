@@ -175,7 +175,7 @@ function avisoBodega(r: any, body: any) {
   const cambio = body.evento === 'cambio';
   const privada = r.tipo === 'privada';
   const titulo = cambio ? '📅 Cambio de fecha' : privada ? '🍷 Nueva solicitud de visita privada' : `🍷 Nueva reserva${ev ? ' · ' + ev : ''}`;
-  const asunto = `${titulo}: ${c.nombre || ''} · ${n} pers. · ${fechaCorta(r.fecha)} ${hora}${privada ? '' : ' · ' + pagoTxt}`;
+  const asunto = `${fechaCorta(r.fecha)} ${hora} · ${titulo}: ${c.nombre || ''} · ${n} pers.${privada ? '' : ' · ' + pagoTxt}`;
   const intro = cambio ? 'Un cliente ha cambiado él mismo la fecha de su reserva desde su enlace.'
     : privada ? 'Ha entrado una solicitud de visita privada. Tienes que aceptarla (o rechazarla) en el panel; hasta entonces no paga.'
     : 'Ha entrado una reserva nueva desde la web.';
@@ -187,7 +187,6 @@ function avisoBodega(r: any, body: any) {
     ['Teléfono', c.telefono || '—'],
     ['Correo', c.email && !String(c.email).endsWith('.local') ? c.email : '—'],
     ...(antes ? [['Fecha anterior', antes] as [string, string]] : []),
-    [cambio ? 'Fecha nueva' : 'Fecha', `${fechaLarga(r.fecha, false)} · ${hora}`],
     ['Visita', ev ? ev : privada ? `Visita privada · cata en ${r.idioma_cata === 'en' ? 'inglés' : 'español'}` : 'Cata en grupo'],
     ['Personas', `${r.personas} adultos${r.menores ? ` + ${r.menores} de 6 a 17` : ''}${r.peques ? ` + ${r.peques} de 0 a 5` : ''}`],
     ...(r.precio_total != null ? [['Total', eur(total)] as [string, string]] : []),
@@ -202,7 +201,9 @@ function avisoBodega(r: any, body: any) {
   const tabla = filas.map(([a, b]) => `<tr><td style="padding:7px 12px 7px 0;border-bottom:1px solid #e5dccd;color:#6b645b;vertical-align:top">${esc(a)}</td><td style="padding:7px 0;border-bottom:1px solid #e5dccd;font-weight:700">${esc(b)}</td></tr>`).join('');
   const html = `<!DOCTYPE html><html><body style="margin:0;background:#f6f1e8;font-family:Arial,sans-serif;color:#1c1a17">
   <div style="max-width:600px;margin:0 auto;padding:20px 16px"><div style="background:#fff;padding:22px;font-size:17px;line-height:1.5">
-    <p style="margin:0 0 6px;font-size:22px;font-weight:700">${esc(titulo)}</p>
+    <p style="margin:0 0 2px;font-size:15px;color:#6b645b;text-transform:uppercase;letter-spacing:1px">${cambio ? 'Fecha nueva' : 'Fecha'}</p>
+    <p style="margin:0 0 14px;font-size:28px;font-weight:700;line-height:1.2">${esc(fechaLarga(r.fecha, false))} · ${esc(hora)}</p>
+    <p style="margin:0 0 6px;font-size:20px;font-weight:700">${esc(titulo)}</p>
     <p style="margin:0 0 14px">${esc(intro)}</p>
     <table style="width:100%;border-collapse:collapse;font-size:16px;margin:0 0 18px">${tabla}</table>
     ${boton(panel, 'Abrir en el panel')}
