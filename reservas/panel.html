@@ -169,7 +169,12 @@
         <label>Alergias</label><input id="nAlergias">
         <label>Notas internas</label><textarea id="nNotas"></textarea>
         <label style="font-weight:400"><input type="checkbox" id="nConsent" style="width:auto"> Ha aceptado recibir comunicaciones (Amigo de la Bodega)</label>
-        <label style="font-weight:400"><input type="checkbox" id="nEnviar" style="width:auto"> Enviar confirmación al cliente por correo</label>
+        <label for="nEnviar">Correo al cliente</label>
+        <select id="nEnviar">
+          <option value="">No enviar nada</option>
+          <option value="aceptada">💳 Enviar enlace de pago (la confirmación le llega sola cuando pague)</option>
+          <option value="confirmacion">✉ Enviar confirmación (ya está pagada o confirmada)</option>
+        </select>
         <button class="principal" id="nGuardar">Guardar reserva</button>
         <p id="nMsg"></p>
       </div>
@@ -494,7 +499,7 @@ async function cargarReservas(){
         <button onclick="cambiarPagado(${r.id})">${r.pagado?'Pagado ✓':'Marcar pagado'}</button>
       </div>
       <div class="acciones">${r.estado!=='cancelada'?`<button onclick="enviarConfirmacionPreguntando(${r.id}).then(cargarReservas)">✉ ${r.confirmacion_enviada_at?'Reenviar':'Enviar'} confirmación</button>`:''}${enlaces(r,'conf').replace(/<a href="mailto:[^>]*>[^<]*<\/a>/,'')}${enlaces(r,'gracias')}</div>
-      ${!r.pagado&&r.precio_total>0&&r.estado!=='cancelada'&&(r.tipo==='compartida'||r.estado==='confirmada')?`<div class="acciones"><button onclick="copiarPago(${r.id})">🔗 Copiar enlace de pago</button>${waPago(r)}</div>`:''}
+      ${!r.pagado&&r.precio_total>0&&r.estado!=='cancelada'&&(r.tipo==='compartida'||r.estado==='confirmada')?`<div class="acciones"><button onclick="enviarEnlacePago(${r.id})">💳 ${r.aceptada_enviada_at?'Reenviar':'Enviar'} enlace de pago por correo</button><button onclick="copiarPago(${r.id})">🔗 Copiar enlace de pago</button>${waPago(r)}</div>`:''}
       ${r.confirmacion_enviada_at?`<div class="gris">Confirmación enviada el ${new Date(r.confirmacion_enviada_at).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</div>`:''}
     </div>`;
   }); });
@@ -590,6 +595,11 @@ async function pintarSabados(){
   const todo=sesiones.map(x=>({f:x.fecha+(x.hora||''),html:tarjetaSesion(x)})).concat(privadas.map(x=>({f:x.fecha+(x.hora||''),html:tarjetaPrivada(x)})));
   todo.sort((a,b)=>a.f<b.f?-1:a.f>b.f?1:0);
   $('listaSabados').innerHTML=todo.map(x=>x.html).join('')||'<p class="gris">No hay fechas próximas.</p>';
+}
+async function enviarEnlacePago(id){
+  const r=reservasCache[id]; const falta=r?Number(r.precio_total||0)-Number(r.importe_pagado||0):0;
+  if(!confirm('¿Enviar al cliente el correo con el enlace para pagar'+(falta>0?' '+falta.toFixed(2).replace('.00','')+' €':'')+'?\n\nNo es la confirmación: cuando pague, le llegará sola la confirmación con todos los detalles.')) return;
+  const e=await enviarCorreo({reserva_id:id,tipo:'aceptada'}); alert(e.ok?'Enlace de pago enviado a '+e.para:'No se ha podido enviar el correo ('+(e.error||'')+')'); cargarReservas();
 }
 async function enviarCorreo(datos){
   try{ await sesionFresca(); const r=await fetch(SUPABASE_URL+'/functions/v1/enviar-correo',{method:'POST',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+sesion.access_token,'Content-Type':'application/json'},body:JSON.stringify(datos)});
@@ -721,8 +731,9 @@ $('nGuardar').onclick=async()=>{
     importe_pagado:$('nPagado').value, cupon:$('nCupon').value.trim(),
     entradas:$('nEntradas').value.split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean)};
   try{ const r=await api('/rest/v1/rpc/crear_reserva_admin',{method:'POST',body:JSON.stringify({p})}); $('nMsg').innerHTML='<strong>Guardada: '+r.codigo+' · '+r.total+' €'+(r.entradas?' · '+r.entradas+' entrada(s) regalo':'')+'</strong>';
-    if($('nEnviar').checked){ const e=await enviarCorreo({codigo:r.codigo,tipo:'confirmacion'}); $('nMsg').innerHTML+= e.ok?' · confirmación enviada a '+esc(e.para):' · <span class="error">no se ha podido enviar el correo ('+esc(e.error||'')+')</span>'; }
-    $('nEnviar').checked=false;
+    const tipoCorreo=$('nEnviar').value;
+    if(tipoCorreo){ const e=await enviarCorreo({codigo:r.codigo,tipo:tipoCorreo}); const que=tipoCorreo==='aceptada'?'enlace de pago enviado a ':'confirmación enviada a '; $('nMsg').innerHTML+= e.ok?' · '+que+esc(e.para):' · <span class="error">no se ha podido enviar el correo ('+esc(e.error||'')+')</span>'; }
+    $('nEnviar').value='';
     ['nNombre','nEmail','nTel','nPrecio','nPagado','nAlergias','nNotas','nEntradas','nCupon'].forEach(i=>$(i).value=''); }
   catch(e){ $('nMsg').innerHTML='<span class="error">'+esc(e.message)+'</span>'; }
 };

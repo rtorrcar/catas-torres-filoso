@@ -130,6 +130,23 @@ function componer(tipo: string, r: any, extra: any = {}) {
     return { asunto: en ? `About your visit request · other dates for you · ${r.codigo}` : `Sobre tu solicitud de visita · te proponemos otras fechas · ${r.codigo}`, html: plantilla(p, res, en) };
   }
 
+  if (tipo === 'aceptada' && r.tipo !== 'privada') {
+    // Reserva de grupo o evento que mete la bodega a mano: primero el enlace de pago, la confirmación llega sola al pagar
+    const falta = pendienteDe(r);
+    const que = ev ? (en ? `<strong>${ev}</strong>` : `<strong>${ev}</strong>`) : (en ? 'our group tasting' : 'nuestra cata en grupo');
+    const p = en
+      ? [`Hi ${nombre}!`,
+        `We have saved your place for ${que} on <strong>${fecha} at ${hora}</strong>.`,
+        `To confirm your booking, please complete the payment${falta > 0 ? ` (${eur(falta)})` : ''} here:<br><br>${boton(enlacePago(r), 'Pay now')}`,
+        'As soon as we receive it, we will send you the confirmation with every detail of your visit.',
+        `<span style="font-size:16px;color:#6b645b">${POLITICA_EN}</span>`]
+      : [`¡Hola ${nombre}!`,
+        `Te hemos guardado tu plaza para ${que} del <strong>${fecha} a las ${hora}</strong>.`,
+        `Para confirmar tu reserva, completa el pago${falta > 0 ? ` (${eur(falta)})` : ''} aquí:<br><br>${boton(enlacePago(r), 'Pagar ahora')}`,
+        'En cuanto lo recibamos, te enviaremos la confirmación con todos los detalles de tu visita.',
+        `<span style="font-size:16px;color:#6b645b">${POLITICA_ES}</span>`];
+    return { asunto: en ? `Complete the payment for your visit · ${r.codigo}` : `Completa el pago de tu visita · ${r.codigo}`, html: plantilla(p, resumen, en) };
+  }
   if (tipo === 'aceptada') {
     const falta = pendienteDe(r);
     const p = en
