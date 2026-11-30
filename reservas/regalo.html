@@ -88,6 +88,17 @@
       <label for="telefono">Teléfono <small>(opcional)</small></label>
       <input id="telefono" type="tel" autocomplete="tel" maxlength="30">
 
+      <label class="check"><input type="checkbox" id="quiereFactura"><span>Necesito factura (por ejemplo, si lo compra una empresa)</span></label>
+      <div id="datosFactura" class="oculto">
+        <label for="facRazon">Nombre o razón social</label>
+        <input id="facRazon" maxlength="150" autocomplete="organization">
+        <label for="facNif">NIF / CIF</label>
+        <input id="facNif" maxlength="14" autocapitalize="characters">
+        <label for="facDir">Dirección fiscal completa</label>
+        <input id="facDir" maxlength="250" autocomplete="street-address" placeholder="Calle, número, código postal, población y provincia">
+        <p class="nota" style="margin:0">Te mandamos la factura a tu correo en unos días.</p>
+      </div>
+
       <label class="check"><input type="checkbox" id="condiciones"><span>Acepto la <a target="_blank" href="https://torresfiloso.com/politica-de-privacidad/">política de privacidad</a> y el tratamiento de mis datos para gestionar la compra.</span></label>
       <label class="check"><input type="checkbox" id="club"><span>Quiero entrar gratis en el Club de Amigos de la Bodega: acumular puntos que se convierten en regalos y descuentos exclusivos, y recibir sus novedades por correo.</span></label>
 
@@ -111,8 +122,10 @@ const SB='https://rsuhivjxudmghqrqjbub.supabase.co', KEY='sb_publishable_fodpD3-
 const $=id=>document.getElementById(id);
 let precio=24, n=1;
 const eur=v=>Number(v).toLocaleString('es-ES',{maximumFractionDigits:2})+' €';
+$('quiereFactura')&&($('quiereFactura').onchange=()=>$('datosFactura').classList.toggle('oculto',!$('quiereFactura').checked));
 const ERRORES={email_invalido:'Revisa el correo electrónico.',nombre_obligatorio:'Escribe tu nombre.',condiciones_obligatorias:'Para comprar tienes que aceptar la política de privacidad.',
   cantidad_fuera_de_rango:'Puedes comprar de 1 a 10 entradas. Si necesitas más, llámanos.',texto_demasiado_largo:'La dedicatoria es demasiado larga.',
+  factura_incompleta:'Para la factura necesitamos el nombre o razón social y la dirección fiscal completa.',nif_invalido:'Revisa el NIF o CIF: tiene que tener entre 8 y 12 letras y números.',
   demasiados_pedidos:'Has hecho varios pedidos seguidos. Si necesitas ayuda, llámanos al 967 14 44 26 o escríbenos por WhatsApp al 686 93 07 60.'};
 async function rpc(f,args){
   const r=await fetch(SB+'/rest/v1/rpc/'+f,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(args)});
@@ -140,7 +153,8 @@ $('form').onsubmit=async ev=>{
   $('pagar').disabled=true; $('pagar').textContent='Preparando el pago…';
   try{
     const p=await rpc('crear_pedido_regalo',{p:{cantidad:n,para:$('para').value,de:$('de').value,dedicatoria:$('dedicatoria').value,
-      nombre:$('nombre').value,email:$('email').value,telefono:$('telefono').value,acepta_condiciones:true,acepta_comunicaciones:$('club').checked}});
+      nombre:$('nombre').value,email:$('email').value,telefono:$('telefono').value,acepta_condiciones:true,acepta_comunicaciones:$('club').checked,
+      factura:{quiere:$('quiereFactura').checked,razon_social:$('facRazon').value,nif:$('facNif').value,direccion:$('facDir').value}}});
     const r=await pago('pagar',p.codigo,p.token);
     if(!r.ok || !r.j.url) throw new Error('general');
     irAlBanco(r.j);

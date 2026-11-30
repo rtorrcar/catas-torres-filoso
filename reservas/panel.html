@@ -814,7 +814,7 @@ async function escanearEnPuerta(){
 }
 let entradasRegalo=[];
 async function cargarEntradas(){
-  entradasRegalo=await api('/rest/v1/entradas_regalo?select=*,reservas(codigo,fecha,estado,clientes(nombre)),pedidos_regalo(id,codigo,comprador_nombre,comprador_email,para_nombre,pagado_at)&order=numero.desc');
+  entradasRegalo=await api('/rest/v1/entradas_regalo?select=*,reservas(codigo,fecha,estado,clientes(nombre)),pedidos_regalo(id,codigo,comprador_nombre,comprador_email,para_nombre,pagado_at,factura)&order=numero.desc');
   const n=e=>entradasRegalo.filter(x=>x.estado===e).length;
   const web=entradasRegalo.filter(x=>x.origen==='web').length;
   $('resumenEntradas').innerHTML=`<strong>${entradasRegalo.length} entradas</strong>${web?` (${web} vendidas online)`:''} · ${n('libre')} sin usar · ${n('reservada')} con fecha reservada · ${n('usada')} usadas${n('anulada')?' · '+n('anulada')+' anuladas':''}
@@ -829,7 +829,7 @@ function pintarEntradasRegalo(){
   $('listaEntradas').innerHTML='<table><tr><th>Nº</th><th>Código</th><th>Estado</th><th>Reserva</th><th></th></tr>'+lista.map(e=>{
     const r=e.reservas, pd=e.pedidos_regalo;
     const cad=e.valida_hasta&&e.estado==='libre'?(new Date(e.valida_hasta+'T23:59')<new Date()?' · <b class="error">caducada</b>':' · hasta '+new Date(e.valida_hasta+'T12:00').toLocaleDateString('es-ES')):'';
-    const compra=pd?`<div class="gris">🛒 Online: ${esc(pd.comprador_nombre)}${pd.para_nombre?' → para '+esc(pd.para_nombre):''}${cad} <button onclick="reenviarVale(${pd.id},'${esc(pd.comprador_email)}')">Reenviar vale</button></div>`:(cad?`<div class="gris">${cad.slice(3)}</div>`:'');
+    const compra=pd?`<div class="gris">🛒 Online: ${esc(pd.comprador_nombre)}${pd.para_nombre?' → para '+esc(pd.para_nombre):''}${cad}${pd.factura?` · <b>🧾 Factura: ${esc(pd.factura.razon_social)} · ${esc(pd.factura.nif)} · ${esc(pd.factura.direccion)}</b>`:''} · ${esc(pd.codigo)} <button onclick="reenviarVale(${pd.id},'${esc(pd.comprador_email)}')">Reenviar vale</button></div>`:(cad?`<div class="gris">${cad.slice(3)}</div>`:'');
     return `<tr><td><b>${String(e.numero).padStart(4,'0')}</b></td><td>${esc(e.codigo)}${compra}</td><td>${txt[e.estado]||e.estado}</td>
       <td>${r?esc(r.codigo)+' · '+esc((r.clientes||{}).nombre||'')+' · '+fechaLarga(r.fecha):(e.estado==='usada'&&e.usada_at?'Usada el '+new Date(e.usada_at).toLocaleDateString('es-ES'):'')}</td>
       <td>${e.estado==='libre'?`<button onclick="cambiarEntrada(${e.numero},'anulada')">Anular</button>`:e.estado==='anulada'?`<button onclick="cambiarEntrada(${e.numero},'libre')">Reactivar</button>`:e.estado==='usada'?'':`<button onclick="cambiarEntrada(${e.numero},'usada')">Marcar usada</button>`}</td></tr>`;
