@@ -814,10 +814,11 @@ async function escanearEnPuerta(){
 }
 let entradasRegalo=[];
 async function cargarEntradas(){
-  entradasRegalo=await api('/rest/v1/entradas_regalo?select=*,reservas(codigo,fecha,estado,clientes(nombre))&order=numero');
+  entradasRegalo=await api('/rest/v1/entradas_regalo?select=*,reservas(codigo,fecha,estado,clientes(nombre)),pedidos_regalo(id,codigo,comprador_nombre,comprador_email,para_nombre,pagado_at)&order=numero.desc');
   const n=e=>entradasRegalo.filter(x=>x.estado===e).length;
-  $('resumenEntradas').innerHTML=`<strong>${entradasRegalo.length} entradas</strong> · ${n('libre')} sin usar · ${n('reservada')} con fecha reservada · ${n('usada')} usadas${n('anulada')?' · '+n('anulada')+' anuladas':''}
-    <p class="gris">Quien tenga una entrada reserva en la web poniendo su número (Nº 0002) o escaneando el QR. Cada entrada vale por un adulto. El día de la cata no hace falta apuntar nada: al pulsar «Ha venido» sus entradas quedan como usadas. Si quieres comprobar una entrada al momento, escanéala. Si alguien la pierde, búscala y pulsa «Anular».</p>`;
+  const web=entradasRegalo.filter(x=>x.origen==='web').length;
+  $('resumenEntradas').innerHTML=`<strong>${entradasRegalo.length} entradas</strong>${web?` (${web} vendidas online)`:''} · ${n('libre')} sin usar · ${n('reservada')} con fecha reservada · ${n('usada')} usadas${n('anulada')?' · '+n('anulada')+' anuladas':''}
+    <p class="gris">Las entradas regalo también se venden online en <a href="https://reservas.torresfiloso.com/reservas/regalo.html" target="_blank">reservas.torresfiloso.com/reservas/regalo.html</a>: al pagar, al comprador le llega el vale en PDF y aquí aparecen solas (desde el Nº 1001). Quien tenga una entrada reserva en la web escaneando el QR. Cada entrada vale por un adulto. El día de la cata no hace falta apuntar nada: al pulsar «Ha venido» sus entradas quedan como usadas. Si quieres comprobar una entrada al momento, escanéala. Si alguien la pierde, búscala y pulsa «Anular».</p>`;
   pintarEntradasRegalo();
 }
 function pintarEntradasRegalo(){
@@ -826,11 +827,19 @@ function pintarEntradasRegalo(){
   const txt={libre:'Sin usar',reservada:'Reservada',usada:'Usada',anulada:'Anulada'};
   const lista0=lista;
   $('listaEntradas').innerHTML='<table><tr><th>Nº</th><th>Código</th><th>Estado</th><th>Reserva</th><th></th></tr>'+lista.map(e=>{
-    const r=e.reservas;
-    return `<tr><td><b>${String(e.numero).padStart(4,'0')}</b></td><td>${esc(e.codigo)}</td><td>${txt[e.estado]||e.estado}</td>
+    const r=e.reservas, pd=e.pedidos_regalo;
+    const cad=e.valida_hasta&&e.estado==='libre'?(new Date(e.valida_hasta+'T23:59')<new Date()?' · <b class="error">caducada</b>':' · hasta '+new Date(e.valida_hasta+'T12:00').toLocaleDateString('es-ES')):'';
+    const compra=pd?`<div class="gris">🛒 Online: ${esc(pd.comprador_nombre)}${pd.para_nombre?' → para '+esc(pd.para_nombre):''}${cad} <button onclick="reenviarVale(${pd.id},'${esc(pd.comprador_email)}')">Reenviar vale</button></div>`:(cad?`<div class="gris">${cad.slice(3)}</div>`:'');
+    return `<tr><td><b>${String(e.numero).padStart(4,'0')}</b></td><td>${esc(e.codigo)}${compra}</td><td>${txt[e.estado]||e.estado}</td>
       <td>${r?esc(r.codigo)+' · '+esc((r.clientes||{}).nombre||'')+' · '+fechaLarga(r.fecha):(e.estado==='usada'&&e.usada_at?'Usada el '+new Date(e.usada_at).toLocaleDateString('es-ES'):'')}</td>
       <td>${e.estado==='libre'?`<button onclick="cambiarEntrada(${e.numero},'anulada')">Anular</button>`:e.estado==='anulada'?`<button onclick="cambiarEntrada(${e.numero},'libre')">Reactivar</button>`:e.estado==='usada'?'':`<button onclick="cambiarEntrada(${e.numero},'usada')">Marcar usada</button>`}</td></tr>`;
   }).join('')+'</table>';
+}
+async function reenviarVale(pedido,email){
+  if(!confirm('¿Volver a enviar el vale en PDF a '+email+'?')) return;
+  try{ await sesionFresca(); const r=await fetch(SUPABASE_URL+'/functions/v1/entradas-regalo',{method:'POST',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+sesion.access_token,'Content-Type':'application/json'},body:JSON.stringify({accion:'reenviar',pedido_id:pedido})});
+    const j=await r.json().catch(()=>({})); alert(j.ok?'Vale reenviado a '+j.para:'No se ha podido reenviar el vale.'); }
+  catch(e){ alert('No se ha podido reenviar el vale.'); }
 }
 async function cambiarEntrada(numero,estado){
   const msg={anulada:'¿Anular esta entrada? Ya no se podrá usar para reservar.',libre:'¿Volver a activar esta entrada?',usada:'¿Marcar esta entrada como usada?'}[estado];

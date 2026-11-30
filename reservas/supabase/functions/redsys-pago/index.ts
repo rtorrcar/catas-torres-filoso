@@ -13,6 +13,7 @@ const cors = {
 const FUC = '164239147';
 const TERMINAL = '100';
 const PAGINA = 'https://reservas.torresfiloso.com/reservas/pagar.html';
+const PAGINA_REGALO = 'https://reservas.torresfiloso.com/reservas/regalo.html';
 const NOTIFICACION = Deno.env.get('SUPABASE_URL') + '/functions/v1/redsys-notificacion';
 const URL_TPV = {
   pruebas: 'https://sis-t.redsys.es:25443/sis/realizarPago',
@@ -33,12 +34,46 @@ function hoyMadrid() {
   return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Madrid' }).format(new Date());
 }
 
+async function formularioRedsys(pedidoId: number | null, reservaId: number | null, importeEur: number, vuelta: string, descripcion: string, titular: string, en: boolean) {
+  const { data: aj } = await sb.from('ajustes').select('valor').eq('clave', 'redsys_entorno').maybeSingle();
+  const entorno = aj?.valor === 'real' ? 'real' : 'pruebas';
+  const clave = Deno.env.get(entorno === 'real' ? 'REDSYS_CLAVE' : 'REDSYS_CLAVE_PRUEBAS');
+  if (!clave) return responder({ error: 'tpv_no_configurado' }, 500);
+  const pedido = (String(Date.now()).slice(-9) + String(Math.floor(Math.random() * 1000)).padStart(3, '0'));
+  const importe = Math.round(importeEur * 100);
+  const merchant = {
+    DS_MERCHANT_AMOUNT: String(importe), DS_MERCHANT_ORDER: pedido, DS_MERCHANT_MERCHANTCODE: FUC, DS_MERCHANT_CURRENCY: '978',
+    DS_MERCHANT_TRANSACTIONTYPE: '0', DS_MERCHANT_TERMINAL: TERMINAL, DS_MERCHANT_MERCHANTURL: NOTIFICACION,
+    DS_MERCHANT_URLOK: vuelta + '&r=ok', DS_MERCHANT_URLKO: vuelta + '&r=ko', DS_MERCHANT_MERCHANTNAME: 'Bodegas Torres Filoso',
+    DS_MERCHANT_PRODUCTDESCRIPTION: descripcion, DS_MERCHANT_TITULAR: titular.slice(0, 60),
+    DS_MERCHANT_CONSUMERLANGUAGE: en ? '002' : '001', DS_MERCHANT_PAYMETHODS: 'C',
+  };
+  const params = b64(JSON.stringify(merchant));
+  const firma = firmar(clave, pedido, params);
+  const { error } = await sb.from('pagos').insert({ reserva_id: reservaId, pedido_regalo_id: pedidoId, pedido, importe: importe / 100, entorno });
+  if (error) return responder({ error: 'no_se_pudo_iniciar' }, 500);
+  return responder({ url: URL_TPV[entorno], entorno, campos: { Ds_SignatureVersion: 'HMAC_SHA256_V1', Ds_MerchantParameters: params, Ds_Signature: firma } });
+}
+
+// Entradas regalo compradas online (códigos RG-…)
+async function pagoRegalo(codigo: string, token: string, body: any) {
+  const { data: p } = await sb.from('pedidos_regalo').select('id,codigo,token,cantidad,importe,estado,comprador_nombre,para_nombre').eq('codigo', codigo).maybeSingle();
+  if (!p || p.token !== token) return responder({ error: 'enlace_no_valido' }, 404);
+  const resumen = { codigo: p.codigo, cantidad: p.cantidad, importe: Number(p.importe), pagado: p.estado === 'pagado', estado: p.estado,
+    nombre: String(p.comprador_nombre || '').trim().split(/\s+/)[0] || '', para: p.para_nombre || '' };
+  if (body.accion !== 'pagar') return responder(resumen);
+  if (p.estado !== 'pendiente') return responder({ ...resumen, error: p.estado === 'pagado' ? 'ya_pagada' : 'no_disponible' }, 409);
+  const vuelta = `${PAGINA_REGALO}?c=${encodeURIComponent(p.codigo)}&t=${token}`;
+  return await formularioRedsys(p.id, null, Number(p.importe), vuelta, `Entradas regalo ${p.codigo}`, String(p.comprador_nombre || ''), false);
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return responder({ error: 'metodo' }, 405);
   const body = await req.json().catch(() => ({}));
   const codigo = String(body.codigo || '').toUpperCase().trim();
   const token = String(body.token || '').trim();
+  if (/^RG-[A-F0-9]{6}$/.test(codigo) && /^[a-f0-9]{32}$/.test(token)) return await pagoRegalo(codigo, token, body);
   if (!/^TF-[A-F0-9]{6}$/.test(codigo) || !/^[a-f0-9]{32}$/.test(token)) return responder({ error: 'enlace_no_valido' }, 400);
 
   const { data: r } = await sb.from('reservas')

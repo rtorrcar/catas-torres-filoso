@@ -62,6 +62,11 @@ Deno.serve(async (req) => {
     }
   }
 
+  // Avisos que no son de una reserva (p. ej. entradas regalo vendidas), solo desde el servidor
+  if (!body.reserva_id && body.titulo && tokenOk) {
+    titulo = String(body.titulo).slice(0, 80);
+    texto = String(body.texto || '').slice(0, 200);
+  }
   webpush.setVapidDetails('mailto:rocio@torresfiloso.com', (await secreto('vapid_public'))!, (await secreto('vapid_private'))!);
   const { data: subs } = await sb.from('push_suscripciones').select('*');
   let enviados = 0;

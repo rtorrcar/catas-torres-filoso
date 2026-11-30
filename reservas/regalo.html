@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Regala una visita con cata · Bodegas Torres Filoso</title>
+<meta name="description" content="Regala una visita con cata en Bodegas Torres Filoso, Villarrobledo: tinajas gigantes, 3 vinos ecológicos y quesos manchegos. Recibes al momento un vale en PDF para imprimir.">
+<meta property="og:title" content="Regala una visita con cata en Bodegas Torres Filoso">
+<meta property="og:description" content="Un regalo que se recuerda: visita entre tinajas gigantes, cata de 3 vinos ecológicos y quesos manchegos. Vale en PDF al momento.">
+<meta property="og:image" content="https://reservas.torresfiloso.com/reservas/regalo/foto-vale.jpg">
+<meta name="theme-color" content="#1c1a17">
+<link rel="icon" href="icono-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--tinta:#1c1a17;--papel:#f6f1e8;--barro:#a5532f;--barro-claro:#f1e2d6;--gris:#6b645b;--linea:#d9cfbf;--ok:#2f6b3a;--error:#a12d2d}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--papel);color:var(--tinta);font-family:Inter,system-ui,sans-serif;font-size:19px;line-height:1.55}
+  main{max-width:640px;margin:0 auto;padding:22px 20px 60px}
+  .logo{display:block;margin:0 auto 10px;height:120px}
+  h1{font-family:'Playfair Display',serif;font-size:36px;line-height:1.2;margin:10px 0 14px;text-align:center}
+  h2{font-family:'Playfair Display',serif;font-size:26px;margin:30px 0 8px}
+  .foto{display:block;width:100%;height:auto;margin:10px 0 16px}
+  .incluye{background:#fff;border:1px solid var(--linea);padding:16px 20px;margin:16px 0}
+  .incluye li{margin:4px 0}
+  label{display:block;font-weight:600;margin:16px 0 6px}
+  label small{font-weight:400;color:var(--gris)}
+  input,textarea{width:100%;font:inherit;padding:13px 14px;border:2px solid var(--linea);border-radius:0;background:#fff}
+  input:focus,textarea:focus{outline:none;border-color:var(--barro)}
+  textarea{min-height:90px;resize:vertical}
+  .cantidad{display:flex;align-items:center;gap:14px;margin-top:6px}
+  .cantidad button{width:54px;height:54px;margin:0;padding:0;font-size:28px;background:#fff;color:var(--tinta);border:2px solid var(--linea)}
+  .cantidad output{font-size:30px;font-weight:700;min-width:40px;text-align:center}
+  .check{display:flex;gap:12px;align-items:flex-start;font-weight:400;font-size:17px}
+  .check input{width:22px;height:22px;flex:0 0 auto;margin-top:3px}
+  .caja{background:#fff;border:2px solid var(--barro);border-radius:0;padding:18px 22px;margin:22px 0 10px}
+  .total{display:flex;justify-content:space-between;font-size:26px;font-weight:700}
+  .total small{display:block;font-size:15px;font-weight:400;color:var(--gris)}
+  button.principal{width:100%;background:var(--tinta);color:#fff;border:0;border-radius:0;padding:19px;font-size:21px;font-weight:700;cursor:pointer;font-family:inherit;margin-top:10px}
+  button.principal:disabled{opacity:.6;cursor:default}
+  a.boton{display:block;text-align:center;background:var(--tinta);color:#fff;text-decoration:none;padding:18px;font-size:20px;font-weight:700;margin:14px 0}
+  .nota{color:var(--gris);font-size:16px}
+  .aviso{border-radius:0;padding:16px 18px;margin:16px 0;font-size:19px}
+  .aviso.ok{background:#e4f0e3;color:var(--ok);border:2px solid var(--ok)}
+  .aviso.ko{background:#f6e1e1;color:var(--error);border:2px solid var(--error)}
+  .aviso.info{background:var(--barro-claro);border:2px solid var(--barro)}
+  .error{color:var(--error);font-weight:600}
+  .oculto{display:none}
+</style>
+</head>
+<body>
+<main>
+  <img class="logo" src="https://torresfiloso.com/wp-content/uploads/2026/11/Logo_negro_redondo_WEB_optimizado.svg" alt="Bodegas Torres Filoso">
+
+  <section id="vistaCompra">
+    <h1>Regala una visita a la bodega</h1>
+    <img class="foto" src="regalo/foto-vale.jpg" alt="Vale regalo para una visita con cata entre las tinajas gigantes de Bodegas Torres Filoso">
+    <p>¿Buscas un regalo que se recuerde? Una mañana entre tinajas gigantes, con historia de familia y buen vino. Compras la entrada aquí y <strong>al momento te llega el vale en PDF</strong>, preparado para imprimir o reenviar por WhatsApp.</p>
+    <div class="incluye">
+      <strong>Cada entrada incluye</strong>
+      <ul>
+        <li>Visita guiada por nuestra bodega de 1921, entre tinajas de barro gigantes</li>
+        <li>Cata de 3 vinos ecológicos artesanos</li>
+        <li>Tapa de quesos manchegos locales</li>
+      </ul>
+      <span class="nota">Unas 2 horas. Válida durante 1 año para nuestras catas en grupo de los sábados a las 12:00. Quien la recibe reserva su fecha escaneando el QR del vale.</span>
+    </div>
+
+    <form id="form" novalidate>
+      <h2>Tu regalo</h2>
+      <label>¿Cuántas entradas? <small>(una por persona adulta)</small></label>
+      <div class="cantidad"><button type="button" id="menos" aria-label="Una menos">−</button><output id="cantidad">1</output><button type="button" id="mas" aria-label="Una más">+</button></div>
+
+      <label for="para">Para <small>(opcional, sale en el vale)</small></label>
+      <input id="para" maxlength="80" placeholder="Mamá y Papá">
+      <label for="de">De parte de <small>(opcional)</small></label>
+      <input id="de" maxlength="80" placeholder="Tus nombres">
+      <label for="dedicatoria">Dedicatoria <small>(opcional, máx. 300 letras)</small></label>
+      <textarea id="dedicatoria" maxlength="300" placeholder="Para que brindéis juntos entre tinajas…"></textarea>
+
+      <h2>Tus datos</h2>
+      <p class="nota" style="margin:0">Te mandamos el vale a este correo.</p>
+      <label for="nombre">Nombre y apellidos</label>
+      <input id="nombre" autocomplete="name" maxlength="120">
+      <label for="email">Correo electrónico</label>
+      <input id="email" type="email" autocomplete="email" maxlength="160">
+      <label for="telefono">Teléfono <small>(opcional)</small></label>
+      <input id="telefono" type="tel" autocomplete="tel" maxlength="30">
+
+      <label class="check"><input type="checkbox" id="condiciones"><span>Acepto la <a target="_blank" href="https://torresfiloso.com/politica-de-privacidad/">política de privacidad</a> y el tratamiento de mis datos para gestionar la compra.</span></label>
+      <label class="check"><input type="checkbox" id="club"><span>Quiero entrar gratis en el Club de Amigos de la Bodega: acumular puntos que se convierten en regalos y descuentos exclusivos, y recibir sus novedades por correo.</span></label>
+
+      <div class="caja"><div class="total"><span>Total<small>IVA incluido</small></span><span id="total">24 €</span></div></div>
+      <button class="principal" type="submit" id="pagar">Pagar y recibir el vale</button>
+      <p id="error" class="error"></p>
+      <p class="nota">Pago seguro con tarjeta a través de la pasarela del banco. ¿Prefieres que te lo preparemos nosotros? Llámanos al 967 14 44 26 o escríbenos por WhatsApp al 686 93 07 60.</p>
+    </form>
+  </section>
+
+  <section id="vistaVuelta" class="oculto">
+    <h1 id="tVuelta"></h1>
+    <div id="aviso" class="aviso"></div>
+    <a id="descargar" class="boton oculto" target="_blank" rel="noopener">Descargar el vale en PDF</a>
+    <button id="reintentar" class="principal oculto" type="button">Volver a intentar el pago</button>
+    <p class="nota" style="text-align:center"><a href="regalo.html">Regalar otra visita</a> · <a href="https://torresfiloso.com/enoturismo/">Ver la experiencia</a></p>
+  </section>
+</main>
+<script>
+const SB='https://rsuhivjxudmghqrqjbub.supabase.co', KEY='sb_publishable_fodpD3-9lvLM4N90-A6-Dg_5ffa9GIj';
+const $=id=>document.getElementById(id);
+let precio=24, n=1;
+const eur=v=>Number(v).toLocaleString('es-ES',{maximumFractionDigits:2})+' €';
+const ERRORES={email_invalido:'Revisa el correo electrónico.',nombre_obligatorio:'Escribe tu nombre.',condiciones_obligatorias:'Para comprar tienes que aceptar la política de privacidad.',
+  cantidad_fuera_de_rango:'Puedes comprar de 1 a 10 entradas. Si necesitas más, llámanos.',texto_demasiado_largo:'La dedicatoria es demasiado larga.',
+  demasiados_pedidos:'Has hecho varios pedidos seguidos. Si necesitas ayuda, llámanos al 967 14 44 26 o escríbenos por WhatsApp al 686 93 07 60.'};
+async function rpc(f,args){
+  const r=await fetch(SB+'/rest/v1/rpc/'+f,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(args)});
+  const j=await r.json().catch(()=>({})); if(!r.ok) throw new Error(Object.keys(ERRORES).find(k=>(j.message||'').includes(k))||'general'); return j;
+}
+async function pago(accion,c,t){
+  const r=await fetch(SB+'/functions/v1/redsys-pago',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({accion,codigo:c,token:t})});
+  return {ok:r.ok, j:await r.json().catch(()=>({}))};
+}
+function irAlBanco(d){
+  const f=document.createElement('form'); f.method='POST'; f.action=d.url;
+  for(const [k,v] of Object.entries(d.campos)){ const i=document.createElement('input'); i.type='hidden'; i.name=k; i.value=v; f.append(i); }
+  document.body.append(f); f.submit();
+}
+function pintarTotal(){ $('cantidad').value=n; $('cantidad').textContent=n; $('total').textContent=eur(precio*n); $('menos').disabled=n<=1; $('mas').disabled=n>=10;
+  $('pagar').textContent='Pagar '+eur(precio*n)+' y recibir '+(n>1?'los vales':'el vale'); }
+$('menos').onclick=()=>{ if(n>1){n--; pintarTotal();} };
+$('mas').onclick=()=>{ if(n<10){n++; pintarTotal();} };
+rpc('precio_entrada_regalo',{}).then(v=>{ if(Number(v)>0){ precio=Number(v); pintarTotal(); } }).catch(()=>{});
+pintarTotal();
+
+$('form').onsubmit=async ev=>{
+  ev.preventDefault(); $('error').textContent='';
+  if(!$('condiciones').checked){ $('error').textContent=ERRORES.condiciones_obligatorias; return; }
+  $('pagar').disabled=true; $('pagar').textContent='Preparando el pago…';
+  try{
+    const p=await rpc('crear_pedido_regalo',{p:{cantidad:n,para:$('para').value,de:$('de').value,dedicatoria:$('dedicatoria').value,
+      nombre:$('nombre').value,email:$('email').value,telefono:$('telefono').value,acepta_condiciones:true,acepta_comunicaciones:$('club').checked}});
+    const r=await pago('pagar',p.codigo,p.token);
+    if(!r.ok || !r.j.url) throw new Error('general');
+    irAlBanco(r.j);
+  }catch(e){ $('error').textContent=ERRORES[e.message]||'No hemos podido preparar el pago. Inténtalo en un momento o llámanos al 967 14 44 26.'; $('pagar').disabled=false; pintarTotal(); }
+};
+
+// Vuelta desde el banco
+const q=new URLSearchParams(location.search), c=(q.get('c')||'').toUpperCase(), t=q.get('t')||'';
+if(c && t){
+  $('vistaCompra').classList.add('oculto'); $('vistaVuelta').classList.remove('oculto');
+  const descarga=SB+'/functions/v1/entradas-regalo?c='+encodeURIComponent(c)+'&t='+encodeURIComponent(t);
+  const aviso=(clase,txt)=>{ $('aviso').className='aviso '+clase; $('aviso').textContent=txt; };
+  let intentos=0;
+  async function comprobar(){
+    const r=await pago('ver',c,t).catch(()=>({ok:false,j:{}}));
+    if(!r.ok){ $('tVuelta').textContent='Vaya…'; aviso('ko','Este enlace no es válido. Si has hecho un pago, escríbenos y lo revisamos.'); return; }
+    const d=r.j;
+    if(d.pagado){
+      $('tVuelta').textContent='¡Regalo hecho! 🎁';
+      aviso('ok','Gracias'+(d.nombre?', '+d.nombre:'')+'. Te hemos enviado '+(d.cantidad>1?'los vales':'el vale')+' a tu correo. También '+(d.cantidad>1?'los':'lo')+' puedes descargar aquí para imprimir o reenviar.');
+      $('descargar').href=descarga; $('descargar').textContent=d.cantidad>1?'Descargar los vales en PDF':'Descargar el vale en PDF'; $('descargar').classList.remove('oculto');
+      return;
+    }
+    if(q.get('r')==='ko'){
+      $('tVuelta').textContent='El pago no se ha completado'; aviso('ko','No se ha hecho ningún cargo. Puedes volver a intentarlo cuando quieras.');
+      $('reintentar').classList.remove('oculto'); return;
+    }
+    $('tVuelta').textContent='Un momento…'; aviso('info','Estamos confirmando tu pago con el banco.');
+    if(++intentos<20) setTimeout(comprobar,3000);
+    else aviso('info','El banco está tardando en confirmar el pago. En cuanto lo haga te llegará el vale al correo. Si en un rato no lo tienes, escríbenos.');
+  }
+  $('reintentar').onclick=async()=>{ $('reintentar').disabled=true; const r=await pago('pagar',c,t); if(r.ok && r.j.url) irAlBanco(r.j); else { $('reintentar').disabled=false; aviso('ko','No se ha podido iniciar el pago. Llámanos al 967 14 44 26.'); } };
+  comprobar();
+}
+</script>
+</body>
+</html>

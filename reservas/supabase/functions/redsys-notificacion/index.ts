@@ -69,6 +69,11 @@ Deno.serve(async (req) => {
     updated_at: new Date().toISOString(),
   }).eq('id', pago.id).neq('estado', 'pagado').select('id');
 
+  if (pagado && upd?.length && pago.pedido_regalo_id) {
+    // Entradas regalo: se crean las entradas y se mandan los vales (lo hace la base de datos)
+    await sb.rpc('registrar_pago_regalo', { p_pedido: pago.pedido_regalo_id, p_importe: Number(pago.importe) });
+    return ok();
+  }
   if (pagado && upd?.length) {
     await sb.rpc('registrar_pago', { p_reserva: pago.reserva_id, p_importe: Number(pago.importe) });
     const token = (await sb.from('secretos').select('valor').eq('clave', 'aviso_token').single()).data?.valor;
