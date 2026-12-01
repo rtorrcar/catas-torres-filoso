@@ -199,6 +199,8 @@
           <div><label>Válido hasta (opcional)</label><input id="cuHasta" type="date"></div>
           <div><label>Nº de usos máximo (vacío = sin límite)</label><input id="cuUsos" type="number" min="1"></div>
         </div>
+        <label>Vale para</label>
+        <select id="cuAplica"><option value="reservas">Reservas de visitas</option><option value="regalos">Entradas regalo (página de regalar)</option><option value="todo">Las dos cosas</option></select>
         <label>Nota interna (para quién es)</label><input id="cuDesc">
         <button class="principal" id="cuGuardar">Crear cupón</button>
         <p id="cuMsg"></p>
@@ -207,7 +209,11 @@
     </section>
 
     <section id="v-clientes" class="oculto">
-      <div class="acciones"><button class="fuerte grande" onclick="irA('entradas')">🎁 Entradas regalo</button><button class="fuerte grande" onclick="irA('cupones')">🏷️ Cupones descuento</button><button class="grande" onclick="$('cajaNuevoCliente').classList.toggle('oculto')">+ Añadir cliente</button></div>
+      <div class="acciones"><button class="fuerte grande" onclick="irA('entradas')">🎁 Entradas regalo</button><button class="fuerte grande" onclick="irA('cupones')">🏷️ Cupones descuento</button><button class="grande" onclick="$('cajaNuevoCliente').classList.toggle('oculto')">+ Añadir cliente</button><button class="fuerte grande" onclick="$('cajaEnlaces').classList.toggle('oculto')">🔗 Enlaces para compartir</button></div>
+      <div class="tarjeta oculto" id="cajaEnlaces">
+        <strong>Enlaces para compartir</strong>
+        <div id="listaEnlaces"></div>
+      </div>
       <div class="tarjeta oculto" id="cajaNuevoCliente">
         <strong>Añadir cliente</strong>
         <div class="fila">
@@ -790,11 +796,27 @@ $('eGuardar').onclick=async()=>{
   finally{ $('eGuardar').disabled=false; }
 };
 
+// ---------- Enlaces para compartir ----------
+const ENLACES=[
+  ['🍷 Reservar una visita','https://reservas.torresfiloso.com/','Reserva tu visita con cata entre tinajas gigantes en Bodegas Torres Filoso'],
+  ['🎁 Regalar una visita','https://reservas.torresfiloso.com/reservas/regalo.html','Regala una visita con cata en Bodegas Torres Filoso: te llega al momento un vale en PDF con QR'],
+  ['🏺 Página de enoturismo','https://torresfiloso.com/enoturismo/','Así es la visita a nuestra bodega de tinajas gigantes en Villarrobledo'],
+  ['🛒 Tienda online','https://torresfiloso.com/tienda-online/','Nuestros vinos ecológicos hechos en tinaja de barro'],
+  ['🎁 Regalo en la tienda','https://torresfiloso.com/producto/regalo-visita-cata-bodega/','Regala una visita con cata en Bodegas Torres Filoso'],
+];
+function pintarEnlaces(){
+  $('listaEnlaces').innerHTML=ENLACES.map(([t,u,txt],i)=>`<div style="padding:12px 0;border-bottom:1px solid #e5dccd"><b>${t}</b><br><span class="gris" style="word-break:break-all">${u}</span>
+    <div class="acciones" style="margin-top:8px"><button onclick="copiarEnlace(${i})">📋 Copiar</button><button onclick="window.open('https://wa.me/?text='+encodeURIComponent(ENLACES[${i}][2]+': '+ENLACES[${i}][1]),'_blank')">WhatsApp</button>${navigator.share?`<button onclick="compartirEnlace(${i})">Compartir…</button>`:''}</div></div>`).join('');
+}
+async function copiarEnlace(i){ const u=ENLACES[i][1]; try{ await navigator.clipboard.writeText(u); alert('Enlace copiado'); }catch(e){ prompt('Copia el enlace:',u); } }
+async function compartirEnlace(i){ const [t,u,txt]=ENLACES[i]; try{ await navigator.share({title:t,text:txt,url:u}); }catch(e){} }
+pintarEnlaces();
+
 // ---------- Cupones ----------
 async function cargarCupones(){
   const l=await api('/rest/v1/cupones?select=*&order=created_at.desc');
   $('listaCupones').innerHTML = l.length ? '<table><tr><th>Código</th><th>Descuento</th><th>Usos</th><th>Válido hasta</th><th></th></tr>'+l.map(c=>
-    `<tr><td><b>${esc(c.codigo)}</b>${c.descripcion?'<br><span class="gris">'+esc(c.descripcion)+'</span>':''}</td><td>${c.tipo==='porcentaje'?Number(c.valor)+' %':Number(c.valor)+' €'}</td>
+    `<tr><td><b>${esc(c.codigo)}</b>${c.descripcion?'<br><span class="gris">'+esc(c.descripcion)+'</span>':''}</td><td>${c.tipo==='porcentaje'?Number(c.valor)+' %':Number(c.valor)+' €'}<br><span class="gris">${({reservas:'Reservas',regalos:'🎁 Regalos',todo:'Reservas y regalos'})[c.aplica]||''}</span></td>
      <td>${c.usos}${c.usos_max?' / '+c.usos_max:''}</td><td>${c.valido_hasta?new Date(c.valido_hasta+'T12:00:00').toLocaleDateString('es-ES'):'—'}</td>
      <td><button onclick="cambiarCupon('${esc(c.codigo)}',${!c.activo})">${c.activo?'Desactivar':'Activar'}</button></td></tr>`).join('')+'</table>'
     : '<p class="gris">Todavía no hay cupones.</p>';
@@ -805,7 +827,7 @@ $('cuGuardar').onclick=async()=>{
   const codigo=$('cuCodigo').value.trim().toUpperCase().replace(/\s+/g,'');
   if(codigo.length<3){ $('cuMsg').innerHTML='<span class="error">El código tiene que tener al menos 3 letras</span>'; return; }
   try{ await api('/rest/v1/cupones',{method:'POST',body:JSON.stringify({codigo,tipo:$('cuTipo').value,valor:Number($('cuValor').value),valido_hasta:$('cuHasta').value||null,
-      usos_max:$('cuUsos').value?Number($('cuUsos').value):null,descripcion:$('cuDesc').value.trim()||null})});
+      usos_max:$('cuUsos').value?Number($('cuUsos').value):null,aplica:$('cuAplica').value,descripcion:$('cuDesc').value.trim()||null})});
     $('cuMsg').innerHTML='<strong>Cupón '+esc(codigo)+' creado ✓</strong>'; ['cuCodigo','cuHasta','cuUsos','cuDesc'].forEach(i=>$(i).value=''); cargarCupones(); }
   catch(e){ $('cuMsg').innerHTML='<span class="error">'+(/duplicate|unique/i.test(e.message)?'Ya existe un cupón con ese código':esc(e.message))+'</span>'; }
 };
