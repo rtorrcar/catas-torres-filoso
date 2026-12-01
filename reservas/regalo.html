@@ -102,6 +102,12 @@
       <label class="check"><input type="checkbox" id="condiciones"><span>Acepto la <a target="_blank" href="https://torresfiloso.com/politica-de-privacidad/">política de privacidad</a> y el tratamiento de mis datos para gestionar la compra.</span></label>
       <label class="check"><input type="checkbox" id="club"><span>Quiero entrar gratis en el Club de Amigos de la Bodega: acumular puntos que se convierten en regalos y descuentos exclusivos, y recibir sus novedades por correo.</span></label>
 
+      <p style="margin:0"><a href="#" id="verCupon" style="color:inherit">¿Tienes un cupón de descuento?</a></p>
+      <div id="cajaCupon" class="oculto">
+        <label for="cupon">Cupón</label>
+        <div style="display:flex;gap:10px"><input id="cupon" maxlength="30" autocapitalize="characters" style="text-transform:uppercase"><button type="button" id="aplicarCupon" style="border:2px solid var(--tinta);background:#fff;border-radius:0;padding:0 20px;font-size:18px;font-family:inherit;cursor:pointer">Aplicar</button></div>
+        <p class="nota" id="msgCupon" style="margin:6px 0 0"></p>
+      </div>
       <div class="caja"><div class="total"><span>Total<small>IVA incluido</small></span><span id="total">24 €</span></div></div>
       <button class="principal" type="submit" id="pagar">Pagar y recibir el vale</button>
       <p id="error" class="error"></p>
@@ -126,6 +132,7 @@ $('quiereFactura')&&($('quiereFactura').onchange=()=>$('datosFactura').classList
 const ERRORES={email_invalido:'Revisa el correo electrónico.',nombre_obligatorio:'Escribe tu nombre.',condiciones_obligatorias:'Para comprar tienes que aceptar la política de privacidad.',
   cantidad_fuera_de_rango:'Puedes comprar de 1 a 10 entradas. Si necesitas más, llámanos.',texto_demasiado_largo:'La dedicatoria es demasiado larga.',
   factura_incompleta:'Para la factura necesitamos el nombre o razón social y la dirección fiscal completa.',nif_invalido:'Revisa el NIF o CIF: tiene que tener entre 8 y 12 letras y números.',
+  cupon_no_valido:'El cupón ya no es válido. Quítalo o prueba con otro.',cupon_total_cero:'Ese cupón no se puede aplicar a esta compra. Llámanos y te ayudamos.',
   demasiados_pedidos:'Has hecho varios pedidos seguidos. Si necesitas ayuda, llámanos al 967 14 44 26 o escríbenos por WhatsApp al 686 93 07 60.'};
 async function rpc(f,args){
   const r=await fetch(SB+'/rest/v1/rpc/'+f,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(args)});
@@ -140,10 +147,24 @@ function irAlBanco(d){
   for(const [k,v] of Object.entries(d.campos)){ const i=document.createElement('input'); i.type='hidden'; i.name=k; i.value=v; f.append(i); }
   document.body.append(f); f.submit();
 }
-function pintarTotal(){ $('cantidad').value=n; $('cantidad').textContent=n; $('total').textContent=eur(precio*n); $('menos').disabled=n<=1; $('mas').disabled=n>=10;
-  $('pagar').textContent='Pagar '+eur(precio*n)+' y recibir '+(n>1?'los vales':'el vale'); }
-$('menos').onclick=()=>{ if(n>1){n--; pintarTotal();} };
-$('mas').onclick=()=>{ if(n<10){n++; pintarTotal();} };
+let cup=null;
+const totalAPagar=()=>Math.max(precio*n-(cup?cup.descuento:0),0);
+function pintarTotal(){ $('cantidad').value=n; $('cantidad').textContent=n; $('total').innerHTML=cup?'<s style="font-size:.6em;font-weight:400;opacity:.6">'+eur(precio*n)+'</s> '+eur(totalAPagar()):eur(precio*n); $('menos').disabled=n<=1; $('mas').disabled=n>=10;
+  $('pagar').textContent='Pagar '+eur(totalAPagar())+' y recibir '+(n>1?'los vales':'el vale'); }
+const MOTIVO_CUPON={no_valido:'Ese cupón no es válido para las entradas regalo.',caducado:'Ese cupón ya ha caducado.',agotado:'Ese cupón ya se ha usado.',total_cero:'Ese cupón no se puede aplicar a esta compra. Llámanos y te ayudamos.'};
+async function comprobarCupon(){
+  const c=$('cupon').value.trim(); if(!c){ cup=null; $('msgCupon').textContent=''; pintarTotal(); return; }
+  try{ const r=await rpc('comprobar_cupon_regalo',{p_codigo:c,p_cantidad:n});
+    if(r&&r.ok){ cup={codigo:r.codigo,descuento:Number(r.descuento)}; $('msgCupon').textContent='✓ Cupón '+r.codigo+' aplicado: −'+eur(r.descuento); }
+    else { cup=null; $('msgCupon').textContent=MOTIVO_CUPON[r&&r.motivo]||MOTIVO_CUPON.no_valido; } }
+  catch(e){ cup=null; $('msgCupon').textContent='No hemos podido comprobar el cupón. Inténtalo de nuevo.'; }
+  pintarTotal();
+}
+$('verCupon').onclick=e=>{ e.preventDefault(); $('cajaCupon').classList.toggle('oculto'); $('cupon').focus(); };
+$('aplicarCupon').onclick=comprobarCupon;
+$('cupon').onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); comprobarCupon(); } };
+$('menos').onclick=()=>{ if(n>1){n--; pintarTotal(); if(cup) comprobarCupon();} };
+$('mas').onclick=()=>{ if(n<10){n++; pintarTotal(); if(cup) comprobarCupon();} };
 rpc('precio_entrada_regalo',{}).then(v=>{ if(Number(v)>0){ precio=Number(v); pintarTotal(); } }).catch(()=>{});
 pintarTotal();
 
@@ -154,6 +175,7 @@ $('form').onsubmit=async ev=>{
   try{
     const p=await rpc('crear_pedido_regalo',{p:{cantidad:n,para:$('para').value,de:$('de').value,dedicatoria:$('dedicatoria').value,
       nombre:$('nombre').value,email:$('email').value,telefono:$('telefono').value,acepta_condiciones:true,acepta_comunicaciones:$('club').checked,
+      cupon:cup?cup.codigo:'',
       factura:{quiere:$('quiereFactura').checked,razon_social:$('facRazon').value,nif:$('facNif').value,direccion:$('facDir').value}}});
     const r=await pago('pagar',p.codigo,p.token);
     if(!r.ok || !r.j.url) throw new Error('general');
