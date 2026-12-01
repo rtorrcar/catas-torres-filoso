@@ -156,15 +156,15 @@ async function comprobarCupon(){
   const c=$('cupon').value.trim(); if(!c){ cup=null; $('msgCupon').textContent=''; pintarTotal(); return; }
   try{ const r=await rpc('comprobar_cupon_regalo',{p_codigo:c,p_cantidad:n});
     if(r&&r.ok){ cup={codigo:r.codigo,descuento:Number(r.descuento)}; $('msgCupon').textContent='✓ Cupón '+r.codigo+' aplicado: −'+eur(r.descuento); }
-    else { cup=null; $('msgCupon').textContent=MOTIVO_CUPON[r&&r.motivo]||MOTIVO_CUPON.no_valido; } }
+    else { cup=null; $('msgCupon').textContent=r&&r.motivo==='minimo'?'Este cupón es para comprar '+r.minimo+' entradas o más.':(MOTIVO_CUPON[r&&r.motivo]||MOTIVO_CUPON.no_valido); } }
   catch(e){ cup=null; $('msgCupon').textContent='No hemos podido comprobar el cupón. Inténtalo de nuevo.'; }
   pintarTotal();
 }
 $('verCupon').onclick=e=>{ e.preventDefault(); $('cajaCupon').classList.toggle('oculto'); $('cupon').focus(); };
 $('aplicarCupon').onclick=comprobarCupon;
 $('cupon').onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); comprobarCupon(); } };
-$('menos').onclick=()=>{ if(n>1){n--; pintarTotal(); if(cup) comprobarCupon();} };
-$('mas').onclick=()=>{ if(n<10){n++; pintarTotal(); if(cup) comprobarCupon();} };
+$('menos').onclick=()=>{ if(n>1){n--; pintarTotal(); if(cup||$('cupon').value.trim()) comprobarCupon();} };
+$('mas').onclick=()=>{ if(n<10){n++; pintarTotal(); if(cup||$('cupon').value.trim()) comprobarCupon();} };
 rpc('precio_entrada_regalo',{}).then(v=>{ if(Number(v)>0){ precio=Number(v); pintarTotal(); } }).catch(()=>{});
 pintarTotal();
 

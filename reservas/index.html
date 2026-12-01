@@ -561,6 +561,7 @@ $('aplicarCupon').onclick = async ()=>{
   const cod=$('codigoCupon').value.trim(); if(!cod) return;
   try{ const r=await api('/rest/v1/rpc/comprobar_cupon',{method:'POST',body:JSON.stringify({p_codigo:cod})});
     if(!r.ok){ estado.cupon=null; $('errorCupon').textContent=L.cuponErr[r.motivo]||L.cuponErr.no_valido; resumen(); return; }
+    if(r.minimo && Number($('personas').value) < r.minimo){ estado.cupon=null; $('errorCupon').textContent=lang==='en'?`This code is for bookings of ${r.minimo} adults or more.`:`Este cupón es para reservas de ${r.minimo} adultos o más.`; resumen(); return; }
     estado.cupon=r; $('cuponOk').textContent=L.cuponOk(r.codigo, r.tipo==='porcentaje' ? '−'+Number(r.valor)+' %' : '−'+Number(r.valor).toLocaleString('es-ES')+' €'); resumen();
   }catch(e){ $('errorCupon').textContent=L.cuponErr.no_valido; }
 };

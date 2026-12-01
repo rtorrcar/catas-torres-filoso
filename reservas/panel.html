@@ -199,6 +199,7 @@
           <div><label>Válido hasta (opcional)</label><input id="cuHasta" type="date"></div>
           <div><label>Nº de usos máximo (vacío = sin límite)</label><input id="cuUsos" type="number" min="1"></div>
         </div>
+        <label>Mínimo para usarlo (vacío = sin mínimo)</label><input id="cuMinimo" type="number" min="1" placeholder="Entradas regalo o adultos de la reserva">
         <label>Vale para</label>
         <select id="cuAplica"><option value="reservas">Reservas de visitas</option><option value="regalos">Entradas regalo (página de regalar)</option><option value="todo">Las dos cosas</option></select>
         <label>Nota interna (para quién es)</label><input id="cuDesc">
@@ -816,7 +817,7 @@ pintarEnlaces();
 async function cargarCupones(){
   const l=await api('/rest/v1/cupones?select=*&order=created_at.desc');
   $('listaCupones').innerHTML = l.length ? '<table><tr><th>Código</th><th>Descuento</th><th>Usos</th><th>Válido hasta</th><th></th></tr>'+l.map(c=>
-    `<tr><td><b>${esc(c.codigo)}</b>${c.descripcion?'<br><span class="gris">'+esc(c.descripcion)+'</span>':''}</td><td>${c.tipo==='porcentaje'?Number(c.valor)+' %':Number(c.valor)+' €'}<br><span class="gris">${({reservas:'Reservas',regalos:'🎁 Regalos',todo:'Reservas y regalos'})[c.aplica]||''}</span></td>
+    `<tr><td><b>${esc(c.codigo)}</b>${c.descripcion?'<br><span class="gris">'+esc(c.descripcion)+'</span>':''}</td><td>${c.tipo==='porcentaje'?Number(c.valor)+' %':Number(c.valor)+' €'}<br><span class="gris">${({reservas:'Reservas',regalos:'🎁 Regalos',todo:'Reservas y regalos'})[c.aplica]||''}${c.minimo?' · mínimo '+c.minimo:''}</span></td>
      <td>${c.usos}${c.usos_max?' / '+c.usos_max:''}</td><td>${c.valido_hasta?new Date(c.valido_hasta+'T12:00:00').toLocaleDateString('es-ES'):'—'}</td>
      <td><button onclick="cambiarCupon('${esc(c.codigo)}',${!c.activo})">${c.activo?'Desactivar':'Activar'}</button></td></tr>`).join('')+'</table>'
     : '<p class="gris">Todavía no hay cupones.</p>';
@@ -827,8 +828,8 @@ $('cuGuardar').onclick=async()=>{
   const codigo=$('cuCodigo').value.trim().toUpperCase().replace(/\s+/g,'');
   if(codigo.length<3){ $('cuMsg').innerHTML='<span class="error">El código tiene que tener al menos 3 letras</span>'; return; }
   try{ await api('/rest/v1/cupones',{method:'POST',body:JSON.stringify({codigo,tipo:$('cuTipo').value,valor:Number($('cuValor').value),valido_hasta:$('cuHasta').value||null,
-      usos_max:$('cuUsos').value?Number($('cuUsos').value):null,aplica:$('cuAplica').value,descripcion:$('cuDesc').value.trim()||null})});
-    $('cuMsg').innerHTML='<strong>Cupón '+esc(codigo)+' creado ✓</strong>'; ['cuCodigo','cuHasta','cuUsos','cuDesc'].forEach(i=>$(i).value=''); cargarCupones(); }
+      usos_max:$('cuUsos').value?Number($('cuUsos').value):null,aplica:$('cuAplica').value,minimo:$('cuMinimo').value?Number($('cuMinimo').value):null,descripcion:$('cuDesc').value.trim()||null})});
+    $('cuMsg').innerHTML='<strong>Cupón '+esc(codigo)+' creado ✓</strong>'; ['cuCodigo','cuHasta','cuUsos','cuDesc','cuMinimo'].forEach(i=>$(i).value=''); cargarCupones(); }
   catch(e){ $('cuMsg').innerHTML='<span class="error">'+(/duplicate|unique/i.test(e.message)?'Ya existe un cupón con ese código':esc(e.message))+'</span>'; }
 };
 
