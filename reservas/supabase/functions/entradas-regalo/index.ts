@@ -56,7 +56,7 @@ function correoComprador(p: any, e: any[]) {
   const n = e.length, nombre = esc(String(p.comprador_nombre || '').trim().split(/\s+/)[0]);
   const enlace = `${DESCARGA}?c=${encodeURIComponent(p.codigo)}&t=${p.token}`;
   const boton = `<a href="${enlace}" style="display:inline-block;background:#a5532f;color:#ffffff;text-decoration:none;font-weight:700;font-size:19px;padding:14px 30px;border-radius:0">Descargar ${n > 1 ? 'los vales' : 'el vale'}</a>`;
-  const filas = [['Pedido', p.codigo], ['Entradas', `${n} × ${eur(p.precio_unidad)}`], ['Total pagado', eur(p.importe)],
+  const filas = [['Pedido', p.codigo], ['Entradas', `${n} × ${eur(p.precio_unidad)}`], ...(Number(p.descuento) > 0 ? [['Descuento', `${p.cupon} · −${eur(p.descuento)}`]] : []), ['Total pagado', eur(p.importe)],
     ...(p.para_nombre ? [['Para', p.para_nombre]] : []), ...(p.de_nombre ? [['De parte de', p.de_nombre]] : []),
     ['Válidas hasta', fechaES(e[0]?.valida_hasta)], ['Nº de entrada', e.map((x) => String(x.numero).padStart(4, '0')).join(', ')]]
     .map(([a, b]) => `<tr><td style="padding:8px 0;border-bottom:1px solid #e5dccd;color:#6b645b">${esc(a)}</td><td style="padding:8px 0;border-bottom:1px solid #e5dccd;text-align:right;font-weight:700">${esc(b)}</td></tr>`).join('');
@@ -88,20 +88,21 @@ async function enviar(id: number, avisarBodega: boolean) {
   if (avisarBodega) {
     const { data: aj } = await sb.from('ajustes').select('valor').eq('clave', 'email_avisos').maybeSingle();
     const destinos = String(aj?.valor || RESPONDER_A).split(/[,;\s]+/).filter((x) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x));
-    const filas = [['Comprador', p.comprador_nombre], ['Correo', p.comprador_email], ['Teléfono', p.comprador_telefono || '—'],
-      ['Entradas', `${e.length} × ${eur(p.precio_unidad)} = ${eur(p.importe)}`], ['Nº de entrada', e.map((x) => String(x.numero).padStart(4, '0')).join(', ')],
+    const filas = [['Pedido', p.codigo], ['Comprador', p.comprador_nombre], ['Correo', p.comprador_email], ['Teléfono', p.comprador_telefono || '—'],
+      ['Entradas', `${e.length} × ${eur(p.precio_unidad)}`], ...(Number(p.descuento) > 0 ? [['🏷️ Cupón', `${p.cupon} · −${eur(p.descuento)}`]] : []), ['Total pagado', eur(p.importe)], ['Nº de entrada', e.map((x) => String(x.numero).padStart(4, '0')).join(', ')],
       ...(p.para_nombre ? [['Para', p.para_nombre]] : []), ...(p.de_nombre ? [['De parte de', p.de_nombre]] : []), ...(p.dedicatoria ? [['Dedicatoria', p.dedicatoria]] : []),
-      ['Válidas hasta', fechaES(e[0].valida_hasta)]]
+      ['Válidas hasta', fechaES(e[0].valida_hasta)],
+      ...(p.factura ? [['🧾 FACTURA', 'Sí, la ha pedido'], ['Razón social', p.factura.razon_social], ['NIF / CIF', p.factura.nif], ['Dirección fiscal', p.factura.direccion]] : [])]
       .map(([a, b]) => `<tr><td style="padding:7px 12px 7px 0;border-bottom:1px solid #e5dccd;color:#6b645b">${esc(a)}</td><td style="padding:7px 0;border-bottom:1px solid #e5dccd;font-weight:700">${esc(b)}</td></tr>`).join('');
     const html = `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:20px;font-size:17px"><p style="font-size:22px;font-weight:700;margin:0 0 8px">🎁 Entradas regalo vendidas</p>
       <p>Alguien ha comprado entradas regalo en la web. Ya le hemos enviado los vales en PDF; te los adjunto también.</p><table style="width:100%;border-collapse:collapse">${filas}</table></div>`;
     await transporte.sendMail({ from: `"Reservas Torres Filoso" <${REMITE}>`, to: destinos.join(', '), replyTo: p.comprador_email,
-      subject: `🎁 Entradas regalo vendidas: ${e.length} × ${eur(p.precio_unidad)} · ${p.comprador_nombre}`, html,
+      subject: `🎁 Entradas regalo vendidas: ${e.length} entrada${e.length > 1 ? 's' : ''} · ${eur(p.importe)} · ${p.comprador_nombre} · ${p.codigo}${p.factura ? ' · 🧾 PIDE FACTURA' : ''}`, html,
       attachments: [{ filename: `Vale-regalo-${p.codigo}.pdf`, content: pdf, contentType: 'application/pdf' }] }).catch(() => {});
     const token = await secreto('aviso_token');
     await fetch(Deno.env.get('SUPABASE_URL') + '/functions/v1/aviso-reserva', {
       method: 'POST', headers: { 'Content-Type': 'application/json', 'x-aviso-token': token ?? '' },
-      body: JSON.stringify({ titulo: '🎁 Entradas regalo vendidas', texto: `${p.comprador_nombre} · ${e.length} × ${eur(p.precio_unidad)}${p.para_nombre ? ' · para ' + p.para_nombre : ''}` }),
+      body: JSON.stringify({ titulo: '🎁 Entradas regalo vendidas', texto: `${p.codigo} · ${p.comprador_nombre} · ${e.length} entrada${e.length > 1 ? 's' : ''} · ${eur(p.importe)}${p.para_nombre ? ' · para ' + p.para_nombre : ''}` }),
       signal: AbortSignal.timeout(8000),
     }).catch(() => {});
   }
