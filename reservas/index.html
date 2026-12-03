@@ -64,6 +64,15 @@
   .cal-grid .d.libre.evento{background:var(--tinta);color:var(--papel)}
   .cal-grid .d.libre.evento.sel{background:var(--barro);color:#fff}
   .evento-info{background:#fff;border:2px solid var(--tinta);padding:16px 18px;margin-top:14px}
+  body.modo-evento .foto, body.modo-evento p.lead, body.modo-evento .datos-clave, body.modo-evento #notaFecha, body.modo-evento #cambiarTipo{display:none}
+  .cab-evento img{width:100%;height:auto;display:block;margin:4px 0 18px}
+  .cab-evento .datos-ev{font-size:18px;font-weight:700;margin:0 0 8px}
+  .cab-evento p{font-size:18px;line-height:1.6;margin:0 0 10px}
+  .fechas-ev{display:grid;gap:10px}
+  .fechas-ev button{background:#fff;border:2px solid var(--tinta);border-radius:0;padding:16px 18px;text-align:left;font:inherit;font-size:19px;cursor:pointer}
+  .fechas-ev button strong{display:block;font-size:21px}
+  .fechas-ev button.sel{background:var(--tinta);color:#fff}
+  .fechas-ev button:disabled{opacity:.45;cursor:default;text-decoration:line-through}
   .evento-info h3{font-family:'Playfair Display',serif;font-size:24px;margin:0 0 6px}
   .evento-info .precio-ev{font-size:20px;font-weight:700;color:var(--barro);margin:6px 0}
   .evento-info .abre{background:var(--barro-claro);padding:10px 14px;margin-top:10px;font-weight:600}
@@ -121,6 +130,7 @@
     <img class="foto" src="tinajas.jpg" srcset="tinajas-900.jpg 900w, tinajas.jpg 1600w" sizes="(max-width:760px) 100vw, 720px" alt="Bodega centenaria de tinajas gigantes de Torres Filoso">
     <p class="lead" data-t="intro"></p>
     <div class="datos-clave"><span data-t="dato1"></span><span data-t="dato2"></span><span data-t="dato3"></span></div>
+    <div id="cabEvento" class="cab-evento oculto"></div>
 
     <div class="tarjetas oculto">
       <button type="button" class="opcion" data-tipo="compartida"><strong data-t="compartidaT"></strong><span data-t="compartidaD"></span><div class="precios" data-precios="compartida"></div></button>
@@ -336,6 +346,13 @@ function diaLleno(f){ return estado.tipo==='compartida' && sesionesDia(f).length
 function pintarSabados(){ pintarCalendario(); pintarDetalle(); }
 function pintarCalendario(){
   const c=$('calendario'); if(!estado.cargado||!estado.tipo) return;
+  if(estado.slugEvento){
+    if(!estado.sabados.length){ c.innerHTML='<p>'+(lang==='en'?'This event has no dates available right now. <a href="./">See our visits</a>.':'Este evento no tiene fechas disponibles ahora mismo. <a href="./">Ver nuestras visitas</a>.')+'</p>'; return; }
+    c.className='fechas-ev';
+    c.innerHTML=estado.sabados.map(s=>'<button type="button" data-dia="'+s.fecha+'" class="'+(estado.diaSel===s.fecha?'sel':'')+'"'+(s.plazas_libres<1?' disabled':'')+'><strong>'+fechaLarga(s.fecha)+' · '+s.hora.slice(0,5)+'</strong>'+(s.plazas_libres<1?(lang==='en'?'Sold out':'Completo'):(lang==='en'?(s.plazas_libres===1?'1 place left':s.plazas_libres+' places left'):(s.plazas_libres===1?'Queda 1 plaza':'Quedan '+s.plazas_libres+' plazas')))+'</button>').join('');
+    c.querySelectorAll('[data-dia]').forEach(b=>b.onclick=()=>elegirDia(b.dataset.dia));
+    return;
+  }
   $('notaFecha').textContent = estado.tipo==='compartida' ? T[lang].notaGrupo : T[lang].notaPriv;
   if(estado.tipo==='compartida' && !estado.sabados.some(s=>s.plazas_libres>0)){ c.innerHTML='<p>'+T[lang].sinSabados+'</p>'; return; }
   if(!estado.mes){
@@ -380,14 +397,15 @@ function pintarDetalle(){
   if(!estado.diaSel || estado.tipo!=='compartida') return;
   const L=T[lang];
   sesionesDia(estado.diaSel).forEach(s=>{
+    if(s.evento && estado.slugEvento && reservable(s)) return; // en la página del evento, la fecha ya se elige con su botón
     if(s.evento){
       // Evento especial: ficha con su información, apertura programada y preventa
       const d=document.createElement('div'); d.className='evento-info';
       const eurE=v=>Number(v).toLocaleString('es-ES',{maximumFractionDigits:2})+' €';
-      const h3=document.createElement('h3'); h3.textContent=s.evento; d.append(h3);
+      if(!estado.slugEvento){ const h3=document.createElement('h3'); h3.textContent=s.evento; d.append(h3); }
       const info=document.createElement('div'); info.textContent=fechaLarga(s.fecha)+' · '+s.hora.slice(0,5)+(s.duracion_min?' · '+L.evDura(s.duracion_min):'')+(s.solo_adultos?' · '+L.soloAdultos:''); d.append(info);
       const pr=document.createElement('div'); pr.className='precio-ev'; pr.textContent=Number(s.precio)>0?eurE(s.precio)+' '+L.porPersona:L.gratisEv; d.append(pr);
-      if(s.descripcion){ const ds=document.createElement('p'); ds.className='nota'; ds.textContent=s.descripcion; d.append(ds); }
+      if(s.descripcion && !estado.slugEvento){ const ds=document.createElement('p'); ds.className='nota'; ds.textContent=s.descripcion; d.append(ds); }
       if(s.plazas_libres<1){ const ll=document.createElement('div'); ll.className='abre'; ll.textContent=L.lleno; d.append(ll); }
       else if(!reservable(s)){
         const ab=new Date(s.abre_at); const fAb=ab.toLocaleDateString(lang==='en'?'en-GB':'es-ES',{weekday:'long',day:'numeric',month:'long'}); const hAb=ab.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
@@ -538,7 +556,7 @@ $('continuar').onclick=()=>{
   $('bloqueTusDatos').classList.remove('oculto'); $('continuar').classList.add('oculto');
   setTimeout(()=>$('bloqueTusDatos').scrollIntoView({behavior:'smooth',block:'start'}),80);
 };
-document.querySelectorAll('.idioma button').forEach(b=>b.onclick=()=>{ lang=b.dataset.lang; traducir(); });
+document.querySelectorAll('.idioma button').forEach(b=>b.onclick=()=>{ lang=b.dataset.lang; traducir(); if(estado.slugEvento){ montarEvento(); pintarCalendario(); } });
 ['personas','menores','peques'].forEach(id=>$(id).addEventListener('change',()=>{pintarPersonas();resumen();}));
 $('hora').addEventListener('change',()=>{ document.querySelectorAll('[data-hora]').forEach(b=>b.classList.toggle('sel',b.dataset.hora===$('hora').value)); pintarFechaElegida(); resumen(); });
 document.querySelectorAll('[data-hora]').forEach(b=>b.onclick=()=>{ $('hora').value=b.dataset.hora; $('hora').dispatchEvent(new Event('change')); });
@@ -622,12 +640,30 @@ $('enviar').onclick = async ()=>{
 
 async function recargarFechas(){
   try{ const hasta=new Date(Date.now()+120*864e5).toISOString().slice(0,10);
-    estado.sabados=await api('/rest/v1/rpc/disponibilidad',{method:'POST',body:JSON.stringify({p_desde:new Date().toISOString().slice(0,10),p_hasta:hasta,p_codigo:estado.codigoPreventa||null})});
+    estado.sabados=filtrarEvento(await api('/rest/v1/rpc/disponibilidad',{method:'POST',body:JSON.stringify({p_desde:new Date().toISOString().slice(0,10),p_hasta:hasta,p_codigo:estado.codigoPreventa||null})}));
     if(estado.sesion) estado.sesion=estado.sabados.find(x=>x.sesion_id===estado.sesion.sesion_id)||null;
     pintarSabados();
   }catch(e){}
 }
 estado.codigoPreventa=new URLSearchParams(location.search).get('preventa')||'';
+estado.slugEvento=(new URLSearchParams(location.search).get('evento')||'').toLowerCase().replace(/[^a-z0-9-]/g,'');
+function filtrarEvento(lista){ return estado.slugEvento ? (lista||[]).filter(x=>x.slug===estado.slugEvento) : lista; }
+function montarEvento(){
+  if(!estado.slugEvento) return;
+  document.body.classList.add('modo-evento');
+  const ev=estado.sabados[0]; const h1=document.querySelector('h1[data-t="titulo"],h1'); 
+  if(!ev){ if(h1){ h1.removeAttribute('data-t'); h1.textContent=lang==='en'?'Special event':'Evento especial'; } return; }
+  if(h1){ h1.removeAttribute('data-t'); h1.textContent=ev.evento; }
+  document.title=ev.evento+' · Bodegas Torres Filoso';
+  const cab=$('cabEvento'); cab.innerHTML=''; cab.classList.remove('oculto');
+  if(ev.imagen){ const im=document.createElement('img'); im.src=ev.imagen; im.alt=ev.evento; cab.append(im); }
+  const dt=document.createElement('div'); dt.className='datos-ev';
+  const eurE=v=>Number(v).toLocaleString('es-ES',{maximumFractionDigits:2})+' €';
+  dt.textContent=[Number(ev.precio)>0?eurE(ev.precio)+' '+T[lang].porPersona:T[lang].gratisEv, ev.duracion_min?T[lang].evDura(ev.duracion_min).replace(/\.$/,''):'', ev.solo_adultos?T[lang].soloAdultos:''].filter(Boolean).join(' · ');
+  cab.append(dt);
+  if(ev.descripcion){ const p=document.createElement('p'); p.textContent=ev.descripcion; cab.append(p); }
+  const h2=document.querySelector('h2[data-t="paso2"]'); if(h2){ h2.removeAttribute('data-t'); h2.textContent=lang==='en'?'1. Choose your date':'1. Elige tu fecha'; }
+}
 async function cargar(){
   const hasta=new Date(Date.now()+120*864e5).toISOString().slice(0,10);
   try{
@@ -635,13 +671,17 @@ async function cargar(){
       api('/rest/v1/experiencias?select=*&activa=eq.true&order=orden'),
       api('/rest/v1/rpc/disponibilidad',{method:'POST',body:JSON.stringify({p_desde:new Date().toISOString().slice(0,10),p_hasta:hasta,p_codigo:estado.codigoPreventa||null})})
     ]);
-    estado.experiencias=exps; estado.sabados=sabs; estado.cargado=true;
+    estado.experiencias=exps; estado.sabados=filtrarEvento(sabs); estado.cargado=true;
   }catch(e){ estado.cargado=true; estado.sabados=[]; }
-  traducir();
+  traducir(); montarEvento(); pintarCalendario();
+  if(estado.slugEvento && estado.codigoPreventa){
+    await Promise.all(estado.sabados.filter(x=>!x.abierta && x.tiene_preventa).map(async x=>{ try{ const ok=await api('/rest/v1/rpc/comprobar_preventa',{method:'POST',body:JSON.stringify({p_sesion:x.sesion_id,p_codigo:estado.codigoPreventa})}); if(ok===true) estado.preventaOk[x.sesion_id]=estado.codigoPreventa; }catch(e){} }));
+    pintarCalendario();
+  }
   // Enlace de preventa: ir directamente al primer evento con preventa
   if(estado.codigoPreventa && !new URLSearchParams(location.search).get('fecha')){
     const ev=(estado.sabados||[]).find(x=>x.evento && x.tiene_preventa && x.plazas_libres>0);
-    if(ev){ const dm=new Date(ev.fecha+'T12:00:00'); estado.mes=new Date(dm.getFullYear(),dm.getMonth(),1,12); elegirDia(ev.fecha); }
+    if(ev && !estado.slugEvento){ const dm=new Date(ev.fecha+'T12:00:00'); estado.mes=new Date(dm.getFullYear(),dm.getMonth(),1,12); elegirDia(ev.fecha); }
   }
   // Enlace directo a una fecha de grupo: reservas/?fecha=2026-12-05
   const fParam=new URLSearchParams(location.search).get('fecha');
