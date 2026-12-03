@@ -195,6 +195,27 @@ function componer(tipo: string, r: any, extra: any = {}) {
       : (en ? `You can pay securely by card here:<br><br>${boton(enlacePago(r), 'Pay now')}`
             : `Puedes pagar de forma segura con tarjeta aquí:<br><br>${boton(enlacePago(r), 'Pagar ahora')}`);
   const politica = `<span style="font-size:16px;color:#6b645b">${en ? POLITICA_EN : POLITICA_ES}</span>`;
+  if (ev) {
+    // Eventos especiales (cenas, catas especiales...): texto propio, sin lo de comer por la zona
+    const pe = en
+      ? [`Hi ${nombre}!`,
+        `<strong>Your booking is confirmed by the winery.</strong> Your place at <strong>${ev}</strong> is ready and we can't wait to share this evening with you.`,
+        `We look forward to seeing you on <strong>${fecha} at ${hora}</strong> at ${ubic}.`,
+        `It lasts about ${dura}. We will be sharing the table with other guests, so please be on time. Please avoid strong perfumes, so you can enjoy every wine to the full.`,
+        'If you have any food allergy or intolerance, let us know as soon as possible so we can adapt the dishes.',
+        `If you come by car, there is usually space in the nearby streets, <a href="${PARKING}" style="color:#a5532f">especially here</a>.`,
+        'Come hungry and ready to raise a glass! 🍷',
+        ...(pago ? [pago] : []), politica]
+      : [`¡Hola ${nombre}!`,
+        `<strong>Tu reserva está confirmada por parte de la bodega.</strong> Ya tienes tu sitio en <strong>${ev}</strong> y estamos deseando compartir esta noche contigo.`,
+        `Te esperamos el <strong>${fecha} a las ${hora}</strong> en ${ubic}.`,
+        `La experiencia dura unas ${dura}. Compartiremos mesa con más gente, así que os pedimos puntualidad. Os recomendamos evitar perfumes fuertes, para disfrutar bien de cada vino.`,
+        'Si tienes alguna alergia o intolerancia alimentaria, avísanos cuanto antes para poder adaptar los platos.',
+        `Si venís en coche, para aparcar siempre suele haber hueco en las calles de alrededor, <a href="${PARKING}" style="color:#a5532f">en especial aquí</a>.`,
+        '¡Venid con hambre y con ganas de brindar! 🍷',
+        ...(pago ? [pago] : []), politica];
+    return { asunto: en ? `Booking confirmed · ${r.sesiones?.titulo_evento} · ${r.codigo}` : `Reserva confirmada · ${r.sesiones?.titulo_evento} · ${r.codigo}`, html: plantilla(pe, resumen, en) };
+  }
   const p = en
     ? [`Hi ${nombre}!`,
       '<strong>Your booking is confirmed by the winery.</strong> Your visit to Bodegas Torres Filoso is just around the corner, and we wanted to share a few details so you enjoy it to the full.',
