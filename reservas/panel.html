@@ -586,7 +586,7 @@ async function pintarSabados(){
     const evInfo = s.titulo_evento ? `<div class="evento-panel">★ <strong>${esc(s.titulo_evento)}</strong> · ${Number(s.precio_evento)>0?s.precio_evento+' €/persona':'gratis'}${s.solo_adultos?' · solo adultos':''}${s.duracion_min?' · '+s.duracion_min+' min':''}
         ${s.abre_at?`<div>${new Date(s.abre_at)>new Date()?'🔒 La reserva se abre el '+new Date(s.abre_at).toLocaleString('es-ES',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}):'🔓 Reserva abierta desde el '+new Date(s.abre_at).toLocaleString('es-ES',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}</div>`:''}
         ${s.codigo_preventa?`<div>Código de preventa: <strong>${esc(s.codigo_preventa)}</strong></div>`:''}${s.oculta&&new Date(s.abre_at)>new Date()?'<div>🤫 <strong>A puerta cerrada:</strong> no sale en la web, solo con el enlace de preventa</div>':''}</div>` : '';
-    const enlace=RESERVAR_URL+'?fecha='+s.fecha;
+    const enlace=s.slug ? RESERVAR_URL+'?evento='+s.slug : RESERVAR_URL+'?fecha='+s.fecha;
     return `<div class="tarjeta"${s.titulo_evento?' style="border-left:5px solid var(--tinta)"':''}><strong style="text-transform:capitalize">${fechaLarga(s.fecha)} · ${s.hora.slice(0,5)}</strong> · ${ocup}/${s.aforo_max} personas ${s.estado==='cerrada'?'· <span class="badge cancelada">cerrada</span>':'· '+minimo}
       ${evInfo}
       <div class="barra"><div style="width:${Math.min(100,ocup/s.aforo_max*100)}%"></div></div>
