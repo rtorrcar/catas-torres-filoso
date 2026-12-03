@@ -449,7 +449,7 @@ function pintarPersonas(){
     rellenar('menores',0,Math.max(0,max-a2-k),m);
     rellenar('peques',0,Math.max(0,max-a2-Number($('menores').value)),k);
   }
-  if(ev){ const L=T[lang]; $('notaTarifa').innerHTML='<div class="pt">'+L.ptitulo+'</div><div class="pf actual"><span>'+ev.evento.replace(/[<>&]/g,'')+'</span><b>'+(Number(ev.precio)>0?Number(ev.precio).toLocaleString('es-ES')+' €':L.gratisEv)+'</b></div>'; return; }
+  if(ev){ const L=T[lang]; $('notaTarifa').innerHTML='<div class="pt">'+L.ptitulo+'</div><div class="pf actual"><span>'+ev.evento.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</span><b>'+(Number(ev.precio)>0?Number(ev.precio).toLocaleString('es-ES')+' €':L.gratisEv)+'</b></div>'; return; }
   $('notaTarifa').innerHTML=tablaPrecios(estado.tipo, Number($('personas').value)||0, Number($('menores').value)||0, Number($('peques').value)||0);
 }
 function tablaPrecios(tipo,a,m,k){
@@ -490,7 +490,7 @@ function pintarFechaElegida(){
   const h = priv ? $('hora').value : (estado.sesion&&estado.sesion.hora.slice(0,5));
   if(!f){ c.innerHTML=''; return; }
   const dia=fechaLarga(f); 
-  const evN=eventoSel(); c.innerHTML=(evN?'<div>'+evN.evento.replace(/[<>&]/g,'')+'</div>':'')+'📅 '+dia.charAt(0).toUpperCase()+dia.slice(1)+' · '+(lang==='en'?'at ':'a las ')+h+'<small>'+(evN&&evN.duracion_min ? T[lang].evDura(evN.duracion_min)+'.' : (lang==='en'?'The visit lasts about 2 hours.':'La visita dura unas 2 horas.'))+(priv?(lang==='en'?' Choose the time just below.':' Elige la hora justo debajo.'):'')+'</small>';
+  const evN=eventoSel(); c.innerHTML=(evN?'<div>'+evN.evento.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</div>':'')+'📅 '+dia.charAt(0).toUpperCase()+dia.slice(1)+' · '+(lang==='en'?'at ':'a las ')+h+'<small>'+(evN&&evN.duracion_min ? T[lang].evDura(evN.duracion_min)+'.' : (lang==='en'?'The visit lasts about 2 hours.':'La visita dura unas 2 horas.'))+(priv?(lang==='en'?' Choose the time just below.':' Elige la hora justo debajo.'):'')+'</small>';
 }
 function resumen(){
   pintarFechaElegida();
@@ -504,7 +504,7 @@ function resumen(){
   if(!priv&&estado.sesion){ fecha=fechaLarga(estado.sesion.fecha); hora=estado.sesion.hora.slice(0,5); }
   if(priv&&$('fecha').value){ fecha=fechaLarga($('fecha').value); hora=$('hora').value; }
   const fila=(a,b)=>'<div class="linea"><span>'+a+'</span><b>'+b+'</b></div>';
-  let h='<h3>'+(priv?L.tuSolicitud:L.tuReserva)+'</h3>'+fila(L.visitaL,ev?ev.evento.replace(/[<>&]/g,''):nombreExp(e))+fila(L.fechaL,fecha)+fila(L.horaL,hora);
+  let h='<h3>'+(priv?L.tuSolicitud:L.tuReserva)+'</h3>'+fila(L.visitaL,ev?ev.evento.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'):nombreExp(e))+fila(L.fechaL,fecha)+fila(L.horaL,hora);
   if(priv) h+=fila(L.idiomaL,$('idiomaCata').value==='en'?'English':'Español');
   h+=fila(L.adultosL, n+(pa!=null?' × '+eur(pa)+' = '+eur(pa*n):''));
   if(m) h+=fila(L.menoresL, m+' × '+eur(pm)+' = '+eur(pm*m));
@@ -622,7 +622,7 @@ $('enviar').onclick = async ()=>{
 
 async function recargarFechas(){
   try{ const hasta=new Date(Date.now()+120*864e5).toISOString().slice(0,10);
-    estado.sabados=await api('/rest/v1/rpc/disponibilidad',{method:'POST',body:JSON.stringify({p_desde:new Date().toISOString().slice(0,10),p_hasta:hasta})});
+    estado.sabados=await api('/rest/v1/rpc/disponibilidad',{method:'POST',body:JSON.stringify({p_desde:new Date().toISOString().slice(0,10),p_hasta:hasta,p_codigo:estado.codigoPreventa||null})});
     if(estado.sesion) estado.sesion=estado.sabados.find(x=>x.sesion_id===estado.sesion.sesion_id)||null;
     pintarSabados();
   }catch(e){}
@@ -633,11 +633,16 @@ async function cargar(){
   try{
     const [exps, sabs] = await Promise.all([
       api('/rest/v1/experiencias?select=*&activa=eq.true&order=orden'),
-      api('/rest/v1/rpc/disponibilidad',{method:'POST',body:JSON.stringify({p_desde:new Date().toISOString().slice(0,10),p_hasta:hasta})})
+      api('/rest/v1/rpc/disponibilidad',{method:'POST',body:JSON.stringify({p_desde:new Date().toISOString().slice(0,10),p_hasta:hasta,p_codigo:estado.codigoPreventa||null})})
     ]);
     estado.experiencias=exps; estado.sabados=sabs; estado.cargado=true;
   }catch(e){ estado.cargado=true; estado.sabados=[]; }
   traducir();
+  // Enlace de preventa: ir directamente al primer evento con preventa
+  if(estado.codigoPreventa && !new URLSearchParams(location.search).get('fecha')){
+    const ev=(estado.sabados||[]).find(x=>x.evento && x.tiene_preventa && x.plazas_libres>0);
+    if(ev){ const dm=new Date(ev.fecha+'T12:00:00'); estado.mes=new Date(dm.getFullYear(),dm.getMonth(),1,12); elegirDia(ev.fecha); }
+  }
   // Enlace directo a una fecha de grupo: reservas/?fecha=2026-12-05
   const fParam=new URLSearchParams(location.search).get('fecha');
   if(fParam && (estado.sabados||[]).some(x=>x.fecha===fParam && x.plazas_libres>0)){
