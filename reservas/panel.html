@@ -126,6 +126,7 @@
           <div class="fila">
             <div><label>La reserva se abre el… (vacío = ya)</label><input type="datetime-local" id="sAbre"></div>
             <div><label>Código de preventa (opcional)</label><input id="sPreventa" placeholder="Ej. VIP2026" autocapitalize="characters"></div>
+            <label style="font-weight:400"><input type="checkbox" id="sOculta" style="width:auto"> 🤫 A puerta cerrada: no sale en la web hasta la apertura, solo con el enlace de preventa</label>
           </div>
           <p class="gris">Con el código de preventa, quien lo tenga puede reservar antes de que se abra la reserva para todos.</p>
         </div>
@@ -584,7 +585,7 @@ async function pintarSabados(){
       : (adultos>0 && dias<=3 ? `<span class="badge cancelada">¡${faltaTxt(s.minimo_personas-adultos)} para el mínimo y quedan menos de 72 h!</span>` : `<span class="badge solicitada">${faltaTxt(s.minimo_personas-adultos).toLowerCase()} para el mínimo</span>`);
     const evInfo = s.titulo_evento ? `<div class="evento-panel">★ <strong>${esc(s.titulo_evento)}</strong> · ${Number(s.precio_evento)>0?s.precio_evento+' €/persona':'gratis'}${s.solo_adultos?' · solo adultos':''}${s.duracion_min?' · '+s.duracion_min+' min':''}
         ${s.abre_at?`<div>${new Date(s.abre_at)>new Date()?'🔒 La reserva se abre el '+new Date(s.abre_at).toLocaleString('es-ES',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}):'🔓 Reserva abierta desde el '+new Date(s.abre_at).toLocaleString('es-ES',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}</div>`:''}
-        ${s.codigo_preventa?`<div>Código de preventa: <strong>${esc(s.codigo_preventa)}</strong></div>`:''}</div>` : '';
+        ${s.codigo_preventa?`<div>Código de preventa: <strong>${esc(s.codigo_preventa)}</strong></div>`:''}${s.oculta&&new Date(s.abre_at)>new Date()?'<div>🤫 <strong>A puerta cerrada:</strong> no sale en la web, solo con el enlace de preventa</div>':''}</div>` : '';
     const enlace=RESERVAR_URL+'?fecha='+s.fecha;
     return `<div class="tarjeta"${s.titulo_evento?' style="border-left:5px solid var(--tinta)"':''}><strong style="text-transform:capitalize">${fechaLarga(s.fecha)} · ${s.hora.slice(0,5)}</strong> · ${ocup}/${s.aforo_max} personas ${s.estado==='cerrada'?'· <span class="badge cancelada">cerrada</span>':'· '+minimo}
       ${evInfo}
@@ -690,12 +691,12 @@ function cargarEnFormulario(id){
   $('sTipo').value=ev?'evento':'cata'; $('sTipo').onchange();
   $('sFecha').value=s.fecha; $('sHora').value=s.hora.slice(0,5); $('sAforo').value=s.aforo_max; $('sMin').value=s.minimo_personas;
   $('sNombre').value=s.titulo_evento||''; $('sDesc').value=s.descripcion_evento||''; $('sPrecio').value=s.precio_evento??0;
-  $('sDur').value=s.duracion_min||120; $('sAdultos').checked=s.solo_adultos!==false; $('sAbre').value=aLocal(s.abre_at); $('sPreventa').value=s.codigo_preventa||'';
+  $('sDur').value=s.duracion_min||120; $('sAdultos').checked=s.solo_adultos!==false; $('sAbre').value=aLocal(s.abre_at); $('sPreventa').value=s.codigo_preventa||''; $('sOculta').checked=!!s.oculta;
   $('sAdd').textContent='Guardar cambios'; $('sCancelarEd').classList.remove('oculto');
   $('sTipo').scrollIntoView({behavior:'smooth',block:'center'});
 }
 function terminarEdicion(){ editandoSesion=null; $('sAdd').textContent='Añadir'; $('sCancelarEd').classList.add('oculto');
-  ['sNombre','sDesc','sPreventa','sAbre'].forEach(i=>$(i).value=''); }
+  ['sNombre','sDesc','sPreventa','sAbre'].forEach(i=>$(i).value=''); $('sOculta').checked=false; }
 $('sCancelarEd').onclick=terminarEdicion;
 $('sAdd').onclick=async()=>{
   const ev=$('sTipo').value==='evento';
@@ -704,10 +705,11 @@ $('sAdd').onclick=async()=>{
   const d={fecha:$('sFecha').value,hora:$('sHora').value,aforo_max:Number($('sAforo').value),minimo_personas:Number($('sMin').value),
     experiencia_id:(experiencias.find(e=>e.slug==='completa')||experiencias[0]).id,tipo:'compartida'};
   if(editandoSesion){ delete d.experiencia_id; delete d.tipo; }
-  if(!ev) Object.assign(d,{titulo_evento:null,descripcion_evento:null,precio_evento:null,duracion_min:null,abre_at:null,codigo_preventa:null,solo_adultos:false});
+  if(!ev) Object.assign(d,{titulo_evento:null,descripcion_evento:null,precio_evento:null,duracion_min:null,abre_at:null,codigo_preventa:null,solo_adultos:false,oculta:false});
   if(ev){ Object.assign(d,{titulo_evento:$('sNombre').value.trim(),descripcion_evento:$('sDesc').value.trim()||null,precio_evento:Number($('sPrecio').value||0),
     duracion_min:Number($('sDur').value||120),solo_adultos:$('sAdultos').checked,abre_at:$('sAbre').value?new Date($('sAbre').value).toISOString():null,
-    codigo_preventa:$('sPreventa').value.trim().toUpperCase()||null}); }
+    codigo_preventa:$('sPreventa').value.trim().toUpperCase()||null,oculta:$('sOculta').checked});
+    if(d.oculta && (!d.abre_at || !d.codigo_preventa)){ alert('Para que sea a puerta cerrada, pon la fecha de apertura al público y un código de preventa.'); return; } }
   try{ if(editandoSesion) await api('/rest/v1/sesiones?id=eq.'+editandoSesion,{method:'PATCH',body:JSON.stringify(d)});
     else await api('/rest/v1/sesiones',{method:'POST',body:JSON.stringify(d)});
     terminarEdicion(); pintarSabados(); }
