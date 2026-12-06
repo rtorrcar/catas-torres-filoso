@@ -73,7 +73,6 @@ export async function crearVales({ logo, foto, fuentes, entradas, pedido }: any)
     vineta(`Válida hasta el ${fechaES(e.valida_hasta)} para una persona adulta.`);
     vineta('Para nuestras catas en grupo de los sábados a las 12:00 (unas 2 horas).');
     vineta('Reserva tu fecha en reservas.torresfiloso.com: escanea el QR y la entrada ya va metida. O llámanos y te la apuntamos.');
-    vineta('Visita en español o en inglés: avísanos al reservar.');
     vineta('Te recomendamos no llevar perfume, para disfrutar bien de la cata.');
     vineta('Avísanos de alergias e intolerancias (frutos secos, lactosa…).');
 
