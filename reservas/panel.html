@@ -366,16 +366,21 @@ function waGuia(r){
   const wa=telWA(r.clientes&&r.clientes.telefono); if(!wa) return '';
   const f=new Date(r.fecha+'T12:00:00').toLocaleDateString(r.idioma==='en'?'en-GB':'es-ES',{weekday:'long',day:'numeric',month:'long'})+(r.hora?' · '+String(r.hora).slice(0,5):'');
   const t=r.idioma==='en'
-    ? `Hi ${nombreCorto(r.clientes.nombre)}! Thank you for booking with Bodegas Torres Filoso 🍷 In case you come with time to spare, here is our guide to Villarrobledo, with where to eat, where to stay and what to see: ${GUIA_URL} See you on ${f}!`
-    : `¡Hola ${nombreCorto(r.clientes.nombre)}! Gracias por tu reserva en Bodegas Torres Filoso 🍷 Por si venís con tiempo, te dejo nuestra guía de Villarrobledo con dónde comer, dónde dormir y qué ver: ${GUIA_URL} ¡Nos vemos el ${f}!`;
+    ? `Hi ${nombreCorto(r.clientes.nombre)}! Thank you for booking with Bodegas Torres Filoso for ${genteTexto(r,true)} 🍷 In case you come with time to spare, here is our guide to Villarrobledo, with where to eat, where to stay and what to see: ${GUIA_URL} See you on ${f}!`
+    : `¡Hola ${nombreCorto(r.clientes.nombre)}! Gracias por tu reserva en Bodegas Torres Filoso para ${genteTexto(r,false)} 🍷 Por si venís con tiempo, te dejo nuestra guía de Villarrobledo con dónde comer, dónde dormir y qué ver: ${GUIA_URL} ¡Nos vemos el ${f}!`;
   return `<a target="_blank" href="https://wa.me/${wa}?text=${encodeURIComponent(t)}">📍 Guía de Villarrobledo por WhatsApp</a>`;
 }
 const GUIA_URL='https://reservas.torresfiloso.com/guia/';
+function genteTexto(r,en){
+  const a=r.personas||0, m=r.menores||0, k=r.peques||0;
+  return en ? a+(a===1?' adult':' adults')+(m?' and '+m+' aged 6-17':'')+(k?' and '+k+' aged 0-5':'')
+            : a+(a===1?' adulto':' adultos')+(m?' y '+m+(m===1?' menor de 6 a 17 años':' menores de 6 a 17 años'):'')+(k?' y '+k+(k===1?' peque de 0 a 5 años':' peques de 0 a 5 años'):'');
+}
 function waPago(r){
   const wa=telWA(r.clientes.telefono); if(!wa) return '';
   const t=r.idioma==='en'
-    ? `Hi ${nombreCorto(r.clientes.nombre)}! Here is the link to pay for your visit to Bodegas Torres Filoso (${r.codigo}, ${r.precio_total} €): ${enlacePago(r)}`
-    : `¡Hola ${nombreCorto(r.clientes.nombre)}! Te paso el enlace para pagar tu visita a Bodegas Torres Filoso (${r.codigo}, ${r.precio_total} €): ${enlacePago(r)}`;
+    ? `Hi ${nombreCorto(r.clientes.nombre)}! Here is the link to pay for your visit to Bodegas Torres Filoso for ${genteTexto(r,true)} (${r.codigo}, ${r.precio_total} €): ${enlacePago(r)}`
+    : `¡Hola ${nombreCorto(r.clientes.nombre)}! Te paso el enlace para pagar tu visita a Bodegas Torres Filoso para ${genteTexto(r,false)} (${r.codigo}, ${r.precio_total} €): ${enlacePago(r)}`;
   return `<a target="_blank" href="https://wa.me/${wa}?text=${encodeURIComponent(t)}">WhatsApp enlace de pago</a>`;
 }
 async function cambiarPagado(id){
@@ -757,14 +762,15 @@ $('nGuardar').onclick=async()=>{
       const wa=telWA(p.telefono);
       if(!wa){ $('nMsg').innerHTML+=' · <span class="error">no hay teléfono para mandar el WhatsApp</span>'; }
       else{
-        const rr=(await api('/rest/v1/reservas?codigo=eq.'+encodeURIComponent(r.codigo)+'&select=id,codigo,pago_token,fecha,hora,idioma,precio_total,importe_pagado,clientes(nombre,telefono),sesiones(titulo_evento,duracion_min)'))[0];
+        const rr=(await api('/rest/v1/reservas?codigo=eq.'+encodeURIComponent(r.codigo)+'&select=id,codigo,pago_token,fecha,hora,idioma,personas,menores,peques,precio_total,importe_pagado,clientes(nombre,telefono),sesiones(titulo_evento,duracion_min)'))[0];
+        const gente=rr.personas+(rr.personas===1?' adulto':' adultos')+(rr.menores?' y '+rr.menores+(rr.menores===1?' menor de 6 a 17 años':' menores de 6 a 17 años'):'')+(rr.peques?' y '+rr.peques+(rr.peques===1?' peque de 0 a 5 años':' peques de 0 a 5 años'):'');
         const ev=rr.sesiones&&rr.sesiones.titulo_evento; const dm=(rr.sesiones&&rr.sesiones.duracion_min)||120; const dura=Math.floor(dm/60)+' h'+(dm%60?' '+(dm%60)+' min':'');
         const f=new Date(rr.fecha+'T12:00:00').toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})+(rr.hora?' a las '+String(rr.hora).slice(0,5):'');
         const nom=nombreCorto(rr.clientes&&rr.clientes.nombre);
         const falta=Math.max(Number(rr.precio_total||0)-Number(rr.importe_pagado||0),0);
         const t=tipoCorreo==='wa_pago'
-          ? `¡Hola ${nom}! Te hemos guardado la plaza en Bodegas Torres Filoso${ev?' para «'+ev+'»':''} para el ${f} 🍷 Para confirmar la reserva (${rr.codigo}), completa el pago de ${falta.toLocaleString('es-ES')} € aquí: ${enlacePago(rr)}  Si el banco te pide confirmarlo en el móvil, apruébalo antes de cerrar la página. ¡Gracias!`
-          : `¡Hola ${nom}! Tu reserva en Bodegas Torres Filoso${ev?' para «'+ev+'»':''} está confirmada 🍷 Te esperamos el ${f} en la C/ Nueva, 9 (Villarrobledo), código ${rr.codigo}. ${ev?'La experiencia':'La visita'} dura unas ${dura}: te pedimos puntualidad y no llevar perfumes fuertes, y si alguien tiene alguna alergia, avísanos. Por si venís con tiempo, aquí tienes nuestra guía de Villarrobledo con dónde comer, dormir y qué ver: ${GUIA_URL} ¡Nos vemos pronto!`;
+          ? `¡Hola ${nom}! Te hemos guardado la reserva en Bodegas Torres Filoso${ev?' para «'+ev+'»':''} para ${gente} el ${f} 🍷 Para confirmar la reserva (${rr.codigo}), completa el pago de ${falta.toLocaleString('es-ES')} € aquí: ${enlacePago(rr)}  Si el banco te pide confirmarlo en el móvil, apruébalo antes de cerrar la página. ¡Gracias!`
+          : `¡Hola ${nom}! Tu reserva en Bodegas Torres Filoso${ev?' para «'+ev+'»':''} está confirmada 🍷 Os esperamos el ${f} en la C/ Nueva, 9 (Villarrobledo): reserva para ${gente}, código ${rr.codigo}. ${ev?'La experiencia':'La visita'} dura unas ${dura}: te pedimos puntualidad y no llevar perfumes fuertes, y si alguien tiene alguna alergia, avísanos. Por si venís con tiempo, aquí tienes nuestra guía de Villarrobledo con dónde comer, dormir y qué ver: ${GUIA_URL} ¡Nos vemos pronto!`;
         if(tipoCorreo==='wa_pago') api('/rest/v1/reservas?id=eq.'+rr.id,{method:'PATCH',body:JSON.stringify({aceptada_enviada_at:new Date().toISOString()})}).catch(()=>{});
         $('nMsg').innerHTML+=`<div class="acciones" style="margin-top:10px"><a class="principal" style="font-size:19px;padding:14px 22px" target="_blank" href="https://wa.me/${wa}?text=${encodeURIComponent(t)}">💬 Abrir WhatsApp y enviar</a></div>`;
       }
