@@ -360,6 +360,15 @@ async function copiarPago(id){
   const r=reservasCache[id]; if(!r) return; const url=enlacePago(r);
   try{ await navigator.clipboard.writeText(url); alert('Enlace de pago copiado. Pégalo donde quieras.'); }catch(e){ prompt('Copia el enlace de pago:',url); }
 }
+function waGuia(r){
+  const wa=telWA(r.clientes&&r.clientes.telefono); if(!wa) return '';
+  const f=new Date(r.fecha+'T12:00:00').toLocaleDateString(r.idioma==='en'?'en-GB':'es-ES',{weekday:'long',day:'numeric',month:'long'})+(r.hora?' · '+String(r.hora).slice(0,5):'');
+  const t=r.idioma==='en'
+    ? `Hi ${nombreCorto(r.clientes.nombre)}! Thank you for booking with Bodegas Torres Filoso 🍷 In case you come with time to spare, here is our guide to Villarrobledo, with where to eat, where to stay and what to see: ${GUIA_URL} See you on ${f}!`
+    : `¡Hola ${nombreCorto(r.clientes.nombre)}! Gracias por tu reserva en Bodegas Torres Filoso 🍷 Por si venís con tiempo, te dejo nuestra guía de Villarrobledo con dónde comer, dónde dormir y qué ver: ${GUIA_URL} ¡Nos vemos el ${f}!`;
+  return `<a target="_blank" href="https://wa.me/${wa}?text=${encodeURIComponent(t)}">📍 Guía de Villarrobledo por WhatsApp</a>`;
+}
+const GUIA_URL='https://reservas.torresfiloso.com/guia/';
 function waPago(r){
   const wa=telWA(r.clientes.telefono); if(!wa) return '';
   const t=r.idioma==='en'
@@ -508,6 +517,7 @@ async function cargarReservas(){
       </div>
       <div class="acciones">${r.estado!=='cancelada'?`<button onclick="enviarConfirmacionPreguntando(${r.id}).then(cargarReservas)">✉ ${r.confirmacion_enviada_at?'Reenviar':'Enviar'} confirmación</button>`:''}${enlaces(r,'conf').replace(/<a href="mailto:[^>]*>[^<]*<\/a>/,'')}${enlaces(r,'gracias')}</div>
       ${!r.pagado&&r.precio_total>0&&r.estado!=='cancelada'&&(r.tipo==='compartida'||r.estado==='confirmada')?`<div class="acciones"><button onclick="enviarEnlacePago(${r.id})">💳 ${r.aceptada_enviada_at?'Reenviar':'Enviar'} enlace de pago por correo</button><button onclick="copiarPago(${r.id})">🔗 Copiar enlace de pago</button>${waPago(r)}</div>`:''}
+      ${r.estado!=='cancelada'&&waGuia(r)?`<div class="acciones">${waGuia(r)}</div>`:''}
       ${r.confirmacion_enviada_at?`<div class="gris">Confirmación enviada el ${new Date(r.confirmacion_enviada_at).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</div>`:''}
     </div>`;
   }); });
@@ -804,6 +814,7 @@ const ENLACES=[
   ['🍷 Reservar una visita','https://reservas.torresfiloso.com/','Reserva tu visita con cata entre tinajas gigantes en Bodegas Torres Filoso'],
   ['🎁 Regalar una visita','https://reservas.torresfiloso.com/reservas/regalo.html','Regala una visita con cata en Bodegas Torres Filoso: te llega al momento un vale en PDF con QR'],
   ['🏺 Página de enoturismo','https://torresfiloso.com/enoturismo/','Así es la visita a nuestra bodega de tinajas gigantes en Villarrobledo'],
+  ['📍 Guía de Villarrobledo','https://reservas.torresfiloso.com/guia/','Te dejo nuestra guía de Villarrobledo con dónde comer, dónde dormir y qué ver'],
   ['🛒 Tienda online','https://torresfiloso.com/tienda-online/','Nuestros vinos ecológicos hechos en tinaja de barro'],
   ['🎁 Regalo en la tienda','https://torresfiloso.com/producto/regalo-visita-cata-bodega/','Regala una visita con cata en Bodegas Torres Filoso'],
 ];

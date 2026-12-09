@@ -17,10 +17,14 @@ const PARKING = 'https://maps.app.goo.gl/52wijkhJGVecuZWr9';
 const LOGO = 'https://reservas.torresfiloso.com/reservas/icono-192.png';
 const PAGAR = 'https://reservas.torresfiloso.com/reservas/pagar.html';
 const MI_RESERVA = 'https://reservas.torresfiloso.com/reservas/mi-reserva.html';
+const GUIA = 'https://reservas.torresfiloso.com/guia/';
 const POLITICA_ES = 'Puedes cancelar o cambiar la fecha sin coste hasta 48 horas antes de la visita. Después de ese plazo, o si no te presentas, se cobra la visita completa.';
 const POLITICA_EN = 'You can cancel or change the date free of charge up to 48 hours before the visit. After that, or if you do not show up, the full visit is charged.';
 const durTexto = (m: number, en: boolean) => { const h = Math.floor(m / 60), mm = m % 60;
   return h ? `${h}${en ? ' h' : ' h'}${mm ? ` ${mm} min` : ''}` : `${mm} min`; };
+const guia = (en: boolean) => en
+  ? `<span style="display:block;background:#f6f1e8;padding:14px 16px">📍 <strong>Coming with time to spare?</strong> We have prepared a guide to Villarrobledo with where to eat, where to stay and what to see. <a href="${GUIA}" style="color:#a5532f;font-weight:700">Download the guide</a></span>`
+  : `<span style="display:block;background:#f6f1e8;padding:14px 16px">📍 <strong>¿Venís con tiempo?</strong> Te hemos preparado una guía de Villarrobledo con dónde comer, dónde dormir y qué ver. <a href="${GUIA}" style="color:#a5532f;font-weight:700">Descargar la guía</a></span>`;
 const pendienteDe = (r: any) => Math.max(Number(r.precio_total || 0) - Number(r.importe_pagado || 0), 0);
 const enlaceMiReserva = (r: any) => `${MI_RESERVA}?c=${encodeURIComponent(r.codigo)}&t=${r.pago_token}`;
 const enlacePago = (r: any) => `${PAGAR}?c=${encodeURIComponent(r.codigo)}&t=${r.pago_token}`;
@@ -171,14 +175,14 @@ function componer(tipo: string, r: any, extra: any = {}) {
         grupo ? (ev && minimo <= 1 ? 'We will send you the confirmation with every detail closer to the date.' : `${ev ? 'This event runs' : 'Group visits run'} from ${minimo} ${ev ? 'people' : 'adults'}. We will send you the confirmation with every detail; if the minimum is not reached, we will let you know at least 72 hours ahead and refund your payment in full.`)
               : 'This is a request: the booking and payment stay pending until we confirm the date is available by email.',
         ...(grupo && !r.pagado && pendienteDe(r) > 0 ? [`To secure your places, please complete the payment here:<br><br>${boton(enlacePago(r), 'Pay now')}`] : []),
-        ...cambiar, `<span style="font-size:16px;color:#6b645b">${POLITICA_EN}</span>`]
+        ...(r.pagado ? [guia(true)] : []), ...cambiar, `<span style="font-size:16px;color:#6b645b">${POLITICA_EN}</span>`]
       : [`¡Hola ${nombre}!`,
         grupo ? `Hemos recibido tu reserva${ev ? ` para «${ev}» el` : ' para el'} ${fecha} a las ${hora}. Gracias por elegir Bodegas Torres Filoso.`
               : `Hemos recibido tu solicitud de visita privada para el ${fecha} a las ${hora}. La revisamos y te confirmamos en cuanto podamos.`,
         grupo ? (ev && minimo <= 1 ? 'Te enviaremos la confirmación con todos los detalles cuando se acerque la fecha.' : `${ev ? 'Este evento se hace' : 'Las visitas en grupo se hacen'} a partir de ${minimo} ${ev ? 'personas' : 'adultos'}. Te enviaremos la confirmación con todos los detalles y, si no se llega al mínimo, te avisamos con al menos 72 horas y te devolvemos el importe íntegro.`)
               : 'Es una solicitud: la reserva y el pago quedan pendientes hasta que te confirmemos disponibilidad de fecha por correo.',
         ...(grupo && !r.pagado && pendienteDe(r) > 0 ? [`Para asegurar tus plazas, completa el pago aquí:<br><br>${boton(enlacePago(r), 'Pagar ahora')}`] : []),
-        ...cambiar, `<span style="font-size:16px;color:#6b645b">${POLITICA_ES}</span>`];
+        ...(r.pagado ? [guia(false)] : []), ...cambiar, `<span style="font-size:16px;color:#6b645b">${POLITICA_ES}</span>`];
     return {
       asunto: en ? (grupo ? `Booking received · ${r.codigo}` : `Request received · ${r.codigo}`) : (grupo ? `Reserva recibida · ${r.codigo}` : `Solicitud recibida · ${r.codigo}`),
       html: plantilla(p, resumen, en),
@@ -205,7 +209,7 @@ function componer(tipo: string, r: any, extra: any = {}) {
         'If you have any food allergy or intolerance, let us know as soon as possible so we can adapt the dishes.',
         `If you come by car, there is usually space in the nearby streets, <a href="${PARKING}" style="color:#a5532f">especially here</a>.`,
         'Come hungry and ready to raise a glass! 🍷',
-        ...(pago ? [pago] : []), politica]
+        ...(pago ? [pago] : []), guia(true), politica]
       : [`¡Hola ${nombre}!`,
         `<strong>Tu reserva está confirmada por parte de la bodega.</strong> Ya tienes tu sitio en <strong>${ev}</strong> y estamos deseando compartir esta noche contigo.`,
         `Te esperamos el <strong>${fecha} a las ${hora}</strong> en ${ubic}.`,
@@ -213,7 +217,7 @@ function componer(tipo: string, r: any, extra: any = {}) {
         'Si tienes alguna alergia o intolerancia alimentaria, avísanos cuanto antes para poder adaptar los platos.',
         `Si venís en coche, para aparcar siempre suele haber hueco en las calles de alrededor, <a href="${PARKING}" style="color:#a5532f">en especial aquí</a>.`,
         '¡Venid con hambre y con ganas de brindar! 🍷',
-        ...(pago ? [pago] : []), politica];
+        ...(pago ? [pago] : []), guia(false), politica];
     return { asunto: en ? `Booking confirmed · ${r.sesiones?.titulo_evento} · ${r.codigo}` : `Reserva confirmada · ${r.sesiones?.titulo_evento} · ${r.codigo}`, html: plantilla(pe, resumen, en) };
   }
   const p = en
@@ -223,16 +227,14 @@ function componer(tipo: string, r: any, extra: any = {}) {
       `The experience lasts about ${dura}.${grupo ? ' Other guests will join, so please be on time.' : ''} Please avoid strong perfumes, as they can interfere with the tasting.`,
       'If you have any allergy or intolerance, let us know in advance so we can adapt.',
       `If you come by car, there is usually space in the nearby streets, <a href="${PARKING}" style="color:#a5532f">especially here</a>.`,
-      'If you would like a recommendation for lunch nearby, we will be happy to share ours.',
-      ...(pago ? [pago] : []), ...cambiar, politica]
+      ...(pago ? [pago] : []), guia(true), ...cambiar, politica]
     : [`¡Hola ${nombre}!`,
       '<strong>Tu reserva está confirmada por parte de la bodega.</strong> Ya queda muy poquito para tu visita a Bodegas Torres Filoso y queríamos enviarte unos detalles para que disfrutes al máximo.',
       `Te esperamos el <strong>${fecha} a las ${hora}</strong> en ${ubic}.`,
       `La experiencia dura unas ${dura}${grupo ? ', y asistirá más gente, por lo que rogamos puntualidad' : ''}. Te pedimos evitar el uso de perfumes fuertes, ya que pueden interferir en la cata.`,
       'Si tienes alguna alergia o intolerancia, avísanos con antelación para poder adaptarnos.',
       `Si venís en coche, para aparcar siempre suele haber hueco en las calles de alrededor, <a href="${PARKING}" style="color:#a5532f">en especial aquí</a>.`,
-      'Si necesitas alguna recomendación para comer por la zona, estaremos encantados de compartir nuestra opinión.',
-      ...(pago ? [pago] : []), ...cambiar, politica];
+      ...(pago ? [pago] : []), guia(false), ...cambiar, politica];
   return { asunto: en ? `Booking confirmed · Your visit to Bodegas Torres Filoso · ${r.codigo}` : `Reserva confirmada · Tu visita a Bodegas Torres Filoso · ${r.codigo}`, html: plantilla(p, resumen, en) };
 }
 
