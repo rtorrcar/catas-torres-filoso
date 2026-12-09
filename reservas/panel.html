@@ -175,6 +175,8 @@
           <option value="">No enviar nada</option>
           <option value="aceptada">💳 Enviar enlace de pago (la confirmación le llega sola cuando pague)</option>
           <option value="confirmacion">✉ Enviar confirmación (ya está pagada o confirmada)</option>
+          <option value="wa_pago">💬 WhatsApp con el enlace de pago (sin correo)</option>
+          <option value="wa_conf">💬 WhatsApp de confirmación y guía (ya pagada)</option>
         </select>
         <button class="principal" id="nGuardar">Guardar reserva</button>
         <p id="nMsg"></p>
@@ -751,7 +753,22 @@ $('nGuardar').onclick=async()=>{
     entradas:$('nEntradas').value.split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean)};
   try{ const r=await api('/rest/v1/rpc/crear_reserva_admin',{method:'POST',body:JSON.stringify({p})}); $('nMsg').innerHTML='<strong>Guardada: '+r.codigo+' · '+r.total+' €'+(r.entradas?' · '+r.entradas+' entrada(s) regalo':'')+'</strong>';
     const tipoCorreo=$('nEnviar').value;
-    if(tipoCorreo){ const e=await enviarCorreo({codigo:r.codigo,tipo:tipoCorreo}); const que=tipoCorreo==='aceptada'?'enlace de pago enviado a ':'confirmación enviada a '; $('nMsg').innerHTML+= e.ok?' · '+que+esc(e.para):' · <span class="error">no se ha podido enviar el correo ('+esc(e.error||'')+')</span>'; }
+    if(tipoCorreo.startsWith('wa_')){
+      const wa=telWA(p.telefono);
+      if(!wa){ $('nMsg').innerHTML+=' · <span class="error">no hay teléfono para mandar el WhatsApp</span>'; }
+      else{
+        const rr=(await api('/rest/v1/reservas?codigo=eq.'+encodeURIComponent(r.codigo)+'&select=id,codigo,pago_token,fecha,hora,idioma,precio_total,importe_pagado,clientes(nombre,telefono),sesiones(titulo_evento,duracion_min)'))[0];
+        const ev=rr.sesiones&&rr.sesiones.titulo_evento; const dm=(rr.sesiones&&rr.sesiones.duracion_min)||120; const dura=Math.floor(dm/60)+' h'+(dm%60?' '+(dm%60)+' min':'');
+        const f=new Date(rr.fecha+'T12:00:00').toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})+(rr.hora?' a las '+String(rr.hora).slice(0,5):'');
+        const nom=nombreCorto(rr.clientes&&rr.clientes.nombre);
+        const falta=Math.max(Number(rr.precio_total||0)-Number(rr.importe_pagado||0),0);
+        const t=tipoCorreo==='wa_pago'
+          ? `¡Hola ${nom}! Te hemos guardado la plaza en Bodegas Torres Filoso${ev?' para «'+ev+'»':''} para el ${f} 🍷 Para confirmar la reserva (${rr.codigo}), completa el pago de ${falta.toLocaleString('es-ES')} € aquí: ${enlacePago(rr)}  Si el banco te pide confirmarlo en el móvil, apruébalo antes de cerrar la página. ¡Gracias!`
+          : `¡Hola ${nom}! Tu reserva en Bodegas Torres Filoso${ev?' para «'+ev+'»':''} está confirmada 🍷 Te esperamos el ${f} en la C/ Nueva, 9 (Villarrobledo), código ${rr.codigo}. ${ev?'La experiencia':'La visita'} dura unas ${dura}: te pedimos puntualidad y no llevar perfumes fuertes, y si alguien tiene alguna alergia, avísanos. Por si venís con tiempo, aquí tienes nuestra guía de Villarrobledo con dónde comer, dormir y qué ver: ${GUIA_URL} ¡Nos vemos pronto!`;
+        if(tipoCorreo==='wa_pago') api('/rest/v1/reservas?id=eq.'+rr.id,{method:'PATCH',body:JSON.stringify({aceptada_enviada_at:new Date().toISOString()})}).catch(()=>{});
+        $('nMsg').innerHTML+=`<div class="acciones" style="margin-top:10px"><a class="principal" style="font-size:19px;padding:14px 22px" target="_blank" href="https://wa.me/${wa}?text=${encodeURIComponent(t)}">💬 Abrir WhatsApp y enviar</a></div>`;
+      }
+    } else if(tipoCorreo){ const e=await enviarCorreo({codigo:r.codigo,tipo:tipoCorreo}); const que=tipoCorreo==='aceptada'?'enlace de pago enviado a ':'confirmación enviada a '; $('nMsg').innerHTML+= e.ok?' · '+que+esc(e.para):' · <span class="error">no se ha podido enviar el correo ('+esc(e.error||'')+')</span>'; }
     $('nEnviar').value='';
     ['nNombre','nEmail','nTel','nPrecio','nPagado','nAlergias','nNotas','nEntradas','nCupon'].forEach(i=>$(i).value=''); }
   catch(e){ $('nMsg').innerHTML='<span class="error">'+esc(e.message)+'</span>'; }
