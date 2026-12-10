@@ -167,7 +167,7 @@
           <div><label>Precio total (opcional)</label><input id="nPrecio" type="number" step="0.01" placeholder="Vacío = tarifa"></div>
           <div><label>Ya ha pagado (€)</label><input id="nPagado" type="number" step="0.01" min="0" placeholder="Señal, bizum…"></div>
         </div>
-        <label>Alergias</label><input id="nAlergias">
+        <label>Alergias y alimentación (vegetariano, vegano, sin gluten…)</label><input id="nAlergias" placeholder="Ej.: 1 vegetariana, 1 sin gluten · o «comen de todo»">
         <label>Notas internas</label><textarea id="nNotas"></textarea>
         <label style="font-weight:400"><input type="checkbox" id="nConsent" style="width:auto"> Ha aceptado recibir comunicaciones (Amigo de la Bodega)</label>
         <label for="nEnviar">Correo al cliente</label>
@@ -509,7 +509,7 @@ async function cargarReservas(){
       ${r.pagado?`<div class="pagado-ok">💳 Pagado${r.pago_metodo?' ('+esc(r.pago_metodo)+')':''}${r.pagado_at?' el '+new Date(r.pagado_at).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}</div>`:(r.precio_total>0&&r.estado!=='cancelada'&&!(r.tipo==='privada'&&r.estado==='solicitada')?`<div class="pendiente-pago">${r.importe_pagado>0?'Pagado '+r.importe_pagado+' € · faltan '+(r.precio_total-r.importe_pagado).toFixed(2).replace('.00','')+' €':'Pendiente de pago'}</div>`:'')}
       ${bloqueCancelacion(r)}
       ${r.importe_pagado>r.precio_total&&r.estado!=='cancelada'?`<div class="pendiente-pago">Hay que devolver ${(r.importe_pagado-r.precio_total).toFixed(2).replace('.00','')} €</div>`:''}
-      ${r.alergias?`<div><strong>Alergias:</strong> ${esc(r.alergias)}</div>`:''}
+      ${r.alergias?`<div><strong>🍽️ Alergias y alimentación:</strong> ${esc(r.alergias)}</div>`:'<div class="gris">🍽️ Alergias y alimentación: sin indicar</div>'}
       ${r.notas_cliente?`<div><strong>Nota del cliente:</strong> ${esc(r.notas_cliente)}</div>`:''}
       <label>Notas internas</label><input value="${esc(r.notas_internas)}" onchange="actualizar(${r.id},{notas_internas:this.value})">
       <div class="acciones">
@@ -974,7 +974,7 @@ async function cargarCata(){
     h+=`<div class="tarjeta">
       <div><strong style="font-size:20px">${esc(cl.nombre)}</strong> · ${r.personas} adultos${r.menores?' + '+r.menores+' menores':''}${r.peques?' + '+r.peques+' peques':''} ${badgeEstado(r)}</div>
       ${etiquetaEntradas(r)}
-      ${r.alergias?`<div><strong>Alergias:</strong> ${esc(r.alergias)}</div>`:''}
+      ${r.alergias?`<div><strong>🍽️ Alergias y alimentación:</strong> ${esc(r.alergias)}</div>`:'<div class="gris">🍽️ Alergias y alimentación: sin indicar</div>'}
       <div style="margin-top:8px">${vs.map(lineaVenta).join('')||'<span class="gris">Todavía no ha comprado nada.</span>'}</div>
       ${vs.length?`<div style="text-align:right;font-weight:700;margin-top:4px">Total compras: ${eur(tot)}</div>`:''}
       <div class="acciones">
