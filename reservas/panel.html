@@ -362,6 +362,28 @@ async function copiarPago(id){
   const r=reservasCache[id]; if(!r) return; const url=enlacePago(r);
   try{ await navigator.clipboard.writeText(url); alert('Enlace de pago copiado. Pégalo donde quieras.'); }catch(e){ prompt('Copia el enlace de pago:',url); }
 }
+function bloqueFactura(r){
+  const c=r.clientes||{}; const f=c.factura||{}; if(!c.id) return '';
+  const tiene=f.nif||f.razon_social;
+  return `<div style="margin:8px 0">${tiene?`<div><strong>🧾 Factura:</strong> ${esc(f.razon_social||'')} · ${esc(f.nif||'')} · ${esc(f.direccion||'')}${f.email?' · '+esc(f.email):''}</div>`:''}
+    <button onclick="$('fac${r.id}').classList.toggle('oculto')">🧾 ${tiene?'Cambiar datos de factura':'Añadir datos de factura'}</button>
+    <div id="fac${r.id}" class="oculto tarjeta" style="margin-top:8px">
+      <label>Nombre o razón social</label><input id="facR${r.id}" value="${esc(f.razon_social||c.nombre||'')}">
+      <label>NIF / CIF</label><input id="facN${r.id}" value="${esc(f.nif||'')}" autocapitalize="characters">
+      <label>Dirección fiscal completa</label><input id="facD${r.id}" value="${esc(f.direccion||'')}" placeholder="Calle, número, CP, población y provincia">
+      <label>Correo para la factura (si es otro)</label><input id="facE${r.id}" value="${esc(f.email||'')}" type="email">
+      <button class="principal" onclick="guardarFactura(${r.id},${c.id})">Guardar datos de factura</button>
+    </div></div>`;
+}
+async function guardarFactura(rid,cid){
+  const v=i=>$(i+rid).value.trim();
+  const nif=v('facN').toUpperCase().replace(/[\s.\-]/g,''); const razon=v('facR'), dir=v('facD'), mail=v('facE').toLowerCase();
+  if(!razon||!nif||!dir){ alert('Rellena nombre o razón social, NIF y dirección.'); return; }
+  if(!/^[A-Z0-9]{8,12}$/.test(nif)){ alert('Revisa el NIF / CIF.'); return; }
+  if(mail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)){ alert('Revisa el correo.'); return; }
+  try{ await api('/rest/v1/clientes?id=eq.'+cid,{method:'PATCH',body:JSON.stringify({factura:{razon_social:razon,nif,direccion:dir,...(mail?{email:mail}:{})}})}); alert('Datos de factura guardados ✓'); cargarReservas(); }
+  catch(e){ alert(e.message); }
+}
 function waGuia(r){
   const wa=telWA(r.clientes&&r.clientes.telefono); if(!wa) return '';
   const f=new Date(r.fecha+'T12:00:00').toLocaleDateString(r.idioma==='en'?'en-GB':'es-ES',{weekday:'long',day:'numeric',month:'long'})+(r.hora?' · '+String(r.hora).slice(0,5):'');
@@ -478,7 +500,7 @@ function enlaces(r,tipo){
 
 // ---------- Reservas ----------
 async function cargarReservas(){
-  const f=$('filtro').value; let q='/rest/v1/reservas?select=*,clientes(nombre,email,telefono,acepta_comunicaciones),entradas_regalo(numero,estado,verificada),pagos(pedido,importe,estado,autorizacion,entorno,created_at)';
+  const f=$('filtro').value; let q='/rest/v1/reservas?select=*,clientes(id,nombre,email,telefono,acepta_comunicaciones,factura),entradas_regalo(numero,estado,verificada),pagos(pedido,importe,estado,autorizacion,entorno,created_at)';
   avisarDevoluciones();
   if(f==='proximas') q+='&fecha=gte.'+hoyISO()+'&estado=neq.cancelada&order=fecha,hora';
   if(f==='pendientes') q+='&estado=eq.solicitada&order=fecha,hora';
@@ -511,6 +533,7 @@ async function cargarReservas(){
       ${r.importe_pagado>r.precio_total&&r.estado!=='cancelada'?`<div class="pendiente-pago">Hay que devolver ${(r.importe_pagado-r.precio_total).toFixed(2).replace('.00','')} €</div>`:''}
       ${r.alergias?`<div><strong>🍽️ Alergias y alimentación:</strong> ${esc(r.alergias)}</div>`:'<div class="gris">🍽️ Alergias y alimentación: sin indicar</div>'}
       ${r.notas_cliente?`<div><strong>Nota del cliente:</strong> ${esc(r.notas_cliente)}</div>`:''}
+      ${bloqueFactura(r)}
       <label>Notas internas</label><input value="${esc(r.notas_internas)}" onchange="actualizar(${r.id},{notas_internas:this.value})">
       <div class="acciones">
         ${r.estado==='solicitada'?`<button class="fuerte" onclick="aceptarReserva(${r.id}).then(cargarReservas)">${r.tipo==='privada'?'✓ Aceptar solicitud':'✓ Confirmar'}</button>`:''}

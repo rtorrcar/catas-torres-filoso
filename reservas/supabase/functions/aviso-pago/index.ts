@@ -42,7 +42,7 @@ Deno.serve(async (req) => {
       ...(g.factura ? [['🧾 PIDE FACTURA', 'Sí'], ['Razón social', g.factura.razon_social], ['NIF / CIF', g.factura.nif], ['Dirección fiscal', g.factura.direccion]] as [string, string][] : []),
     ];
   } else {
-    const { data: r } = await sb.from('reservas').select('*, clientes(nombre,email,telefono), sesiones(titulo_evento)').eq('id', p.reserva_id).single();
+    const { data: r } = await sb.from('reservas').select('*, clientes(nombre,email,telefono,factura), sesiones(titulo_evento)').eq('id', p.reserva_id).single();
     const ev = r.sesiones?.titulo_evento;
     const n = r.personas + (r.menores || 0) + (r.peques || 0);
     const tipo = ev ? `evento «${ev}»` : r.tipo === 'privada' ? 'visita privada con cata' : 'visita con cata en grupo';
@@ -57,6 +57,7 @@ Deno.serve(async (req) => {
       ...(pagado < total ? [['Queda por pagar', eur(total - pagado)] as [string, string]] : []),
       ...(r.cupon ? [['Descuento', `cupón ${r.cupon} · −${eur(r.descuento || 0)}`] as [string, string]] : []),
       ...(r.entradas_usadas?.length ? [['Entradas regalo usadas', String(r.entradas_usadas.length)] as [string, string]] : []),
+      ...(r.clientes?.factura?.nif ? [['🧾 PIDE FACTURA', 'Sí'], ['Razón social', r.clientes.factura.razon_social], ['NIF / CIF', r.clientes.factura.nif], ['Dirección fiscal', r.clientes.factura.direccion], ...(r.clientes.factura.email ? [['Correo para la factura', r.clientes.factura.email]] : [])] as [string, string][] : []),
     ];
   }
   const email = quien.email && !String(quien.email).endsWith('.local') ? quien.email : '—';
