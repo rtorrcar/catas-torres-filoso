@@ -15,10 +15,10 @@
   body{margin:0;background:var(--papel);color:var(--tinta);font-family:Inter,system-ui,sans-serif;font-size:19px;line-height:1.5}
   main{max-width:640px;margin:0 auto;padding:18px 14px 60px}
   h1{font-family:'Playfair Display',serif;font-size:30px;line-height:1.2;margin:6px 0 4px}
-  h2{font-family:'Playfair Display',serif;font-size:24px;margin:26px 0 4px;text-transform:capitalize}
+  h2{font-family:'Playfair Display',serif;font-size:24px;margin:26px 0 4px;}
   .gris{color:var(--gris);font-size:16px}
   .dias{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 4px}
-  .dias button{flex:1;min-width:140px;background:#fff;border:2px solid var(--linea);padding:12px;font:600 17px Inter,sans-serif;color:var(--tinta);cursor:pointer;text-transform:capitalize}
+  .dias button{flex:1;min-width:140px;background:#fff;border:2px solid var(--linea);padding:12px;font:600 17px Inter,sans-serif;color:var(--tinta);cursor:pointer;}
   .dias button.activo{background:var(--tinta);border-color:var(--tinta);color:#fff}
   .resumen{display:flex;gap:10px;margin:12px 0}
   .resumen div{flex:1;background:#fff;border:1px solid var(--linea);padding:10px;text-align:center}
@@ -59,7 +59,7 @@ async function rpc(f,args){
   if(!r.ok) throw new Error(await r.text());
   return r.json();
 }
-const fechaLarga=f=>new Date(f+'T12:00:00').toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
+const fechaLarga=f=>{const t=new Date(f+'T12:00:00').toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});return t.charAt(0).toUpperCase()+t.slice(1);};
 
 async function cargar(){
   if(ocupado) return;
@@ -83,7 +83,7 @@ function pintar(){
   const lista=rs.filter(r=>!filtro||r.nombre.toLowerCase().includes(filtro));
   $('contenido').innerHTML=`<h2>${fechaLarga(s.fecha)} · ${String(s.hora).slice(0,5)}</h2>
     <div class="resumen"><div><strong>${total}</strong><span>personas</span></div><div><strong>${llegados}</strong><span>han llegado</span></div><div><strong>${total-llegados}</strong><span>faltan</span></div></div>
-    ${conAl.length?`<div class="alergia" style="margin:0 0 10px"><strong>⚠️ Alergias o dietas en este día:</strong> ${conAl.map(r=>esc(r.nombre.split(' ')[0])+': '+esc(r.alergias)).join(' · ')}</div>`:''}
+    ${conAl.length?`<div class="alergia" style="margin:0 0 10px"><strong>⚠️ Alergias o dietas en este día:</strong> ${conAl.map(r=>esc(r.nombre)+': '+esc(r.alergias)).join(' · ')}</div>`:''}
     ${rs.length>6?`<div class="barra"><input id="buscar" placeholder="Buscar nombre…" value="${esc(filtro)}" oninput="filtro=this.value.toLowerCase();pintarLista()"></div>`:''}
     <div id="lista"></div>`;
   pintarLista(lista);
