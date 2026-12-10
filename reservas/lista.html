@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Lista de asistentes · Torres Filoso</title>
+<link rel="icon" href="icono-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--tinta:#1c1a17;--papel:#f6f1e8;--barro:#a5532f;--gris:#6b645b;--linea:#d9cfbf;--ok:#2f6b3a;--error:#a12d2d}
+  *{box-sizing:border-box;border-radius:0}
+  body{margin:0;background:var(--papel);color:var(--tinta);font-family:Inter,system-ui,sans-serif;font-size:19px;line-height:1.5}
+  main{max-width:640px;margin:0 auto;padding:18px 14px 60px}
+  h1{font-family:'Playfair Display',serif;font-size:30px;line-height:1.2;margin:6px 0 4px}
+  h2{font-family:'Playfair Display',serif;font-size:24px;margin:26px 0 4px;text-transform:capitalize}
+  .gris{color:var(--gris);font-size:16px}
+  .dias{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 4px}
+  .dias button{flex:1;min-width:140px;background:#fff;border:2px solid var(--linea);padding:12px;font:600 17px Inter,sans-serif;color:var(--tinta);cursor:pointer;text-transform:capitalize}
+  .dias button.activo{background:var(--tinta);border-color:var(--tinta);color:#fff}
+  .resumen{display:flex;gap:10px;margin:12px 0}
+  .resumen div{flex:1;background:#fff;border:1px solid var(--linea);padding:10px;text-align:center}
+  .resumen strong{display:block;font-size:28px}
+  .resumen span{font-size:14px;color:var(--gris)}
+  .persona{display:flex;gap:14px;align-items:flex-start;background:#fff;border:1px solid var(--linea);padding:14px;margin:8px 0;cursor:pointer;user-select:none}
+  .persona .caja{flex:none;width:38px;height:38px;border:3px solid var(--tinta);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;margin-top:2px}
+  .persona.llego{background:#eef5ee;border-color:#b9d4bc}
+  .persona.llego .caja{background:var(--ok);border-color:var(--ok);color:#fff}
+  .persona.llego .nombre{text-decoration:line-through;text-decoration-thickness:2px}
+  .nombre{font-weight:700;font-size:20px}
+  .num{font-weight:600}
+  .alergia{margin-top:6px;background:#fff3c4;border-left:4px solid #b38a00;padding:6px 10px;font-size:17px}
+  .sin{margin-top:4px;color:var(--gris);font-size:15px}
+  .aviso{background:#fff;border:2px solid var(--linea);padding:18px;margin-top:20px}
+  .barra{position:sticky;top:0;background:var(--papel);padding:8px 0;z-index:2}
+  input{width:100%;padding:12px;font-size:18px;border:2px solid var(--linea);background:#fff;font-family:inherit}
+</style>
+</head>
+<body>
+<main>
+  <p class="gris" style="margin:0">Torres Filoso · lista de asistentes</p>
+  <h1 id="titulo">Cargando…</h1>
+  <p class="gris" id="ayuda" hidden>Toca a cada grupo cuando llegue para tacharlo. Se guarda al momento y lo ve todo el que tenga este enlace.</p>
+  <div class="dias" id="dias"></div>
+  <div id="contenido"></div>
+</main>
+<script>
+const SB='https://rsuhivjxudmghqrqjbub.supabase.co';
+const KEY='sb_publishable_fodpD3-9lvLM4N90-A6-Dg_5ffa9GIj';
+const token=new URLSearchParams(location.search).get('t')||'';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let datos=[], dia=0, filtro='', ocupado=false;
+
+async function rpc(f,args){
+  const r=await fetch(SB+'/rest/v1/rpc/'+f,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(args)});
+  if(!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+const fechaLarga=f=>new Date(f+'T12:00:00').toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
+
+async function cargar(){
+  if(ocupado) return;
+  try{
+    const d=await rpc('lista_compartida',{p_token:token});
+    if(!d||!d.length){ $('titulo').textContent='Enlace no válido'; $('contenido').innerHTML='<div class="aviso">Este enlace ya no está activo o ha caducado. Pídele uno nuevo a Torres Filoso.</div>'; $('dias').innerHTML=''; $('ayuda').hidden=true; return; }
+    datos=d;
+    if(dia===0 && !cargar.inicio){ cargar.inicio=true; const hoy=new Date().toISOString().slice(0,10); const i=datos.findIndex(x=>x.fecha>=hoy); dia=i<0?0:i; }
+    if(dia>=datos.length) dia=0;
+    if(document.activeElement&&document.activeElement.id==='buscar') pintarLista(); else pintar();
+  }catch(e){ if(!datos.length){ $('titulo').textContent='No se pudo cargar'; $('contenido').innerHTML='<div class="aviso">Revisa la conexión y vuelve a abrir el enlace.</div>'; } }
+}
+
+function pintar(){
+  $('titulo').textContent=datos[0].titulo; document.title=datos[0].titulo+' · lista';
+  $('ayuda').hidden=false;
+  $('dias').innerHTML=datos.length>1?datos.map((s,i)=>`<button class="${i===dia?'activo':''}" onclick="dia=${i};pintar()">${fechaLarga(s.fecha)}</button>`).join(''):'';
+  const s=datos[dia], rs=s.reservas;
+  const total=rs.reduce((a,r)=>a+r.personas,0), llegados=rs.filter(r=>r.llegada).reduce((a,r)=>a+r.personas,0);
+  const conAl=rs.filter(r=>r.alergias&&!/^(no|ninguna?|nada)\b/i.test(r.alergias.trim()));
+  const lista=rs.filter(r=>!filtro||r.nombre.toLowerCase().includes(filtro));
+  $('contenido').innerHTML=`<h2>${fechaLarga(s.fecha)} · ${String(s.hora).slice(0,5)}</h2>
+    <div class="resumen"><div><strong>${total}</strong><span>personas</span></div><div><strong>${llegados}</strong><span>han llegado</span></div><div><strong>${total-llegados}</strong><span>faltan</span></div></div>
+    ${conAl.length?`<div class="alergia" style="margin:0 0 10px"><strong>⚠️ Alergias o dietas en este día:</strong> ${conAl.map(r=>esc(r.nombre.split(' ')[0])+': '+esc(r.alergias)).join(' · ')}</div>`:''}
+    ${rs.length>6?`<div class="barra"><input id="buscar" placeholder="Buscar nombre…" value="${esc(filtro)}" oninput="filtro=this.value.toLowerCase();pintarLista()"></div>`:''}
+    <div id="lista"></div>`;
+  pintarLista(lista);
+}
+function pintarLista(){
+  const rs=datos[dia].reservas.filter(r=>!filtro||r.nombre.toLowerCase().includes(filtro));
+  $('lista').innerHTML=rs.length?rs.map(r=>`<div class="persona${r.llegada?' llego':''}" onclick="marcar('${esc(r.codigo)}')" role="checkbox" aria-checked="${r.llegada}">
+      <div class="caja">${r.llegada?'✓':''}</div>
+      <div><div class="nombre">${esc(r.nombre)}</div><div class="num">${r.personas} ${r.personas===1?'persona':'personas'}</div>
+      ${r.alergias?`<div class="${/^(no|ninguna?|nada)\b/i.test(r.alergias.trim())?'sin':'alergia'}">🍽️ ${esc(r.alergias)}</div>`:'<div class="sin">🍽️ Alergias sin indicar</div>'}</div></div>`).join('')
+    :'<p class="gris">No hay reservas para este día.</p>';
+}
+async function marcar(codigo){
+  const r=datos[dia].reservas.find(x=>x.codigo===codigo); if(!r) return;
+  const nuevo=!r.llegada; r.llegada=nuevo; pintar(); ocupado=true;
+  try{ await rpc('marcar_llegada',{p_token:token,p_codigo:codigo,p_llega:nuevo}); }
+  catch(e){ r.llegada=!nuevo; pintar(); alert('No se pudo guardar. Revisa la conexión y vuelve a tocar.'); }
+  ocupado=false;
+}
+cargar(); setInterval(cargar,20000);
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) cargar(); });
+</script>
+</body>
+</html>
