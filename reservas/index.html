@@ -98,6 +98,12 @@
   .cal-grid .d{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:0;font-size:18px;color:#bdb5a8;border:0;background:none;font-family:inherit;padding:0}
   .cal-grid .d.libre{background:var(--barro-claro);color:var(--tinta);font-weight:600;cursor:pointer}
   .cal-grid .d.libre:hover{outline:2px solid var(--barro)}
+  .cal-grid .d{flex-direction:column;line-height:1.1}
+  .cal-grid .d small{display:block;font-size:10px;font-weight:600;margin-top:2px;opacity:.9;white-space:nowrap;letter-spacing:-.2px}
+  .cal-grid .d small.pocas{color:var(--error)}
+  .cal-grid .d.sel small.pocas,.cal-grid .d.evento small.pocas{color:inherit}
+  .opcion span.pocas{color:var(--error);font-weight:600}
+  .plazas-ev{font-weight:700;margin-top:6px}
   .cal-grid .d.lleno{text-decoration:line-through;color:#a39a8d}
   .cal-grid .d.sel{background:var(--barro);color:#fff}
   .cal-leyenda{display:flex;gap:16px;font-size:15px;color:var(--gris);margin-top:10px;flex-wrap:wrap}
@@ -255,7 +261,7 @@ const T = {
     mayor:'Confirmo que las personas que van a catar son mayores de 18 años.',
     condiciones:'Acepto la <a target="_blank" href="'+POLITICA_URL+'">política de privacidad</a> y el tratamiento de mis datos para gestionar la reserva.',
     club:'Quiero entrar gratis en el Club de Amigos de la Bodega: acumular puntos que se convierten en regalos y descuentos exclusivos, y recibir sus novedades por correo.',
-    enviar:'Reservar',enviarPagar:'Reservar y pagar',guardamos:'<strong>Te guardamos tu plaza durante 1 hora</strong> mientras completas el pago. La reserva queda hecha en cuanto recibimos el pago; si no llega en esa hora, la plaza se libera.',cargando:'Cargando fechas…',plazas:n=>n+' plazas libres',lleno:'Completo',sinSabados:'Ahora mismo no hay fechas abiertas. Llámanos al 967 14 44 26 o escríbenos por WhatsApp al 686 93 07 60.',grupoOk:'Grupo confirmado',grupoFalta:(m,f)=>'Se confirma al llegar a '+m+' adultos (faltan '+f+')',notaGrupo:'Las visitas en grupo se hacen a partir de 5 adultos. Si no se llega al mínimo, te avisamos con al menos 72 horas para cambiar de fecha o devolverte lo pagado.',
+    enviar:'Reservar',enviarPagar:'Reservar y pagar',guardamos:'<strong>Te guardamos tu plaza durante 1 hora</strong> mientras completas el pago. La reserva queda hecha en cuanto recibimos el pago; si no llega en esa hora, la plaza se libera.',cargando:'Cargando fechas…',plazas:n=>n===1?'1 plaza libre':n+' plazas libres',lleno:'Completo',sinSabados:'Ahora mismo no hay fechas abiertas. Llámanos al 967 14 44 26 o escríbenos por WhatsApp al 686 93 07 60.',grupoOk:'Grupo confirmado',grupoFalta:(m,f)=>'Se confirma al llegar a '+m+' adultos (faltan '+f+')',notaGrupo:'Las visitas en grupo se hacen a partir de 5 adultos. Si no se llega al mínimo, te avisamos con al menos 72 horas para cambiar de fecha o devolverte lo pagado.',
     total:'Total',precioConsulta:'Precio a confirmar',min:'min',vinos:n=>n+(n>1?' vinos':' vino'),
     graciasT:'¡Reserva recibida!',pagoTexto:'Para asegurar tus plazas, completa ahora el pago. Si no se llega al mínimo de personas, te devolvemos el importe íntegro.',pagoBoton:'Pagar ahora',pagoSeguro:'Pago seguro con tarjeta a través de la pasarela del banco. También te enviamos el enlace por correo.',graciasD:'Este es tu código de reserva:',graciasNota:'Te enviaremos la confirmación por correo. Si necesitas algo, llámanos al 967 14 44 26 o escríbenos por WhatsApp al 686 93 07 60.',
     volver:'Volver a la web',
@@ -285,7 +291,7 @@ const T = {
     mayor:'I confirm that everyone tasting wine is over 18.',
     condiciones:'I accept the <a target="_blank" href="'+POLITICA_URL+'">privacy policy</a> and the use of my data to manage the booking.',
     club:'I want to join the Friends of the Winery Club for free: collect points that turn into gifts and exclusive discounts, and receive its news by email.',
-    enviar:'Book',enviarPagar:'Book and pay',guardamos:'<strong>We hold your place for 1 hour</strong> while you complete the payment. Your booking is made as soon as we receive the payment; if it does not arrive within that hour, the place is released.',cargando:'Loading dates…',plazas:n=>n+' places left',lleno:'Full',sinSabados:'There are no dates open right now. Call +34 967 14 44 26 or WhatsApp +34 686 93 07 60.',grupoOk:'Group confirmed',grupoFalta:(m,f)=>'Confirmed once '+m+' adults join ('+f+' to go)',notaGrupo:'Group visits run from 5 adults. If the minimum is not reached, we will let you know at least 72 hours ahead to change the date or refund you.',
+    enviar:'Book',enviarPagar:'Book and pay',guardamos:'<strong>We hold your place for 1 hour</strong> while you complete the payment. Your booking is made as soon as we receive the payment; if it does not arrive within that hour, the place is released.',cargando:'Loading dates…',plazas:n=>n===1?'1 place left':n+' places left',lleno:'Full',sinSabados:'There are no dates open right now. Call +34 967 14 44 26 or WhatsApp +34 686 93 07 60.',grupoOk:'Group confirmed',grupoFalta:(m,f)=>'Confirmed once '+m+' adults join ('+f+' to go)',notaGrupo:'Group visits run from 5 adults. If the minimum is not reached, we will let you know at least 72 hours ahead to change the date or refund you.',
     total:'Total',precioConsulta:'Price to be confirmed',min:'min',vinos:n=>n+(n>1?' wines':' wine'),
     graciasT:'Booking received!',pagoTexto:'To secure your places, please complete the payment now. If the minimum group size is not reached, we refund you in full.',pagoBoton:'Pay now',pagoSeguro:'Secure card payment through the bank’s gateway. We have also emailed you the link.',graciasD:'Your booking code:',graciasNota:'We will send you the confirmation by email. If you need anything, call +34 967 14 44 26 or WhatsApp +34 686 93 07 60.',
     volver:'Back to the website',
@@ -374,10 +380,12 @@ function pintarCalendario(){
   for(let d=1;d<=dias;d++){
     const f=isoLocal(new Date(y,mo,d,12)); const libre=diaLibre(f), lleno=diaLleno(f);
     const cls='d'+(libre?' libre':'')+(lleno?' lleno':'')+(libre&&esEventoDia(f)?' evento':'')+(estado.diaSel===f?' sel':'');
-    h+= libre ? '<button type="button" class="'+cls+'" data-dia="'+f+'">'+d+'</button>' : '<div class="'+cls+'">'+d+'</div>';
+    const quedan = libre && estado.tipo==='compartida' ? sesionesDia(f).filter(reservable).reduce((a,x)=>a+x.plazas_libres,0) : 0;
+    const marca = quedan>0 ? '<small class="'+(quedan<=4?'pocas':'')+'">'+(lang==='en'?quedan+' left':(quedan===1?'1 plaza':quedan+' plazas'))+'</small>' : '';
+    h+= libre ? '<button type="button" class="'+cls+'" data-dia="'+f+'" aria-label="'+f+(quedan?' · '+quedan:'')+'">'+d+marca+'</button>' : '<div class="'+cls+'">'+d+'</div>';
   }
   const hayEv=estado.tipo==='compartida' && estado.sabados.some(x=>x.evento);
-  h+='</div><div class="cal-leyenda"><span><i></i>'+T[lang].libre+'</span>'+(hayEv?'<span><i style="background:var(--tinta)"></i>'+(lang==='en'?'Special event':'Evento especial')+'</span>':'')+(estado.tipo==='compartida'?'<span><s>15</s> '+T[lang].completo+'</span>':'')+'</div>';
+  h+='</div><div class="cal-leyenda"><span><i></i>'+T[lang].libre+'</span>'+(hayEv?'<span><i style="background:var(--tinta)"></i>'+(lang==='en'?'Special event':'Evento especial')+'</span>':'')+(estado.tipo==='compartida'?'<span><s>15</s> '+T[lang].completo+'</span>':'')+'</div>'+(estado.tipo==='compartida'?'<p class="nota" style="margin:6px 0 0">'+(lang==='en'?'Under each date you can see how many places are left.':'Debajo de cada fecha ves cuántas plazas quedan libres.')+'</p>':'');
   c.innerHTML=h;
   if(puedeAtras) $('calAtras').onclick=()=>{ estado.mes=new Date(y,mo-1,1,12); pintarCalendario(); };
   if(puedeAdelante) $('calAdelante').onclick=()=>{ estado.mes=new Date(y,mo+1,1,12); pintarCalendario(); };
@@ -409,6 +417,7 @@ function pintarDetalle(){
       const info=document.createElement('div'); info.textContent=fechaLarga(s.fecha)+' · '+s.hora.slice(0,5)+(s.duracion_min?' · '+L.evDura(s.duracion_min):'')+(s.solo_adultos?' · '+L.soloAdultos:''); d.append(info);
       const pr=document.createElement('div'); pr.className='precio-ev'; pr.textContent=Number(s.precio)>0?eurE(s.precio)+' '+L.porPersona:L.gratisEv; d.append(pr);
       if(s.descripcion && !estado.slugEvento){ const ds=document.createElement('p'); ds.className='nota'; ds.textContent=s.descripcion; d.append(ds); }
+      if(s.plazas_libres>0){ const pl=document.createElement('div'); pl.className='plazas-ev'; pl.textContent=lang==='en'?(s.plazas_libres===1?'1 place left':s.plazas_libres+' places left'):(s.plazas_libres===1?'Queda 1 plaza':'Quedan '+s.plazas_libres+' plazas'); if(s.plazas_libres<=4) pl.style.color='var(--error)'; d.insertBefore(pl,pr.nextSibling); }
       if(s.plazas_libres<1){ const ll=document.createElement('div'); ll.className='abre'; ll.textContent=L.lleno; d.append(ll); }
       else if(!reservable(s)){
         const ab=new Date(s.abre_at); const fAb=ab.toLocaleDateString(lang==='en'?'en-GB':'es-ES',{weekday:'long',day:'numeric',month:'long'}); const hAb=ab.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
@@ -443,7 +452,7 @@ function pintarDetalle(){
     }
     const b=document.createElement('button'); b.type='button'; b.className='opcion'+(s.plazas_libres<1?' llena':'')+(estado.sesion&&estado.sesion.sesion_id===s.sesion_id?' sel':'');
     const grupo = s.adultos>=s.minimo_personas ? T[lang].grupoOk : T[lang].grupoFalta(s.minimo_personas, s.minimo_personas-s.adultos);
-    b.innerHTML='<strong>'+fechaLarga(s.fecha)+' · '+s.hora.slice(0,5)+'</strong><span>'+(s.plazas_libres<1?T[lang].lleno:T[lang].plazas(s.plazas_libres)+' · '+grupo)+'</span>';
+    b.innerHTML='<strong>'+fechaLarga(s.fecha)+' · '+s.hora.slice(0,5)+'</strong><span'+(s.plazas_libres>0&&s.plazas_libres<=4?' class="pocas"':'')+'>'+(s.plazas_libres<1?T[lang].lleno:T[lang].plazas(s.plazas_libres)+' · '+grupo)+'</span>';
     if(reservable(s)) b.onclick=()=>{ estado.sesion=s; estado.experiencia=expPorId(s.experiencia_id); pintarDetalle(); pintarPersonas(); mostrarDatos(); };
     c.appendChild(b);
   });
