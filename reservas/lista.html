@@ -36,13 +36,21 @@
   .aviso{background:#fff;border:2px solid var(--linea);padding:18px;margin-top:20px}
   .barra{position:sticky;top:0;background:var(--papel);padding:8px 0;z-index:2}
   input{width:100%;padding:12px;font-size:18px;border:2px solid var(--linea);background:#fff;font-family:inherit}
+  .pago{font-weight:700;white-space:nowrap}
+  .pago.ok{color:var(--ok)}
+  .pago.falta,.rojo{color:var(--error);font-weight:700}
+  .pago.inv{color:var(--gris)}
+  .dia{margin-top:8px;padding-top:6px;border-top:3px solid var(--tinta)}
+  .linea{margin:2px 0 10px;font-size:17px}
+  .alergia{font-weight:600}
+  .gris,.sin{color:#4a443d}
 </style>
 </head>
 <body>
 <main>
   <p class="gris" style="margin:0">Torres Filoso · lista de asistentes</p>
   <h1 id="titulo">Cargando…</h1>
-  <p class="gris" id="ayuda" hidden>Toca a cada grupo cuando llegue para tacharlo. Se guarda al momento y lo ve todo el que tenga este enlace.</p>
+  <p class="gris" id="ayuda" hidden>Aquí están todas las fechas, una debajo de otra. Toca a cada grupo cuando llegue para tacharlo. Se guarda al momento y lo ve todo el que tenga este enlace.</p>
   <div class="dias" id="dias"></div>
   <div id="contenido"></div>
 </main>
@@ -69,35 +77,45 @@ async function cargar(){
     datos=d;
     if(dia===0 && !cargar.inicio){ cargar.inicio=true; const hoy=new Date().toISOString().slice(0,10); const i=datos.findIndex(x=>x.fecha>=hoy); dia=i<0?0:i; }
     if(dia>=datos.length) dia=0;
-    if(document.activeElement&&document.activeElement.id==='buscar') pintarLista(); else pintar();
+    pintar();
   }catch(e){ if(!datos.length){ $('titulo').textContent='No se pudo cargar'; $('contenido').innerHTML='<div class="aviso">Revisa la conexión y vuelve a abrir el enlace.</div>'; } }
 }
 
+const eur=v=>Number(v).toLocaleString('es-ES',{minimumFractionDigits:0,maximumFractionDigits:2})+' €';
+const sinAl=a=>/^(no|ninguna?|nada)\b/i.test((a||'').trim());
+function pago(r){
+  if(Number(r.total)===0) return '<span class="pago inv">Invitación</span>';
+  const falta=Number(r.total)-Number(r.pagado);
+  if(falta<=0) return '<span class="pago ok">Pagado '+eur(r.pagado)+'</span>';
+  if(Number(r.pagado)>0) return '<span class="pago falta">Pagado '+eur(r.pagado)+' · faltan '+eur(falta)+'</span>';
+  return '<span class="pago falta">Sin pagar · '+eur(falta)+'</span>';
+}
 function pintar(){
   $('titulo').textContent=datos[0].titulo; document.title=datos[0].titulo+' · lista';
-  $('ayuda').hidden=false;
-  $('dias').innerHTML=datos.length>1?datos.map((s,i)=>`<button class="${i===dia?'activo':''}" onclick="dia=${i};pintar()">${fechaLarga(s.fecha)}</button>`).join(''):'';
-  const s=datos[dia], rs=s.reservas;
-  const total=rs.reduce((a,r)=>a+r.personas,0), llegados=rs.filter(r=>r.llegada).reduce((a,r)=>a+r.personas,0);
-  const conAl=rs.filter(r=>r.alergias&&!/^(no|ninguna?|nada)\b/i.test(r.alergias.trim()));
-  const lista=rs.filter(r=>!filtro||r.nombre.toLowerCase().includes(filtro));
-  $('contenido').innerHTML=`<h2>${fechaLarga(s.fecha)} · ${String(s.hora).slice(0,5)}</h2>
-    <div class="resumen"><div><strong>${total}</strong><span>personas</span></div><div><strong>${llegados}</strong><span>han llegado</span></div><div><strong>${total-llegados}</strong><span>faltan</span></div></div>
-    ${conAl.length?`<div class="alergia" style="margin:0 0 10px"><strong>⚠️ Alergias o dietas en este día:</strong> ${conAl.map(r=>esc(r.nombre)+': '+esc(r.alergias)).join(' · ')}</div>`:''}
-    ${rs.length>6?`<div class="barra"><input id="buscar" placeholder="Buscar nombre…" value="${esc(filtro)}" oninput="filtro=this.value.toLowerCase();pintarLista()"></div>`:''}
-    <div id="lista"></div>`;
-  pintarLista(lista);
+  $('ayuda').hidden=false; $('dias').innerHTML='';
+  const todas=datos.flatMap(x=>x.reservas);
+  const tot=todas.reduce((a,r)=>a+r.personas,0), cobrado=todas.reduce((a,r)=>a+Number(r.pagado),0), pend=todas.reduce((a,r)=>a+Math.max(0,Number(r.total)-Number(r.pagado)),0);
+  let h=datos.length>1?`<div class="resumen"><div><strong>${tot}</strong><span>personas en total</span></div><div><strong>${eur(cobrado)}</strong><span>cobrado</span></div><div><strong>${eur(pend)}</strong><span>pendiente</span></div></div>`:'';
+  h+=datos.map((s,i)=>{
+    const rs=s.reservas.filter(r=>!filtro||r.nombre.toLowerCase().includes(filtro));
+    const total=s.reservas.reduce((a,r)=>a+r.personas,0), llegados=s.reservas.filter(r=>r.llegada).reduce((a,r)=>a+r.personas,0);
+    const cob=s.reservas.reduce((a,r)=>a+Number(r.pagado),0), pe=s.reservas.reduce((a,r)=>a+Math.max(0,Number(r.total)-Number(r.pagado)),0);
+    const conAl=s.reservas.filter(r=>r.alergias&&!sinAl(r.alergias));
+    const sinIndicar=s.reservas.filter(r=>!r.alergias);
+    return `<section class="dia"><h2>${fechaLarga(s.fecha)} · ${String(s.hora).slice(0,5)}</h2>
+      <p class="linea"><strong>${total} personas</strong> · ${llegados} han llegado · cobrado ${eur(cob)}${pe>0?' · <span class="rojo">pendiente '+eur(pe)+'</span>':''}</p>
+      ${conAl.length?`<div class="alergia"><strong>⚠️ Alergias o dietas:</strong> ${conAl.map(r=>esc(r.nombre)+': '+esc(r.alergias)).join(' · ')}</div>`:''}
+      ${sinIndicar.length?`<div class="sin" style="margin-bottom:8px">Sin indicar alergias: ${sinIndicar.map(r=>esc(r.nombre)).join(', ')}</div>`:''}
+      ${rs.length?rs.map(r=>`<div class="persona${r.llegada?' llego':''}" onclick="marcar(${i},'${esc(r.codigo)}')" role="checkbox" aria-checked="${r.llegada}">
+        <div class="caja">${r.llegada?'✓':''}</div>
+        <div style="flex:1"><div class="nombre">${esc(r.nombre)}</div><div class="num">${r.personas} ${r.personas===1?'persona':'personas'} · ${pago(r)}</div>
+        ${r.alergias?`<div class="${sinAl(r.alergias)?'sin':'alergia'}">🍽️ ${esc(r.alergias)}</div>`:'<div class="sin">🍽️ Alergias sin indicar</div>'}</div></div>`).join(''):'<p class="gris">No hay reservas para este día.</p>'}
+    </section>`;}).join('');
+  $('contenido').innerHTML=h;
 }
-function pintarLista(){
-  const rs=datos[dia].reservas.filter(r=>!filtro||r.nombre.toLowerCase().includes(filtro));
-  $('lista').innerHTML=rs.length?rs.map(r=>`<div class="persona${r.llegada?' llego':''}" onclick="marcar('${esc(r.codigo)}')" role="checkbox" aria-checked="${r.llegada}">
-      <div class="caja">${r.llegada?'✓':''}</div>
-      <div><div class="nombre">${esc(r.nombre)}</div><div class="num">${r.personas} ${r.personas===1?'persona':'personas'}</div>
-      ${r.alergias?`<div class="${/^(no|ninguna?|nada)\b/i.test(r.alergias.trim())?'sin':'alergia'}">🍽️ ${esc(r.alergias)}</div>`:'<div class="sin">🍽️ Alergias sin indicar</div>'}</div></div>`).join('')
-    :'<p class="gris">No hay reservas para este día.</p>';
-}
-async function marcar(codigo){
-  const r=datos[dia].reservas.find(x=>x.codigo===codigo); if(!r) return;
+function pintarLista(){ pintar(); }
+async function marcar(d,codigo){
+  const r=datos[d].reservas.find(x=>x.codigo===codigo); if(!r) return;
   const nuevo=!r.llegada; r.llegada=nuevo; pintar(); ocupado=true;
   try{ await rpc('marcar_llegada',{p_token:token,p_codigo:codigo,p_llega:nuevo}); }
   catch(e){ r.llegada=!nuevo; pintar(); alert('No se pudo guardar. Revisa la conexión y vuelve a tocar.'); }
