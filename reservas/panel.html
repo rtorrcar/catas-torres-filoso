@@ -765,7 +765,7 @@ const RESERVAR_URL='https://reservas.torresfiloso.com/';
 async function listaCompartida(id,nuevo=false){
   try{
     const t=await api('/rest/v1/rpc/crear_lista_compartida',{method:'POST',body:JSON.stringify({p_sesion_id:id,p_nuevo:nuevo})});
-    const url=RESERVAR_URL+'lista.html?t='+encodeURIComponent(t);
+    const url='https://reservas.torresfiloso.com/reservas/lista.html?t='+encodeURIComponent(t);
     const s=sesiones.find(x=>x.id==id)||{};
     const txt='Lista de asistentes de '+(s.titulo_evento||'la visita')+'. Toca a cada grupo cuando llegue para tacharlo:';
     const caja=document.createElement('div');
