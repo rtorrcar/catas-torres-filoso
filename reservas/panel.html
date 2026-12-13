@@ -411,9 +411,9 @@ function textoWaPago(r,ev){
   const en=r.idioma==='en', nom=nombreCorto(r.clientes&&r.clientes.nombre), hora=r.hora?String(r.hora).slice(0,5):'';
   const falta=Math.max(Number(r.precio_total||0)-Number(r.importe_pagado||0),0);
   const imp=falta.toLocaleString('es-ES',{maximumFractionDigits:2})+' €';
-  if(en) return (r.tipo==='privada'?`Hi ${nom}! We have accepted your visit to Bodegas Torres Filoso`:`Hi ${nom}! We have saved your places at Bodegas Torres Filoso${ev?' for «'+ev+'»':''}`)
+  if(en) return (r.tipo==='privada'?`Hi ${nom}! We have accepted your booking request to visit Bodegas Torres Filoso`:`Hi ${nom}! We have saved your places at Bodegas Torres Filoso${ev?' for «'+ev+'»':''}`)
     +` on ${diaWA(r.fecha,true)}${hora?' at '+hora:''} for ${genteTexto(r,true)}.\nHere is the link to pay for your visit (${r.codigo}, ${imp}): ${enlacePago(r)}\nThank you so much, see you very soon! 🍷`;
-  return (r.tipo==='privada'?`¡Hola ${nom}! Te hemos aceptado la visita a Bodegas Torres Filoso`:`¡Hola ${nom}! Te hemos guardado la reserva en Bodegas Torres Filoso${ev?' para «'+ev+'»':''}`)
+  return (r.tipo==='privada'?`¡Hola ${nom}! Hemos aceptado tu solicitud de reserva para visitar Bodegas Torres Filoso`:`¡Hola ${nom}! Te hemos guardado la reserva en Bodegas Torres Filoso${ev?' para «'+ev+'»':''}`)
     +` el ${diaWA(r.fecha,false)}${hora?' a las '+hora:''} para ${genteTexto(r,false)}.\nAquí tienes el enlace para pagar tu visita (${r.codigo}, ${imp}): ${enlacePago(r)}\nMuchas gracias, ¡nos vemos muy pronto! 🍷`;
 }
 function waPago(r){
