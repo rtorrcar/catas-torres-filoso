@@ -41,6 +41,13 @@ function personasTexto(r: any) {
   return t;
 }
 // «Cata 3 personas · Laura (pagado 66€)»; por la tarde «Cata TARDE 3 personas · …»; «¿?» si está pendiente de aceptar
+// Alergias o dietas en el título, para verlas de un vistazo
+function alergiaTitulo(r: any) {
+  const a = String(r.alergias ?? '').trim();
+  if (!a) return ' · 🍽️ alergias sin indicar';
+  if (/^(no\b|ninguna|nada|comen de todo)/i.test(a)) return '';
+  return ` · ⚠️ ${a.length > 70 ? a.slice(0, 67) + '…' : a}`;
+}
 function tituloCata(r: any) {
   const nombre = (r.clientes?.nombre ?? '').trim();
   const n = r.personas + (r.menores || 0) + (r.peques || 0);
@@ -49,8 +56,8 @@ function tituloCata(r: any) {
   const eur = (v: number) => v.toLocaleString('es-ES', { maximumFractionDigits: 2 }) + '€';
   const pago = pagado > 0 ? ` (pagado ${eur(pagado)}${pagado < total ? ` de ${eur(total)}` : ''})` : (total > 0 ? ' (sin pagar)' : '');
   const ev = r.sesiones?.titulo_evento;
-  if (ev) return `${r.estado === 'solicitada' ? '¿? ' : ''}${ev} ${n} persona${n === 1 ? '' : 's'} · ${nombre}${pago}`;
-  return `${r.estado === 'solicitada' ? '¿? ' : ''}Cata ${tarde ? 'TARDE ' : ''}${n} persona${n === 1 ? '' : 's'} · ${nombre}${pago}`;
+  if (ev) return `${r.estado === 'solicitada' ? '¿? ' : ''}${ev} ${n} persona${n === 1 ? '' : 's'} · ${nombre}${pago}${alergiaTitulo(r)}`;
+  return `${r.estado === 'solicitada' ? '¿? ' : ''}Cata ${tarde ? 'TARDE ' : ''}${n} persona${n === 1 ? '' : 's'} · ${nombre}${pago}${alergiaTitulo(r)}`;
 }
 function lineaReserva(r: any) {
   const c = r.clientes || {};
@@ -99,7 +106,8 @@ Deno.serve(async (req) => {
     const total = lista.reduce((a, r) => a + r.personas + r.menores + r.peques, 0);
     const pendientes = lista.filter((r) => r.estado === 'solicitada').length;
     const dur = r0.sesiones?.duracion_min ?? r0.experiencias?.duracion_min ?? 120;
-    const tituloG = `${r0.sesiones?.titulo_evento ?? 'Cata en grupo'} · ${adultos} adultos (${total} en total)${pendientes ? ` · ${pendientes} pendientes` : ''}`;
+    const alG = lista.map((r) => alergiaTitulo(r)).filter((x) => x.includes('⚠️')).map((x) => x.replace(' · ⚠️ ', '')).join(' / ');
+    const tituloG = `${r0.sesiones?.titulo_evento ?? 'Cata en grupo'} · ${adultos} adultos (${total} en total)${pendientes ? ` · ${pendientes} pendientes` : ''}${alG ? ` · ⚠️ ${alG}` : ''}`;
     // Google Calendar: un evento por reserva, con el total del grupo en la descripción
     for (const r of lista) {
       json.push({ uid: `reserva-${r.id}`, titulo: tituloCata(r), inicio: conHora(r.fecha, r.hora), fin: masMin(r.fecha, r.hora, dur),
@@ -122,7 +130,7 @@ Deno.serve(async (req) => {
   for (const r of (reservas ?? []).filter((r) => !r.sesion_id)) {
     const c = r.clientes || {};
     const dur = r.experiencias?.duracion_min ?? 120;
-    const titulo = `${r.estado === 'solicitada' ? '¿? Solicitud privada' : 'Visita privada'} · ${c.nombre ?? ''} · ${personasTexto(r)}`;
+    const titulo = `${r.estado === 'solicitada' ? '¿? Solicitud privada' : 'Visita privada'} · ${c.nombre ?? ''} · ${personasTexto(r)}${alergiaTitulo(r)}`;
     const inicio = r.hora
       ? [`DTSTART;TZID=Europe/Madrid:${fechaCompacta(r.fecha)}T${horaCompacta(r.hora)}`, `DTEND;TZID=Europe/Madrid:${sumarMinutos(r.fecha, r.hora, dur)}`]
       : [`DTSTART;VALUE=DATE:${fechaCompacta(r.fecha)}`, `DTEND;VALUE=DATE:${diaSiguiente(r.fecha)}`];
