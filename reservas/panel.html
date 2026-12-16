@@ -23,6 +23,8 @@
   main{max-width:900px;margin:0 auto;padding:16px}
   .destacada{outline:3px solid var(--barro)}
   .tarjeta{background:#fff;border:1px solid var(--linea);border-radius:14px;padding:14px 16px;margin:12px 0}
+  .dia-res{background:var(--tinta);color:#fff;font-weight:700;font-size:20px;padding:12px 14px;margin:30px 0 10px;text-transform:capitalize;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .dia-res span{font-size:16px;font-weight:600;text-transform:none;opacity:.9}
   .dia{font-weight:700;font-size:20px;margin:26px 0 4px;text-transform:capitalize}
   .badge{display:inline-block;padding:2px 10px;border-radius:0;font-size:15px;font-weight:600}
   .solicitada{background:#fff3d6;color:var(--aviso)} .confirmada{background:#e3f1e5;color:var(--ok)}
@@ -108,6 +110,8 @@
         <div><label>Mostrar</label><select id="filtro">
           <option value="proximas">Próximas</option><option value="porpagar">💶 Pendientes de pago</option><option value="pendientes">Pendientes de confirmar</option>
           <option value="pasadas">Últimos 30 días</option><option value="canceladas">Canceladas</option><option value="devoluciones">Devoluciones pendientes</option></select></div>
+        <div><label>🔍 Buscar</label><input id="buscar" type="search" placeholder="Nombre, código, teléfono o correo" autocomplete="off"></div>
+        <div><label>📅 Ver un día</label><input id="irDia" type="date"></div>
       </div>
       <div id="avisoPagos"></div>
       <div id="avisoDevoluciones"></div>
@@ -446,11 +450,9 @@ Location: ${MAPS}
 
 The experience lasts about ${duracionTexto(r,'en')}.${comp?' Other guests will join, so please be on time.':''} Please avoid strong perfumes, as they can interfere with the tasting.
 
-If you have any allergy or intolerance, let us know in advance so we can adapt.
-
 If you come by car, there is usually space in the nearby streets, especially here: ${PARKING}
 
-If you would like a recommendation for lunch nearby, we will be happy to share ours.
+If you would like ideas on where to eat, stay or what to see nearby, here is our guide to Villarrobledo: ${GUIA_URL}
 
 Booking code: ${r.codigo}
 ${r.pagado?'Your payment is confirmed. Thank you!':'You can pay securely by card here: '+enlacePago(r)}
@@ -466,11 +468,9 @@ Ubicación: ${MAPS}
 
 La experiencia dura unas ${duracionTexto(r,'es')}${comp?', y asistirá más gente, por lo que rogamos puntualidad':''}. Te pedimos evitar el uso de perfumes fuertes, ya que pueden interferir en la cata.
 
-Si tienes alguna alergia o intolerancia, avísanos con antelación para poder adaptarnos.
-
 Si venís en coche, para aparcar siempre suele haber hueco en las calles de alrededor, en especial aquí: ${PARKING}
 
-Si necesitas alguna recomendación para comer por la zona, estaremos encantados de compartir nuestra opinión.
+Si quieres ideas de dónde comer, dormir o qué ver por la zona, aquí tienes nuestra guía de Villarrobledo: ${GUIA_URL}
 
 Tu código de reserva: ${r.codigo}
 ${r.pagado?'Tu pago está confirmado. ¡Gracias!':'Puedes pagar de forma segura con tarjeta aquí: '+enlacePago(r)}
@@ -518,20 +518,37 @@ function enlaces(r,tipo){
 async function cargarReservas(){
   const f=$('filtro').value; let q='/rest/v1/reservas?select=*,clientes(id,nombre,email,telefono,acepta_comunicaciones,factura),entradas_regalo(numero,estado,verificada),pagos(pedido,importe,estado,autorizacion,entorno,created_at),sesiones(titulo_evento)';
   avisarDevoluciones();
+  const busca=($('buscar').value||'').trim().toLowerCase(), unDia=$('irDia').value;
+  const sinAcentos=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  if(unDia||busca){
+    q+= unDia ? '&fecha=eq.'+unDia+'&order=hora' : '&order=fecha.desc,hora&limit=1000';
+    let l=await api(q);
+    if(busca){ const b=sinAcentos(busca), bd=busca.replace(/\D/g,'');
+      l=l.filter(r=>{ const c=r.clientes||{}; return sinAcentos(c.nombre).includes(b)||sinAcentos(r.codigo).includes(b)||sinAcentos(c.email).includes(b)||(bd.length>=3&&String(c.telefono||'').replace(/\D/g,'').includes(bd)); });
+      const hoy=hoyISO(); l.sort((a,z)=>(a.fecha>=hoy)!==(z.fecha>=hoy)?(a.fecha>=hoy?-1:1):(a.fecha>=hoy?(a.fecha<z.fecha?-1:1):(a.fecha<z.fecha?1:-1)));
+    }
+    return pintarReservas(l, unDia?'dia':'busqueda', unDia?'📅 '+fechaLarga(unDia):'🔍 Resultados de «'+esc(busca)+'»');
+  }
   if(f==='proximas') q+='&fecha=gte.'+hoyISO()+'&estado=neq.cancelada&order=fecha,hora';
   if(f==='pendientes') q+='&estado=eq.solicitada&order=fecha,hora';
   if(f==='porpagar') q+='&fecha=gte.'+hoyISO()+'&estado=in.(solicitada,confirmada)&pagado=eq.false&precio_total=gt.0&order=fecha,hora';
   if(f==='canceladas') q+='&estado=eq.cancelada&cancelada_at=gte.'+new Date(Date.now()-180*864e5).toISOString()+'&order=cancelada_at.desc&limit=100';
   if(f==='devoluciones') q+='&devolucion=gt.0&devuelto_at=is.null&order=cancelada_at.desc';
   if(f==='pasadas') q+='&fecha=lt.'+hoyISO()+'&fecha=gte.'+new Date(Date.now()-30*864e5).toISOString().slice(0,10)+'&order=fecha.desc,hora';
-  const lista=await api(q); const c=$('listaReservas');
-  if(!lista.length){ c.innerHTML='<p class="gris">No hay reservas en esta vista.</p>'; return; }
+  return pintarReservas(await api(q), f);
+}
+function pintarReservas(lista, f, tituloBusqueda){
+  const c=$('listaReservas');
+  if(tituloBusqueda) c.dataset.t=1;
+  const quitar=tituloBusqueda?`<button onclick="$('buscar').value='';$('irDia').value='';cargarReservas()">✕ Quitar búsqueda</button>`:'';
+  if(!lista.length){ c.innerHTML=(tituloBusqueda?`<h2>${tituloBusqueda}</h2>${quitar}`:'')+'<p class="gris">No hay reservas '+(tituloBusqueda?'que coincidan.':'en esta vista.')+'</p>'; return; }
   let html='', dia='';
   // En «Próximas», primero lo que necesita que hagas algo
   const esperandoCliente=r=>r.tipo==='privada'&&r.estado==='solicitada'&&r.propuesta_enviada_at&&r.propuestas;
   const porContestar=r=>r.tipo==='privada'&&r.estado==='solicitada'&&!esperandoCliente(r);
   const porCobrar=r=>!porContestar(r)&&['solicitada','confirmada'].includes(r.estado)&&Number(r.precio_total)>0&&!r.pagado&&!r.retener_hasta;
-  let grupos=[{titulo:'',items:f==='porpagar'?lista.filter(porCobrar):lista}];
+  let grupos=[{titulo:tituloBusqueda?tituloBusqueda+' ('+lista.length+')':'',items:f==='porpagar'?lista.filter(porCobrar):lista}];
+  if(tituloBusqueda) html+=quitar;
   if(f==='porpagar'&&!grupos[0].items.length){ c.innerHTML='<p class="gris">No hay reservas pendientes de pago. 🎉</p>'; return; }
   if(f==='proximas'){
     const a=lista.filter(porContestar), b=lista.filter(porCobrar), e=lista.filter(esperandoCliente), resto=lista.filter(r=>!porContestar(r)&&!porCobrar(r)&&!esperandoCliente(r));
@@ -540,7 +557,8 @@ async function cargarReservas(){
   grupos.forEach(g=>{ if(g.titulo) html+=`<h2 class="${g.clase}">${g.titulo} (${g.items.length})</h2>`; dia='';
   g.items.forEach(r=>{
     reservasCache[r.id]=r;
-    if(r.fecha!==dia){ dia=r.fecha; html+=`<div class="dia">${fechaLarga(r.fecha)}</div>`; }
+    if(r.fecha!==dia){ dia=r.fecha; const delDia=g.items.filter(x=>x.fecha===r.fecha&&x.estado!=='cancelada'); const pers=delDia.reduce((a,x)=>a+x.personas+(x.menores||0)+(x.peques||0),0);
+      html+=`<div class="dia-res">📅 ${fechaLarga(r.fecha)}<span>${delDia.length} ${delDia.length===1?'reserva':'reservas'} · ${pers} ${pers===1?'persona':'personas'}</span></div>`; }
     const cl=r.clientes||{};
     const pp=porCobrar(r);
     html+=`<div class="tarjeta${r.codigo===codigoAbrir?' destacada':''}${pp?' por-pagar':''}" data-id="${r.id}" data-codigo="${r.codigo}">
@@ -574,7 +592,9 @@ async function cargarReservas(){
   }); });
   c.innerHTML=html;
 }
-$('filtro').onchange=cargarReservas;
+$('filtro').onchange=()=>{ $('buscar').value=''; $('irDia').value=''; cargarReservas(); };
+{ let tb; $('buscar').oninput=()=>{ clearTimeout(tb); tb=setTimeout(()=>{ if($('buscar').value.trim()) $('irDia').value=''; cargarReservas(); },350); }; }
+$('irDia').onchange=()=>{ if($('irDia').value) $('buscar').value=''; cargarReservas(); };
 function fechaHora(iso){ return new Date(iso).toLocaleString('es-ES',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}); }
 const euros=v=>Number(v).toFixed(2).replace('.00','').replace('.',',')+' €';
 function lineasPagos(r){
@@ -853,7 +873,7 @@ $('nGuardar').onclick=async()=>{
         const falta=Math.max(Number(rr.precio_total||0)-Number(rr.importe_pagado||0),0);
         const t=tipoCorreo==='wa_pago'
           ? textoWaPago({...rr,tipo:r.tipo||rr.tipo},ev)
-          : `¡Hola ${nom}! Tu reserva en Bodegas Torres Filoso${ev?' para «'+ev+'»':''} está confirmada 🍷 Os esperamos el ${f} en la C/ Nueva, 9 (Villarrobledo): reserva para ${gente}, código ${rr.codigo}. ${ev?'La experiencia':'La visita'} dura unas ${dura}: te pedimos puntualidad y no llevar perfumes fuertes, y si alguien tiene alguna alergia, avísanos. Por si venís con tiempo, aquí tienes nuestra guía de Villarrobledo con dónde comer, dormir y qué ver: ${GUIA_URL} ¡Nos vemos pronto!`;
+          : `¡Hola ${nom}! Tu reserva en Bodegas Torres Filoso${ev?' para «'+ev+'»':''} está confirmada 🍷 Os esperamos el ${f} en la C/ Nueva, 9 (Villarrobledo): reserva para ${gente}, código ${rr.codigo}. ${ev?'La experiencia':'La visita'} dura unas ${dura}: te pedimos puntualidad y no llevar perfumes fuertes. Por si venís con tiempo, aquí tienes nuestra guía de Villarrobledo con dónde comer, dormir y qué ver: ${GUIA_URL} ¡Nos vemos pronto!`;
         if(tipoCorreo==='wa_pago') api('/rest/v1/reservas?id=eq.'+rr.id,{method:'PATCH',body:JSON.stringify({aceptada_enviada_at:new Date().toISOString()})}).catch(()=>{});
         $('nMsg').innerHTML+=`<div class="acciones" style="margin-top:10px"><a class="principal" style="font-size:19px;padding:14px 22px" target="_blank" href="https://wa.me/${wa}?text=${encodeURIComponent(t)}">💬 Abrir WhatsApp y enviar</a></div>`;
       }
