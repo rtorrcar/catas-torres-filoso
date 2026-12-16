@@ -687,7 +687,7 @@ async function pintarSabados(){
       ${evInfo}
       <div class="barra"><div style="width:${Math.min(100,ocup/s.aforo_max*100)}%"></div></div>
       <div class="acciones">
-        <button onclick="cargarEnFormulario('${s.id}')">✏️ Editar</button>
+        <button class="fuerte" onclick="cargarEnFormulario('${s.id}')">✏️ Editar esta fecha (hora, plazas, mínimo…)</button>
         <button onclick="copiarTexto('${enlace}','Enlace copiado: ${enlace}')">🔗 Copiar enlace de esta fecha</button>
         ${s.codigo_preventa?`<button onclick="copiarTexto('${enlace}&preventa=${encodeURIComponent(s.codigo_preventa)}','Enlace de preventa copiado. Quien lo abra podrá reservar antes de la apertura.')">🔗 Copiar enlace de preventa</button>`:''}
         <button onclick="editarSesion(${s.id},{estado:'${s.estado==='abierta'?'cerrada':'abierta'}'})">${s.estado==='abierta'?'Cerrar (no se puede reservar)':'Volver a abrir'}</button>
