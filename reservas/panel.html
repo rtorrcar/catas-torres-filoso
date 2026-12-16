@@ -50,6 +50,9 @@
   h2.seccion-urgente{font-size:22px;margin:22px 0 4px;padding:8px 12px;background:#f6e0e0;border-left:5px solid var(--error)}
   h2.seccion-espera{font-size:20px;margin:28px 0 4px;padding:8px 12px;background:#fff3d6;border-left:5px solid #b38a00}
   h2.seccion-ok{font-size:20px;margin:28px 0 4px;padding:8px 12px;background:#e4f0e3;border-left:5px solid var(--ok)}
+  .al-si{background:#fff3c4;border-left:6px solid #b38a00;font-weight:800;font-size:19px;padding:8px 12px;margin:6px 0}
+  .al-sin{color:#a12d2d;font-weight:700;font-size:16px;margin:4px 0}
+  .al-ok{color:#2f6b3a;font-weight:700;font-size:16px;margin:4px 0}
   .aviso-pago{display:flex;justify-content:space-between;align-items:center;width:100%;background:#a12d2d;color:#fff;border:0;border-radius:0;padding:14px 16px;margin:8px 0;font:inherit;font-size:18px;font-weight:700;cursor:pointer;text-align:left}
   .aviso-pago span{text-decoration:underline;white-space:nowrap;margin-left:10px}
   .tarjeta.por-pagar{border:3px solid #a12d2d;border-left-width:8px}
@@ -420,6 +423,12 @@ function textoWaPago(r,ev){
   return (r.tipo==='privada'?`¡Hola ${nom}! Hemos aceptado tu solicitud de reserva para visitar Bodegas Torres Filoso`:`¡Hola ${nom}! Te hemos guardado la reserva en Bodegas Torres Filoso${ev?' para «'+ev+'»':''}`)
     +` el ${diaWA(r.fecha,false)}${hora?' a las '+hora:''} para ${genteTexto(r,false)}.\nAquí tienes el enlace para pagar tu visita (${r.codigo}, ${imp}): ${enlacePago(r)}\nMuchas gracias, ¡nos vemos muy pronto! 🍷`;
 }
+function badgeAlergia(r){
+  const a=(r.alergias||'').trim();
+  if(!a) return '<div class="al-sin">🍽️ Alergias sin indicar</div>';
+  if(/^(no\b|ninguna|nada|comen de todo)/i.test(a)) return '<div class="al-ok">🍽️ '+esc(a)+'</div>';
+  return '<div class="al-si">⚠️ 🍽️ '+esc(a)+'</div>';
+}
 function waPago(r){
   const wa=telWA(r.clientes.telefono); if(!wa) return '';
   const t=textoWaPago(r, r.sesiones&&r.sesiones.titulo_evento);
@@ -564,6 +573,7 @@ function pintarReservas(lista, f, tituloBusqueda){
     html+=`<div class="tarjeta${r.codigo===codigoAbrir?' destacada':''}${pp?' por-pagar':''}" data-id="${r.id}" data-codigo="${r.codigo}">
       ${pp?`<div class="banda-pago">💶 PENDIENTE DE PAGO · ${euros(Number(r.precio_total)-Number(r.importe_pagado||0))}</div>`:''}
       <div>${badgeEstado(r)} <strong>${(r.hora||'').slice(0,5)} · ${esc(cl.nombre)}</strong> · ${r.personas} adultos${r.menores?' + '+r.menores+' menores':''}${r.peques?' + '+r.peques+' peques':''} · ${esc(expNombre(r.experiencia_id))} · ${r.tipo}${r.tipo==='privada'?' · cata en '+(r.idioma_cata==='en'?'inglés':'español'):''}${r.idioma==='en'?' · cliente EN':''}</div>
+      ${r.estado!=='cancelada'?badgeAlergia(r):''}
       <div class="gris">${esc(r.codigo)} · ${cl.email&&!cl.email.endsWith('.local')?esc(cl.email):'sin correo'}${cl.telefono?' · '+esc(cl.telefono):''} · ${r.origen}${cl.acepta_comunicaciones?' · Amigo ✓':''}${r.precio_total!=null?' · '+r.precio_total+' €':''}${r.cupon?' · 🏷️ '+esc(r.cupon)+' (−'+r.descuento+' €)':''}</div>
       ${etiquetaEntradas(r)}
       ${r.pagado?`<div class="pagado-ok">💳 Pagado${r.pago_metodo?' ('+esc(r.pago_metodo)+')':''}${r.pagado_at?' el '+new Date(r.pagado_at).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}</div>`:(r.precio_total>0&&r.estado!=='cancelada'&&!(r.tipo==='privada'&&r.estado==='solicitada')?`<div class="pendiente-pago">${r.importe_pagado>0?'Pagado '+r.importe_pagado+' € · faltan '+(r.precio_total-r.importe_pagado).toFixed(2).replace('.00','')+' €':'Pendiente de pago'}</div>`:'')}
@@ -661,7 +671,7 @@ async function pintarSabados(){
   const privadas=await api('/rest/v1/reservas?select=*,clientes(nombre,telefono,email)&tipo=eq.privada&fecha=gte.'+hoyISO()+'&estado=in.(solicitada,confirmada)&order=fecha,hora');
   const tarjetaPrivada=r=>{ reservasCache[r.id]=reservasCache[r.id]||r; const cl=r.clientes||{};
     return `<div class="tarjeta" style="border-left:5px solid var(--barro)"><strong style="text-transform:capitalize">${fechaLarga(r.fecha)} · ${(r.hora||'').slice(0,5)}</strong> · Visita privada <span class="badge ${r.estado}">${r.estado==='solicitada'?'pendiente de aceptar':'confirmada'}</span>
-      <div><strong>${esc(cl.nombre)}</strong> · ${r.personas} adultos${r.menores?' + '+r.menores+' menores':''}${r.peques?' + '+r.peques+' peques':''} · cata en ${r.idioma_cata==='en'?'inglés':'español'}${r.precio_total!=null?' · '+r.precio_total+' €':''}</div>
+      <div><strong>${esc(cl.nombre)}</strong> · ${r.personas} adultos${r.menores?' + '+r.menores+' menores':''}${r.peques?' + '+r.peques+' peques':''} · cata en ${r.idioma_cata==='en'?'inglés':'español'}${r.precio_total!=null?' · '+r.precio_total+' €':''}</div>${badgeAlergia(r)}
       <div class="acciones">${r.estado==='solicitada'?`<button class="fuerte" onclick="aceptarReserva(${r.id}).then(pintarSabados)">✓ Aceptar solicitud</button><button onclick="abrirAlternativa(${r.id})">✗ No puedo ese día</button><button onclick="if(confirm('¿Rechazar esta solicitud?'))actualizar(${r.id},{estado:'cancelada'}).then(pintarSabados)">Rechazar</button>`:''}${cl.telefono?`<a href="tel:${esc(cl.telefono)}">Llamar</a>`:''}</div></div>`; };
   const tarjetaSesion=s=>{
     const ocup=(s.reservas||[]).filter(r=>['solicitada','confirmada','asistida'].includes(r.estado)).reduce((a,r)=>a+r.personas+r.menores+r.peques,0);
@@ -797,10 +807,14 @@ $('sAdd').onclick=async()=>{
     duracion_min:Number($('sDur').value||120),solo_adultos:$('sAdultos').checked,abre_at:$('sAbre').value?new Date($('sAbre').value).toISOString():null,
     codigo_preventa:$('sPreventa').value.trim().toUpperCase()||null,oculta:$('sOculta').checked});
     if(d.oculta && (!d.abre_at || !d.codigo_preventa)){ alert('Para que sea a puerta cerrada, pon la fecha de apertura al público y un código de preventa.'); return; } }
+  const btn=$('sAdd'); if(btn.disabled) return; btn.disabled=true;
   try{ if(editandoSesion) await api('/rest/v1/sesiones?id=eq.'+editandoSesion,{method:'PATCH',body:JSON.stringify(d)});
     else await api('/rest/v1/sesiones',{method:'POST',body:JSON.stringify(d)});
     terminarEdicion(); pintarSabados(); }
-  catch(e){ alert('No se ha podido añadir: '+e.message); }
+  catch(e){ alert(/sesiones_fecha_hora_key|duplicate/i.test(e.message)
+      ? 'Ya tienes abierta una fecha ese día a esa hora. Búscala en la lista de abajo: puedes editarla o cambiarle la hora.'
+      : 'No se ha podido guardar: '+e.message); }
+  finally{ btn.disabled=false; }
 };
 async function copiarTexto(t,msg){ try{ await navigator.clipboard.writeText(t); alert(msg||'Copiado'); }catch(e){ prompt('Copia esto:',t); } }
 const RESERVAR_URL='https://reservas.torresfiloso.com/';
@@ -1076,6 +1090,7 @@ async function cargarCata(){
     const cl=r.clientes||{}; const vs=ventas.filter(v=>v.reserva_id===r.id); const tot=vs.reduce((a,v)=>a+Number(v.total||0),0);
     h+=`<div class="tarjeta">
       <div><strong style="font-size:20px">${esc(cl.nombre)}</strong> · ${r.personas} adultos${r.menores?' + '+r.menores+' menores':''}${r.peques?' + '+r.peques+' peques':''} ${badgeEstado(r)}</div>
+      ${badgeAlergia(r)}
       ${etiquetaEntradas(r)}
       <label>🍽️ Alergias y alimentación${r.alergias?'':' <span class="pendiente-pago" style="display:inline;padding:0 4px">sin indicar</span>'}</label><input value="${esc(r.alergias)}" placeholder="Ej.: 1 vegetariana, 1 sin gluten · o «comen de todo»" maxlength="400" onchange="actualizar(${r.id},{alergias:this.value.trim()||null})">
       ${r.llegada_at?`<div><strong>✅ Ha llegado</strong> (${new Date(r.llegada_at).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})})</div>`:''}
