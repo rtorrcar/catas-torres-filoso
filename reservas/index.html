@@ -704,6 +704,10 @@ async function cargar(){
     if(estado.tipo!=='compartida') document.querySelector('[data-tipo="compartida"]').click();
     const dm=new Date(fParam+'T12:00:00'); estado.mes=new Date(dm.getFullYear(),dm.getMonth(),1,12); elegirDia(fParam);
   }
+  // Enlace directo a visita privada: reservas/?tipo=privada
+  if(new URLSearchParams(location.search).get('tipo')==='privada' && !estado.slugEvento){
+    const bp=document.querySelector('[data-tipo="privada"]'); if(bp && estado.tipo!=='privada') bp.click();
+  }
   // Enlace del QR de un vale regalo: reservas/?entrada=TF-1001-XXXXX
   const eParam=new URLSearchParams(location.search).get('entrada');
   if(eParam){
