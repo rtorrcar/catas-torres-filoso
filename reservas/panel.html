@@ -572,7 +572,7 @@ function pintarReservas(lista, f, tituloBusqueda){
     const pp=porCobrar(r);
     html+=`<div class="tarjeta${r.codigo===codigoAbrir?' destacada':''}${pp?' por-pagar':''}" data-id="${r.id}" data-codigo="${r.codigo}">
       ${pp?`<div class="banda-pago">💶 PENDIENTE DE PAGO · ${euros(Number(r.precio_total)-Number(r.importe_pagado||0))}</div>`:''}
-      <div>${badgeEstado(r)} <strong>${(r.hora||'').slice(0,5)} · ${esc(cl.nombre)}</strong> · ${r.personas} adultos${r.menores?' + '+r.menores+' menores':''}${r.peques?' + '+r.peques+' peques':''} · ${esc(expNombre(r.experiencia_id))} · ${r.tipo}${r.tipo==='privada'?' · cata en '+(r.idioma_cata==='en'?'inglés':'español'):''}${r.idioma==='en'?' · cliente EN':''}</div>
+      <div>${badgeEstado(r)} <strong>${(r.hora||'').slice(0,5)} · ${esc(cl.nombre)}</strong> · ${r.personas} adultos${r.menores?' + '+r.menores+' menores':''}${r.peques?' + '+r.peques+' peques':''} · ${esc(expNombre(r.experiencia_id))} · ${r.tipo}${r.tipo==='privada'?' · cata en '+(r.idioma_cata==='en'?'inglés':'español'):''}${r.idioma==='en'?(r.tipo==='privada'?' · cliente EN':' · reservó en la web en inglés (la cata es en español)'):''}</div>
       ${r.estado!=='cancelada'?badgeAlergia(r):''}
       <div class="gris">${esc(r.codigo)} · ${cl.email&&!cl.email.endsWith('.local')?esc(cl.email):'sin correo'}${cl.telefono?' · '+esc(cl.telefono):''} · ${r.origen}${cl.acepta_comunicaciones?' · Amigo ✓':''}${r.precio_total!=null?' · '+r.precio_total+' €':''}${r.cupon?' · 🏷️ '+esc(r.cupon)+' (−'+r.descuento+' €)':''}</div>
       ${etiquetaEntradas(r)}

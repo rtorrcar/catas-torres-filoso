@@ -94,7 +94,7 @@ function componer(tipo: string, r: any, extra: any = {}) {
     [en ? 'Date' : 'Fecha', `${fecha} · ${hora}`],
     [en ? 'Guests' : 'Personas', gente],
   ];
-  if (!grupo) resumen.push([en ? 'Tasting language' : 'Idioma de la cata', r.idioma_cata === 'en' ? 'English' : 'Español']);
+  resumen.push([en ? 'Tasting language' : 'Idioma de la cata', grupo ? (en ? 'Spanish (group tasting)' : 'Español') : (r.idioma_cata === 'en' ? 'English' : 'Español')]);
   if (r.cupon && Number(r.descuento) > 0) resumen.push([en ? 'Discount' : 'Descuento', `${r.cupon} · −${eur(r.descuento)}`]);
   if (r.precio_total != null && (Number(r.precio_total) > 0 || !r.sesiones?.titulo_evento)) resumen.push([en ? 'Total (VAT incl.)' : 'Total (IVA incluido)', eur(r.precio_total)]);
   else if (r.sesiones?.titulo_evento) resumen.push([en ? 'Price' : 'Precio', en ? 'Free entry' : 'Entrada gratuita']);

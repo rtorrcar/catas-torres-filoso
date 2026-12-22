@@ -205,6 +205,7 @@
       <label class="check"><input type="checkbox" id="sinAlergias"><span data-t="sinAlergias"></span></label>
       <label for="notas" data-t="notas"></label><textarea id="notas"></textarea>
 
+      <label class="check" id="cajaEspanol" hidden><input type="checkbox" id="okEspanol"><span><strong>I understand the group tasting is guided in Spanish.</strong> For a tasting in English, I will request a private visit (Monday to Friday).</span></label>
       <label class="check"><input type="checkbox" id="mayor"><span data-t="mayor"></span></label>
       <label class="check"><input type="checkbox" id="condiciones"><span data-t="condiciones"></span></label>
       <label class="check"><input type="checkbox" id="club"><span data-t="club"></span></label>
@@ -243,7 +244,7 @@ const T = {
     dato1:'⏱ 2 horas',dato2:'🍷 3 vinos y quesos manchegos',dato3:'<b>24 €</b> por persona',continuar:'Continuar',paso4:'3. Tus datos',
     aPrivada:'<strong>¿Te viene mejor entre semana o por la tarde?</strong><b>Solicitar visita privada para tu grupo →</b>',aGrupo:'← Volver a las visitas de los sábados',
     tarifasPrivT:'Visita solo para tu grupo, de lunes a viernes, a las 12:00 o a las 18:00. Precio por adulto:',
-    paso1:'1. ¿Cómo quieres venir?',compartidaT:'Visita con otros grupos',compartidaD:'Sábados y fechas especiales, junto a otros grupos. 2 horas, 3 vinos y quesos manchegos.',ptitulo:'Precios por persona, IVA incluido',padulto:'Adulto',p2:'2 adultos',p34:'De 3 a 6 adultos',p5:'7 adultos o más',pcada:' / adulto',pmenor:'De 6 a 17 años',ppeque:'De 0 a 5 años',pgratis:'Gratis',
+    paso1:'1. ¿Cómo quieres venir?',compartidaT:'Visita con otros grupos',compartidaD:'Sábados y fechas especiales, junto a otros grupos. Guiada en español. 2 horas, 3 vinos y quesos manchegos.',ptitulo:'Precios por persona, IVA incluido',padulto:'Adulto',p2:'2 adultos',p34:'De 3 a 6 adultos',p5:'7 adultos o más',pcada:' / adulto',pmenor:'De 6 a 17 años',ppeque:'De 0 a 5 años',pgratis:'Gratis',
     privadaT:'Solicitud de visita privada, de lunes a viernes',privadaD:'Solo tu grupo, de lunes a viernes, en español o inglés. 2 horas, 3 vinos y quesos manchegos. Nos pides el día y te confirmamos si podemos.',
     paso2:'1. Elige el día',libre:'Disponible',completo:'Completo',notaPriv:'Elige un día de lunes a viernes. Es una solicitud que te confirmamos.',fecha:'Fecha',hora:'¿A qué hora os viene mejor?',mediodia:'a mediodía (la que recomendamos)',tarde:'por la tarde',
     privadaNota:'Es una solicitud: la reserva y el pago quedan pendientes hasta que te confirmemos disponibilidad de fecha por correo.',idiomaCata:'Idioma de la cata',enviarPriv:'Enviar solicitud',graciasTPriv:'¡Solicitud enviada!',graciasNotaPriv:'Te escribiremos en cuanto la revisemos para confirmarla y explicarte cómo pagar. Si necesitas algo, llámanos al 967 14 44 26 o escríbenos por WhatsApp al 686 93 07 60.',tuReserva:'Tu reserva',tuSolicitud:'Tu solicitud',fechaL:'Fecha',horaL:'Hora',visitaL:'Visita',idiomaL:'Idioma',adultosL:'Adultos',menoresL:'De 6 a 17 años',pequesL:'De 0 a 5 años',gratis:'gratis',ivaInc:'IVA incluido',telefono_obligatorio:'',tarifas:'Visita privada por adulto: 2 personas, 35 €; de 3 a 6 personas, 29 €; 7 o más, 24 €. IVA incluido.',tarifaMenores:'Menores de 6 a 17 años: 10 € (mosto y quesos). De 0 a 5 años: gratis.',
@@ -273,7 +274,7 @@ const T = {
     dato1:'⏱ 2 hours',dato2:'🍷 3 wines and Manchego cheese',dato3:'<b>€24</b> per person',continuar:'Continue',paso4:'3. Your details',
     aPrivada:'<strong>Would a weekday or an afternoon suit you better?</strong><b>Request a private visit for your group →</b>',aGrupo:'← Back to Saturday visits',
     tarifasPrivT:'Visit for just your group, Monday to Friday, at 12:00 or 18:00. Price per adult:',
-    paso1:'1. How would you like to visit?',compartidaT:'Visit with other groups',compartidaD:'Saturdays and special dates, together with other groups. 2 hours, 3 wines and Manchego cheese.',ptitulo:'Prices per person, VAT included',padulto:'Adult',p2:'2 adults',p34:'3 to 6 adults',p5:'7 adults or more',pcada:' / adult',pmenor:'Ages 6 to 17',ppeque:'Ages 0 to 5',pgratis:'Free',
+    paso1:'1. How would you like to visit?',compartidaT:'Visit with other groups',compartidaD:'Saturdays and special dates, together with other groups. Guided in Spanish only (for English, choose a private visit). 2 hours, 3 wines and Manchego cheese.',ptitulo:'Prices per person, VAT included',padulto:'Adult',p2:'2 adults',p34:'3 to 6 adults',p5:'7 adults or more',pcada:' / adult',pmenor:'Ages 6 to 17',ppeque:'Ages 0 to 5',pgratis:'Free',
     privadaT:'Private visit request, Monday to Friday',privadaD:'Just your group, Monday to Friday, in Spanish or English. 2 hours, 3 wines and Manchego cheese. Tell us the day and we will confirm if we can.',
     paso2:'1. Choose the day',libre:'Available',completo:'Full',notaPriv:'Choose a weekday, Monday to Friday. It is a request we will confirm.',fecha:'Date',hora:'What time suits you best?',mediodia:'midday (our recommendation)',tarde:'afternoon',
     privadaNota:'This is a request: the booking and payment stay pending until we confirm the date is available by email.',idiomaCata:'Tasting language',enviarPriv:'Send request',graciasTPriv:'Request sent!',graciasNotaPriv:'We will write as soon as we review it to confirm and explain how to pay. If you need anything, call +34 967 14 44 26 or WhatsApp +34 686 93 07 60.',tuReserva:'Your booking',tuSolicitud:'Your request',fechaL:'Date',horaL:'Time',visitaL:'Visit',idiomaL:'Language',adultosL:'Adults',menoresL:'Ages 6 to 17',pequesL:'Ages 0 to 5',gratis:'free',ivaInc:'VAT included',telefono_obligatorio:'',tarifas:'Private visit per adult: 2 people, €35; 3 to 6 people, €29; 7 or more, €24. VAT included.',tarifaMenores:'Ages 6 to 17: €10 (grape juice and cheese). Ages 0 to 5: free.',
@@ -573,6 +574,7 @@ document.querySelectorAll('.idioma button').forEach(b=>b.onclick=()=>{ lang=b.da
 $('hora').addEventListener('change',()=>{ document.querySelectorAll('[data-hora]').forEach(b=>b.classList.toggle('sel',b.dataset.hora===$('hora').value)); pintarFechaElegida(); resumen(); });
 document.querySelectorAll('[data-hora]').forEach(b=>b.onclick=()=>{ $('hora').value=b.dataset.hora; $('hora').dispatchEvent(new Event('change')); });
 $('idiomaCata').addEventListener('change',resumen);
+setInterval(()=>{ const c=$('cajaEspanol'); if(c) c.hidden=!(lang==='en' && estado.tipo==='compartida'); },400);
 
 
 let entradas=[];
@@ -623,6 +625,7 @@ $('enviar').onclick = async ()=>{
   $('error').textContent='';
   const err=T[lang].err;
   if(!estado.experiencia || (estado.tipo==='compartida'&&!estado.sesion) || (estado.tipo==='privada'&&!$('fecha').value)){ $('error').textContent=err.falta_opcion; return; }
+  if(lang==='en' && estado.tipo==='compartida' && !$('okEspanol').checked){ $('error').textContent='Please confirm that you understand the group tasting is guided in Spanish, or choose a private visit for a tasting in English.'; $('okEspanol').focus(); return; }
   if(!$('alergias').value.trim() && !$('sinAlergias').checked){ $('error').textContent=err.falta_alergias; $('alergias').focus(); return; }
   const p={ tipo:estado.tipo, personas:Number($('personas').value), menores:Number($('menores').value), peques:Number($('peques').value), nombre:$('nombre').value, email:$('email').value, telefono:$('telefono').value,
     alergias:$('alergias').value.trim() || ($('sinAlergias').checked ? (lang==='en'?'None: they eat everything':'Ninguna: comen de todo') : ''), notas:$('notas').value, idioma:lang, mayor_edad:$('mayor').checked, acepta_condiciones:$('condiciones').checked, acepta_comunicaciones:$('club').checked };
