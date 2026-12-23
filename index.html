@@ -271,8 +271,8 @@ function estadoVacio(){
     cantidades,
     quesoPrecios,
     numCatas:0,
-    precioCata:22.00,
-    estadoCata:'sinpagar',
+    precioCata:24.00,
+    estadoCata:'yapagada',
     modoDescuento:'cata',
     extraTipo:'%',
     extraValor:0,
@@ -468,9 +468,9 @@ function renderInicio(){
     </div>
     <button class="btn" data-action="foto-pedido">&#128247; Foto del pedido</button>
     <button class="btn secundario" data-action="pedido-mano">&#9998; Pedido a mano</button>
-    <button class="btn gris" data-action="ir-historial">&#128203; Ver ventas de hoy e historial</button>
+    <button class="btn gris" data-action="ir-historial">&#128203; Ventas y pedidos de hoy</button>
     <button class="btn secundario" data-action="ir-calculadora">&#128176; Calculadora de precios</button>
-    <div class="discreto">Configura la clave de API y Supabase en el icono de ajustes (abajo a la derecha)</div>
+    <button class="link-discreto" data-action="salir-app">Cerrar sesión</button>
   `;
 }
 
@@ -659,12 +659,13 @@ function textoFormaPago(forma){
 }
 function renderConfirmacion(){
   const v = ultimaVentaConfirmada;
-  if(EMBEBIDA){ try{ parent.postMessage({tipo:'venta-guardada', total:v.total, nombre:v.nombre}, location.origin); }catch(e){} }
+  // Solo se cierra sola si se abrió desde una reserva concreta; si no, se queda para tomar el siguiente pedido
+  if(EMBEBIDA && new URLSearchParams(location.search).get('nueva')==='1'){ try{ parent.postMessage({tipo:'venta-guardada', total:v.total, nombre:v.nombre}, location.origin); }catch(e){} }
   const esPendiente = v.forma_pago === 'pendiente';
   const esEdicion = !!v._editada;
   let msg = esPendiente ? 'Pedido guardado' : 'Venta guardada';
   if(esEdicion) msg = esPendiente ? 'Pedido actualizado' : 'Venta actualizada';
-  const accionBoton = esEdicion ? 'ir-historial' : 'ir-inicio';
+  const accionBoton = esEdicion ? 'ir-historial' : 'pedido-mano';
   const textoBoton = esEdicion ? 'Volver al historial' : (esPendiente ? 'Tomar el siguiente pedido' : 'Cobrar al siguiente');
   app.innerHTML = `
     <div class="confirmacion ${esPendiente ? 'pendiente' : ''}">
@@ -676,18 +677,26 @@ function renderConfirmacion(){
       ${v.direccion ? `<div class="card" style="text-align:left; margin-top:20px;"><strong>Dirección de envío guardada:</strong><div style="white-space:pre-wrap; margin-top:6px;">${escapeHtml(v.direccion)}</div></div>` : ''}
       ${v.notas ? `<div class="card" style="text-align:left;"><strong>Notas guardadas:</strong><div style="white-space:pre-wrap; margin-top:6px;">${escapeHtml(v.notas)}</div></div>` : ''}
       <button class="btn verde" style="margin-top:20px;" data-action="${accionBoton}">${textoBoton}</button>
+      ${esEdicion ? '' : '<button class="btn gris" data-action="ir-historial">&#128203; Ver las ventas de hoy</button>'}
     </div>
   `;
 }
 
 /* ==================== HISTORIAL ==================== */
 let ultimasVentasCargadas = [];
+function hoyLocal(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+let diaHistorial = hoyLocal();
 async function renderHistorial(){
   app.innerHTML = `
     <div class="top-bar">
       <button class="icono-btn" data-action="ir-inicio">&#8592;</button>
-      <h2 style="font-size:20px;">Ventas</h2>
+      <h2 style="font-size:20px;">Ventas y pedidos</h2>
       <span></span>
+    </div>
+    <div class="card" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+      <label for="dia-historial" style="font-weight:700; font-size:18px;">Día:</label>
+      <input type="date" id="dia-historial" value="${diaHistorial}" style="font-size:18px; padding:8px; flex:1; min-width:150px;">
+      ${diaHistorial!==hoyLocal() ? '<button class="btn secundario" style="margin:0; width:auto; padding:8px 16px;" data-action="historial-hoy">Volver a hoy</button>' : ''}
     </div>
     <div id="historial-contenido"><p style="text-align:center;">Cargando...</p></div>
     <div style="text-align:center; margin:26px 0 10px 0;">
@@ -696,7 +705,8 @@ async function renderHistorial(){
   `;
   const ventas = await obtenerVentas();
   ultimasVentasCargadas = ventas || [];
-  pintarHistorial(ventas);
+  const sel=document.getElementById('dia-historial'); if(sel) sel.onchange=()=>{ diaHistorial=sel.value||hoyLocal(); renderHistorial(); };
+  pintarHistorial((ventas||[]).filter(v=>(v.fecha || (v.created_at||'').slice(0,10))===diaHistorial));
 }
 
 function csvEscape(valor){
@@ -751,10 +761,10 @@ function pintarHistorial(ventas){
   const cont = document.getElementById('historial-contenido');
   if(!cont) return;
   if(!ventas || ventas.length===0){
-    cont.innerHTML = '<p style="text-align:center; color:#999;">Todavía no hay ventas guardadas.</p>';
+    cont.innerHTML = '<p style="text-align:center; font-size:19px; font-weight:700; color:#555;">'+(diaHistorial===hoyLocal()?'Hoy todavía no hay ventas ni pedidos.':'Ese día no hay ventas ni pedidos.')+'</p><button class="btn" data-action="pedido-mano">&#9998; Tomar un pedido</button>';
     return;
   }
-  const hoyIso = new Date().toISOString().slice(0,10);
+  const hoyIso = hoyLocal();
   const porDia = {};
   ventas.forEach(v=>{
     const dia = (v.fecha || (v.created_at||'').slice(0,10));
@@ -1472,7 +1482,9 @@ const ACCIONES = {
   'ir-inicio': ()=>{ ir('inicio'); },
   'ir-revision': ()=>{ ir('revision'); },
   'ir-cobro': ()=>{ ir('cobro'); },
-  'ir-historial': ()=>{ ir('historial'); },
+  'ir-historial': ()=>{ diaHistorial = hoyLocal(); ir('historial'); },
+  'historial-hoy': ()=>{ diaHistorial = hoyLocal(); renderHistorial(); },
+  'salir-app': ()=>{ if(confirm('¿Cerrar sesión en este móvil?')){ localStorage.removeItem('tf_panel'); location.reload(); } },
   'abrir-ajustes': ()=>{ pantallaAnteriorAjustes = pantallaActual; ir('ajustes'); },
   'volver-ajustes': ()=>{ ir(pantallaAnteriorAjustes); },
   'guardar-ajustes': ()=>{
@@ -1900,52 +1912,42 @@ async function borrarVenta(id){
 window.addEventListener('online', reintentarPendientes);
 setInterval(reintentarPendientes, 30000);
 
-/* ==================== ACCESO CON CONTRASEÑA ====================
-   Aviso: esto es solo una barrera sencilla para que un visitante
-   casual (o un buscador) no vea los precios y datos internos. No es
-   seguridad real: cualquiera con conocimientos técnicos que mire el
-   código de la página podría ver la contraseña. Suficiente para uso
-   familiar/interno, no para proteger datos sensibles de verdad. */
-const CLAVE_ACCESO = 'catas2026';
+
 const EMBEBIDA = new URLSearchParams(location.search).get('embebida') === '1';
 
-function accesoConcedido(){
-  return localStorage.getItem('acceso_catas_ok') === 'si' || !!sesionPanel();
-}
+function accesoConcedido(){ return !!sesionPanel(); }
 
 function mostrarPantallaAcceso(mensajeError){
   app.innerHTML = `
     <div class="top-title">
       <h1>Torres Filoso</h1>
-      <div class="sub">Cobro de catas</div>
+      <div class="sub">Ventas y pedidos de las catas</div>
     </div>
     <div class="card">
-      <div class="campo" style="margin-bottom:0;">
-        <label>Contraseña</label>
-        <input type="password" id="input-clave-acceso" placeholder="Contraseña" autofocus>
-      </div>
+      <div class="campo"><label>Correo</label><input type="email" id="input-correo-acceso" autocomplete="username" placeholder="tu correo"></div>
+      <div class="campo" style="margin-bottom:0;"><label>Contraseña</label><input type="password" id="input-clave-acceso" autocomplete="current-password" placeholder="Contraseña"></div>
       ${mensajeError ? '<div class="aviso" style="color:#b33; font-weight:700; margin-top:8px;">'+escapeHtml(mensajeError)+'</div>' : ''}
     </div>
     <button class="btn verde" data-action="comprobar-clave-acceso">Entrar</button>
   `;
+  const c = document.getElementById('input-correo-acceso'); if(c) c.focus();
   const input = document.getElementById('input-clave-acceso');
-  if(input){
-    input.focus();
-    input.addEventListener('keydown', function(e){
-      if(e.key==='Enter') comprobarClaveAcceso();
-    });
-  }
+  if(input) input.addEventListener('keydown', function(e){ if(e.key==='Enter') comprobarClaveAcceso(); });
 }
 
-function comprobarClaveAcceso(){
-  const input = document.getElementById('input-clave-acceso');
-  const valor = input ? input.value : '';
-  if(valor === CLAVE_ACCESO){
-    localStorage.setItem('acceso_catas_ok', 'si');
+async function comprobarClaveAcceso(){
+  const email = (document.getElementById('input-correo-acceso')||{}).value||'';
+  const password = (document.getElementById('input-clave-acceso')||{}).value||'';
+  if(!email.trim() || !password){ mostrarPantallaAcceso('Escribe tu correo y tu contraseña.'); return; }
+  try{
+    const r = await fetch(SB_URL + '/auth/v1/token?grant_type=password', {method:'POST', headers:{apikey:SB_KEY,'Content-Type':'application/json'}, body: JSON.stringify({email:email.trim(), password})});
+    if(!r.ok){ mostrarPantallaAcceso('Correo o contraseña incorrectos.'); return; }
+    const ses = await r.json();
+    const a = await fetch(SB_URL + '/rest/v1/rpc/es_admin', {method:'POST', headers:{apikey:SB_KEY,'Authorization':'Bearer '+ses.access_token,'Content-Type':'application/json'}, body:'{}'});
+    if(!a.ok || (await a.json())!==true){ mostrarPantallaAcceso('Este usuario no tiene acceso.'); return; }
+    localStorage.setItem('tf_panel', JSON.stringify(ses));
     iniciarApp();
-  } else {
-    mostrarPantallaAcceso('Contraseña incorrecta. Inténtalo de nuevo.');
-  }
+  }catch(e){ mostrarPantallaAcceso('No hay conexión. Inténtalo de nuevo.'); }
 }
 
 ACCIONES['comprobar-clave-acceso'] = function(){ comprobarClaveAcceso(); };
@@ -1953,10 +1955,7 @@ ACCIONES['comprobar-clave-acceso'] = function(){ comprobarClaveAcceso(); };
 function iniciarApp(){
   const btnAjustes = document.getElementById('btn-ajustes');
   if(btnAjustes) btnAjustes.style.display = '';
-  if(!sesionPanel()){
-    app.innerHTML = '<div class="top-title"><h1>Torres Filoso</h1><div class="sub">Cobro de catas</div></div><div class="card"><p style="font-size:18px;">Para ver y guardar ventas, entra primero en el panel de reservas con tu usuario. Las dos apps comparten la sesión.</p></div><a class="btn verde" style="display:block;text-align:center;text-decoration:none;" href="reservas/panel.html">Ir al panel de reservas</a>';
-    return;
-  }
+  if(!sesionPanel()){ mostrarPantallaAcceso(); return; }
   const q = new URLSearchParams(location.search);
   if(q.get('nueva')==='1'){
     estado = estadoVacio();
@@ -1965,7 +1964,7 @@ function iniciarApp(){
     estado.reservaId = q.get('reserva') ? Number(q.get('reserva')) : null;
     if(q.get('catas')){ estado.numCatas = Number(q.get('catas'))||0; }
     if(q.get('precioCata')){ estado.precioCata = Number(q.get('precioCata'))||estado.precioCata; }
-    if(q.get('pagada')==='1') estado.estadoCata = 'yapagada';
+    estado.estadoCata = q.get('pagada')==='1' ? 'yapagada' : 'sinpagar';
     try{ history.replaceState({pantalla:'revision'}, '', location.pathname + location.search + '#revision'); }catch(e){}
     pantallaActual = 'revision'; render(); reintentarPendientes();
     return;

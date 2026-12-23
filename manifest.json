@@ -2,7 +2,7 @@
   "name": "Catas Torres Filoso",
   "short_name": "Catas TF",
   "description": "Cobro de pedidos en las catas de enoturismo de Torres Filoso",
-  "start_url": "./index.html",
+  "start_url": "./index.html?app=1",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f6f6f6",
