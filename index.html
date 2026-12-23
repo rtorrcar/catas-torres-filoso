@@ -1448,8 +1448,6 @@ function copiarFallback(texto){
 /* ==================== AJUSTES ==================== */
 function renderAjustes(){
   const apiKey = localStorage.getItem('cfg_api_key') || '';
-  const supaUrl = localStorage.getItem('cfg_supabase_url') || '';
-  const supaAnon = localStorage.getItem('cfg_supabase_anon') || '';
   app.innerHTML = `
     <div class="top-bar">
       <button class="icono-btn" data-action="volver-ajustes">&#8592;</button>
@@ -1457,21 +1455,15 @@ function renderAjustes(){
       <span></span>
     </div>
     <div class="card">
-      <div class="campo">
-        <label>Clave API de Anthropic</label>
-        <input type="text" id="cfg-api-key" value="${apiKey}" placeholder="sk-ant-...">
-      </div>
-      <div class="campo">
-        <label>URL de tu proyecto Supabase</label>
-        <input type="text" id="cfg-supa-url" value="${supaUrl}" placeholder="https://xxxx.supabase.co">
-      </div>
+      <p style="font-size:18px; margin-top:0;">Las ventas se guardan solas. <strong>No hace falta configurar nada.</strong></p>
+      <p style="font-size:17px;">Solo si quieres usar el botón <strong>«Foto del pedido»</strong> en este móvil, pega aquí la clave para leer las fotos (la tiene Rocío en los Ajustes de su móvil).</p>
       <div class="campo" style="margin-bottom:0;">
-        <label>Anon key de Supabase</label>
-        <input type="text" id="cfg-supa-anon" value="${supaAnon}" placeholder="eyJhbGciOi...">
+        <label>Clave para leer las fotos</label>
+        <input type="password" id="cfg-api-key" value="${escapeHtml(apiKey)}" placeholder="sk-ant-..." autocomplete="off">
       </div>
     </div>
-    <button class="btn verde" data-action="guardar-ajustes">Guardar ajustes</button>
-    <div class="discreto">Estos datos se guardan solo en este móvil (localStorage), nunca se comparten.</div>
+    <button class="btn verde" data-action="guardar-ajustes">Guardar</button>
+    <div class="discreto">La clave se guarda solo en este móvil.</div>
   `;
 }
 let pantallaAnteriorAjustes = 'inicio';
@@ -1490,8 +1482,6 @@ const ACCIONES = {
   'volver-ajustes': ()=>{ ir(pantallaAnteriorAjustes); },
   'guardar-ajustes': ()=>{
     localStorage.setItem('cfg_api_key', document.getElementById('cfg-api-key').value.trim());
-    localStorage.setItem('cfg_supabase_url', document.getElementById('cfg-supa-url').value.trim().replace(/\/$/,''));
-    localStorage.setItem('cfg_supabase_anon', document.getElementById('cfg-supa-anon').value.trim());
     alert('Ajustes guardados');
     ir(pantallaAnteriorAjustes);
   },
