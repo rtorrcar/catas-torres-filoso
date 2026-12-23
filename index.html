@@ -701,6 +701,7 @@ async function renderHistorial(){
     </div>
     <div id="historial-contenido"><p style="text-align:center;">Cargando...</p></div>
     <div style="text-align:center; margin:26px 0 10px 0;">
+      <div class="discreto" style="margin-bottom:10px;">Se actualiza sola cada pocos segundos.</div>
       <button class="link-discreto" data-action="exportar-csv">&#128190; Exportar CSV</button>
     </div>
   `;
@@ -1901,6 +1902,18 @@ async function borrarVenta(id){
 }
 
 window.addEventListener('online', reintentarPendientes);
+// Ventas y pedidos se actualizan solos: cada 20 segundos y al volver a abrir la app
+async function recargarHistorialSilencioso(){
+  if(pantallaActual!=='historial' || document.hidden) return;
+  try{
+    const ventas = await obtenerVentas();
+    if(pantallaActual!=='historial' || !ventas) return;
+    ultimasVentasCargadas = ventas;
+    pintarHistorial(ventas.filter(v=>(v.fecha || (v.created_at||'').slice(0,10))===diaHistorial));
+  }catch(e){}
+}
+setInterval(recargarHistorialSilencioso, 20000);
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) recargarHistorialSilencioso(); });
 setInterval(reintentarPendientes, 30000);
 
 
