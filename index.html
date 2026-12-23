@@ -3,18 +3,19 @@
 <head>
 <script>
 // En reservas.torresfiloso.com la portada es la página de reservas (la app de catas sigue disponible para el panel)
-if (location.hostname === 'reservas.torresfiloso.com' && (location.pathname === '/' || location.pathname === '/index.html') && !/[?&](embebida|nueva|app)=/.test(location.search)) {
+if (location.hostname === 'reservas.torresfiloso.com' && (location.pathname === '/' || location.pathname === '/index.html') && !/[?&](embebida|nueva|app)=/.test(location.search)
+    && !(window.matchMedia && matchMedia('(display-mode: standalone)').matches) && !navigator.standalone) {
   location.replace('/reservas/' + location.search);
 }
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Catas Torres Filoso</title>
+<title>Ventas Torres Filoso</title>
 <meta name="theme-color" content="#a68572">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Catas TF">
-<link rel="manifest" href="manifest.json">
+<link rel="manifest" href="/manifest.json?v=3">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
