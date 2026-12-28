@@ -553,7 +553,7 @@ async function cargarReservas(){
   if(f==='porpagar') q+='&fecha=gte.'+hoyISO()+'&estado=in.(solicitada,confirmada)&pagado=eq.false&precio_total=gt.0&order=fecha,hora';
   if(f==='canceladas') q+='&estado=eq.cancelada&cancelada_at=gte.'+new Date(Date.now()-180*864e5).toISOString()+'&order=cancelada_at.desc&limit=100';
   if(f==='devoluciones') q+='&devolucion=gt.0&devuelto_at=is.null&order=cancelada_at.desc';
-  if(f==='gracias') q+='&fecha=lt.'+hoyISO()+'&fecha=gte.2026-10-01&estado=in.(confirmada,asistida)&gracias_enviada_at=is.null&order=fecha.desc,hora';
+  if(f==='gracias') q+='&fecha=lt.'+hoyISO()+'&fecha=gte.2026-10-01&estado=in.(solicitada,confirmada,asistida)&gracias_enviada_at=is.null&order=fecha.desc,hora';
   if(f==='pasadas') q+='&fecha=lt.'+hoyISO()+'&fecha=gte.'+new Date(Date.now()-30*864e5).toISOString().slice(0,10)+'&order=fecha.desc,hora';
   return pintarReservas(await api(q), f);
 }
