@@ -112,7 +112,7 @@
       <div class="fila">
         <div><label>Mostrar</label><select id="filtro">
           <option value="proximas">Próximas</option><option value="porpagar">💶 Pendientes de pago</option><option value="pendientes">Pendientes de confirmar</option>
-          <option value="pasadas">Últimos 30 días</option><option value="canceladas">Canceladas</option><option value="devoluciones">Devoluciones pendientes</option></select></div>
+          <option value="pasadas">Últimos 30 días</option><option value="canceladas">Canceladas</option><option value="devoluciones">Devoluciones pendientes</option><option value="gracias">💌 Falta mandar las gracias</option></select></div>
         <div><label>🔍 Buscar</label><input id="buscar" type="search" placeholder="Nombre, código, teléfono o correo" autocomplete="off"></div>
         <div><label>📅 Ver un día</label><input id="irDia" type="date"></div>
       </div>
@@ -498,6 +498,8 @@ ${amigo?'🍇 You are now Friends of the Winery: you are in our big annual givea
 ⭐ If you feel like telling others about the experience, a Google review helps us a lot:
 👉 ${RESENA}
 
+📲 And if you can, forward this message to the rest of your group, so they can also join the giveaway and leave their review 🙏
+
 Which wine stayed with you? We would love to know 😊
 
 This is your home whenever you want. A big hug!`};
@@ -511,6 +513,8 @@ ${amigo?'🍇 Ya sois Amigos de la Bodega: estáis dentro de nuestro Gran Sorteo
 ⭐ Y si os apetece contarle a más gente cómo fue la experiencia, vuestra opinión en Google nos ayuda muchísimo a que más personas nos descubran:
 👉 ${RESENA}
 
+📲 Y si podéis, reenviad este mensaje al resto del grupo, para que también puedan apuntarse al sorteo y dejarnos su opinión 🙏
+
 ¿Qué vino se os quedó en la memoria? Nos encantaría saberlo 😊
 
 Aquí tenéis vuestra casa siempre que queráis. ¡Un abrazo fuerte!`};
@@ -520,7 +524,13 @@ function enlaces(r,tipo){
   const p=tipo==='conf'?plantillaConfirmacion(r):plantillaGracias(r);
   const mail='mailto:'+encodeURIComponent(r.clientes.email.endsWith('.local')?'':r.clientes.email)+'?subject='+encodeURIComponent(p.asunto)+'&body='+encodeURIComponent(p.texto);
   const wa=telWA(r.clientes.telefono); const etiqueta=tipo==='conf'?'Confirmación':'Gracias';
-  return `<a href="${mail}">✉ ${etiqueta}</a>`+(wa?`<a target="_blank" href="https://wa.me/${wa}?text=${encodeURIComponent(p.texto)}">WhatsApp ${etiqueta}</a>`:'');
+  const marca=tipo==='conf'?'':` onclick="marcarGracias(${r.id})"`;
+  const hecho=tipo!=='conf'&&r.gracias_enviada_at?`<span class="pagado-ok" style="display:inline-block;padding:4px 8px">✓ Gracias enviado el ${new Date(r.gracias_enviada_at).toLocaleDateString('es-ES',{day:'numeric',month:'short'})}</span>`:'';
+  return hecho+`<a href="${mail}"${marca}>✉ ${etiqueta}</a>`+(wa?`<a target="_blank"${marca} href="https://wa.me/${wa}?text=${encodeURIComponent(p.texto)}">WhatsApp ${etiqueta}</a>`:'');
+}
+function marcarGracias(id){
+  const r=reservasCache[id]; if(r) r.gracias_enviada_at=new Date().toISOString();
+  api('/rest/v1/reservas?id=eq.'+id,{method:'PATCH',body:JSON.stringify({gracias_enviada_at:new Date().toISOString()})}).catch(()=>{});
 }
 
 // ---------- Reservas ----------
@@ -543,6 +553,7 @@ async function cargarReservas(){
   if(f==='porpagar') q+='&fecha=gte.'+hoyISO()+'&estado=in.(solicitada,confirmada)&pagado=eq.false&precio_total=gt.0&order=fecha,hora';
   if(f==='canceladas') q+='&estado=eq.cancelada&cancelada_at=gte.'+new Date(Date.now()-180*864e5).toISOString()+'&order=cancelada_at.desc&limit=100';
   if(f==='devoluciones') q+='&devolucion=gt.0&devuelto_at=is.null&order=cancelada_at.desc';
+  if(f==='gracias') q+='&fecha=lt.'+hoyISO()+'&fecha=gte.2026-10-01&estado=in.(confirmada,asistida)&gracias_enviada_at=is.null&order=fecha.desc,hora';
   if(f==='pasadas') q+='&fecha=lt.'+hoyISO()+'&fecha=gte.'+new Date(Date.now()-30*864e5).toISOString().slice(0,10)+'&order=fecha.desc,hora';
   return pintarReservas(await api(q), f);
 }
