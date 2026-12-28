@@ -487,15 +487,16 @@ ${r.pagado?'Tu pago está confirmado. ¡Gracias!':'Puedes pagar de forma segura 
 ¡Nos vemos muy pronto!`};
 }
 function plantillaGracias(r){
-  const c=r.clientes, l=r.idioma, amigo=c.acepta_comunicaciones;
+  const c=r.clientes, l=r.idioma;
   if(l==='en') return {asunto:'Thank you for visiting Bodegas Torres Filoso', texto:
 `Hi ${nombreCorto(c.nombre)}!
 
 Thank you so much for coming to Bodegas Torres Filoso 🍷 We loved sharing our winery, our stories, our wines and, best of all, such a good time with you ❤️
 
-${amigo?'🍇 You are now Friends of the Winery: you are in our big annual giveaway, and very soon you will receive the invitation to our wine club, with points, exclusive tastings and wines that are never sold in shops. If the rest of your group would like to join the giveaway, here is the form:\n👉 '+SORTEO:'🎁 You can join our big annual giveaway here, it only takes a minute:\n👉 '+SORTEO}
+🎁 Tell us how it was and you could win a prize in our big annual giveaway, it only takes a minute:
+👉 ${SORTEO}
 
-⭐ If you feel like telling others about the experience, a Google review helps us a lot:
+⭐ And if you enjoyed it, share it: a Google review helps us a lot so that more people get to know us:
 👉 ${RESENA}
 
 📲 And if you can, forward this message to the rest of your group, so they can also join the giveaway and leave their review 🙏
@@ -508,9 +509,10 @@ This is your home whenever you want. A big hug!`};
 
 Muchísimas gracias por venir a Bodegas Torres Filoso 🍷 Nos encantó compartir nuestra bodega, historias, vinos y lo mejor, tan buen rato con vosotr@s ❤️
 
-${amigo?'🍇 Ya sois Amigos de la Bodega: estáis dentro de nuestro Gran Sorteo anual y muy pronto os llegará la invitación a nuestro club de vino, con puntos, catas exclusivas y vinos que no salen a la venta. Si el resto del grupo quiere participar en el sorteo, este es el formulario:\n👉 '+SORTEO:'🎁 Por haber venido, ya podéis participar en nuestro Gran Sorteo anual. Solo hay que rellenar este formulario, es un minutito:\n👉 '+SORTEO}
+🎁 Contadnos cómo fue y optaréis a un premio en nuestro Gran Sorteo anual, es un minutito:
+👉 ${SORTEO}
 
-⭐ Y si os apetece contarle a más gente cómo fue la experiencia, vuestra opinión en Google nos ayuda muchísimo a que más personas nos descubran:
+⭐ Y si lo habéis disfrutado, compartidlo: una reseña en Google nos ayuda muchísimo a que nos conozca más gente:
 👉 ${RESENA}
 
 📲 Y si podéis, reenviad este mensaje al resto del grupo, para que también puedan apuntarse al sorteo y dejarnos su opinión 🙏

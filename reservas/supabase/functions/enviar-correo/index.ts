@@ -76,7 +76,9 @@ function plantilla(parrafos: string[], resumen: [string, string][], en: boolean)
 function correoGracias(r: any) {
   const en = r.idioma === 'en';
   const nombre = esc(nombreCorto(r.clientes?.nombre));
-  const amigo = !!r.clientes?.acepta_comunicaciones;
+  const pagina = 'https://reservas.torresfiloso.com/gracias/' + (en ? '?lang=en' : '');
+  const waTexto = (en ? 'Here is the link to tell Bodegas Torres Filoso how the visit was and enter their giveaway: '
+    : 'Os paso el enlace para contar cómo fue la visita a Bodegas Torres Filoso y participar en su sorteo: ') + pagina;
   const bloque = (titulo: string, texto: string, href: string, txt: string, lleno: boolean) => `
       <div style="border-top:1px solid #e5dccd;padding:24px 0 26px;text-align:center">
         <p style="margin:0 0 8px;font-size:23px;line-height:1.3;font-style:italic;color:#1c1a17">${titulo}</p>
@@ -84,33 +86,28 @@ function correoGracias(r: any) {
         <a href="${href}" style="display:inline-block;background:${lleno ? '#1c1a17' : '#ffffff'};color:${lleno ? '#ffffff' : '#1c1a17'};border:2px solid #1c1a17;text-decoration:none;font-family:Arial,sans-serif;font-weight:700;font-size:17px;padding:14px 28px">${txt}</a>
       </div>`;
   const resena = en
-    ? bloque('Tell us how it was', 'Your review on Google helps other people discover a small family winery like ours.', RESENA, 'Write a review', true)
-    : bloque('Cuéntanos cómo fue', 'Tu opinión en Google ayuda a que más gente descubra una bodega pequeña y familiar como la nuestra.', RESENA, 'Escribir una reseña', true);
+    ? bloque('If you enjoyed it, share it', 'A Google review helps us a lot so that more people get to know us.', RESENA, 'Write a review', false)
+    : bloque('Si lo disfrutaste, compártelo', 'Una reseña en Google nos ayuda muchísimo a que nos conozca más gente.', RESENA, 'Escribir una reseña', false);
   const sorteo = en
-    ? bloque('Our big annual giveaway', amigo
-        ? 'You are already in, as a Friend of the Winery. If the people who came with you would like to take part too, this is their form.'
-        : 'Having visited us, you can take part in our annual giveaway. It only takes a minute to fill in the form.', SORTEO, amigo ? 'Form for your group' : 'Join the giveaway', false)
-    : bloque('Nuestro Gran Sorteo anual', amigo
-        ? 'Tú ya estás dentro, por ser Amigo de la Bodega. Si quienes vinieron contigo también quieren participar, este es su formulario.'
-        : 'Por haber venido a vernos, ya puedes participar en nuestro sorteo anual. Solo hay que rellenar un formulario, se tarda un minuto.', SORTEO, amigo ? 'Formulario para tu grupo' : 'Participar en el sorteo', false);
+    ? bloque('Tell us how it was and enter our giveaway', 'Tell us what you liked most and what you would change. You will be entered into our big annual giveaway, with our organic wine as part of the prize.', SORTEO, 'Tell us how it was', true)
+    : bloque('Cuéntanos cómo fue y opta a un premio', 'Dinos qué es lo que más te gustó y qué cambiarías. Entrarás en nuestro Gran Sorteo anual, con nuestro vino ecológico como parte del premio.', SORTEO, 'Contar cómo fue', true);
+  const compartir = (en
+    ? bloque('Did you come with more people?', 'Share this link with them so they can take part too.', 'https://wa.me/?text=' + encodeURIComponent(waTexto), 'Share on WhatsApp', false)
+    : bloque('¿Viniste con más gente?', 'Compárteles este enlace para que también puedan participar.', 'https://wa.me/?text=' + encodeURIComponent(waTexto), 'Compartir por WhatsApp', false))
+    .replace('</a>\n      </div>', `</a>\n        <p style="margin:16px 0 0;font-size:16px;color:#5a534b">${en ? 'Or copy it' : 'O cópialo'}: <a href="${pagina}" style="color:#1c1a17">reservas.torresfiloso.com/gracias</a></p>\n      </div>`);
   const html = `<!DOCTYPE html><html lang="${en ? 'en' : 'es'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0;background:#f6f1e8;font-family:Georgia,'Times New Roman',serif;color:#1c1a17">
   <div style="max-width:600px;margin:0 auto;padding:28px 16px">
     <div style="background:#ffffff;padding:26px 26px 28px;font-size:18px;line-height:1.65">
       <div style="text-align:center;margin-bottom:18px"><img src="${LOGO}" width="130" height="130" alt="Bodegas Torres Filoso"></div>
       <h1 style="margin:0 0 20px;font-size:31px;line-height:1.25;font-weight:400;font-style:italic;text-align:center">${en ? 'Thank you for coming' : 'Gracias por venir'}</h1>
       <p style="margin:0 0 16px">${en ? `Hi ${nombre},` : `Hola, ${nombre}:`}</p>
-      <p style="margin:0 0 16px">${en
+      <p style="margin:0 0 26px">${en
         ? 'Thank you so much for visiting Bodegas Torres Filoso. We loved sharing our winery, our stories and our wines with you and, best of all, such a good time.'
         : 'Muchísimas gracias por venir a Bodegas Torres Filoso. Nos encantó compartir contigo nuestra bodega, nuestras historias y nuestros vinos y, lo mejor de todo, un rato tan bueno.'}</p>
-      <p style="margin:0 0 28px">${en
-        ? 'Which wine stayed with you? Reply to this email and tell us, we would love to know.'
-        : '¿Qué vino se te quedó en la memoria? Responde a este correo y cuéntanoslo, nos encantará saberlo.'}</p>
-      ${resena}
       ${sorteo}
+      ${resena}
+      ${compartir}
       <div style="border-top:1px solid #e5dccd;padding-top:24px">
-        <p style="margin:0 0 16px">${en
-          ? '<strong>Did you come with more people?</strong> Forward them this email, so they can also leave their review and join the giveaway.'
-          : '<strong>¿Viniste con más gente?</strong> Reenvíales este correo, para que también puedan dejar su opinión y apuntarse al sorteo.'}</p>
         <p style="margin:0 0 20px">${en ? 'This is your home whenever you want to come back.' : 'Aquí tienes tu casa siempre que quieras volver.'}</p>
         <p style="margin:0">${en ? 'A big hug,' : 'Un abrazo fuerte,'}<br><strong>Rocío</strong></p>
       </div>
