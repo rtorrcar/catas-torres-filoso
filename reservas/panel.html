@@ -605,7 +605,6 @@ function pintarReservas(lista, f, tituloBusqueda){
       ${etiquetaEntradas(r)}
       ${r.pagado?`<div class="pagado-ok">💳 Pagado${r.pago_metodo?' ('+esc(r.pago_metodo)+')':''}${r.pagado_at?' el '+new Date(r.pagado_at).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}</div>`:(r.precio_total>0&&r.estado!=='cancelada'&&!(r.tipo==='privada'&&r.estado==='solicitada')?`<div class="pendiente-pago">${r.importe_pagado>0?'Pagado '+r.importe_pagado+' € · faltan '+(r.precio_total-r.importe_pagado).toFixed(2).replace('.00','')+' €':'Pendiente de pago'}</div>`:'')}
       ${bloqueCancelacion(r)}
-      ${r.importe_pagado>r.precio_total&&r.estado!=='cancelada'?`<div class="pendiente-pago">Hay que devolver ${(r.importe_pagado-r.precio_total).toFixed(2).replace('.00','')} €</div>`:''}
       <label>🍽️ Alergias y alimentación${r.alergias?'':' <span class="pendiente-pago" style="display:inline;padding:0 4px">sin indicar</span>'}</label><input value="${esc(r.alergias)}" placeholder="Ej.: 1 vegetariana, 1 sin gluten · o «comen de todo»" maxlength="400" onchange="actualizar(${r.id},{alergias:this.value.trim()||null})">
       ${r.llegada_at?`<div><strong>✅ Ha llegado</strong> (${new Date(r.llegada_at).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})})</div>`:''}
       ${r.notas_cliente?`<div><strong>Nota del cliente:</strong> ${esc(r.notas_cliente)}</div>`:''}
@@ -644,9 +643,14 @@ function bloqueCancelacion(r){
     h+=`<div class="gris">💶 Pagado ${euros(r.importe_pagado)}${r.pago_metodo?' ('+esc(r.pago_metodo)+')':''}${r.pagado_at?' el '+fechaHora(r.pagado_at):''}</div>`;
   if(r.estado==='cancelada'){
     h+=`<div class="gris">❌ Cancelada${r.cancelada_at?' el '+fechaHora(r.cancelada_at):''}</div>`;
+  }
+  const deMas=r.estado==='cancelada'?0:Math.max(Number(r.importe_pagado||0)-Number(r.precio_total||0),0);
+  if(r.estado==='cancelada' || Number(r.devolucion)>0 || deMas>0){
     if(Number(r.devolucion)>0 && !r.devuelto_at) h+=`<div class="devolver">↩️ Hay que devolver <b>${euros(r.devolucion)}</b>${(r.pagos||[]).some(p=>p.autorizacion)?' · en Canales Redsys busca el nº de pedido de arriba':''}
       <div class="acciones"><button class="fuerte" onclick="marcarDevuelto(${r.id})">Ya lo he devuelto</button><button onclick="cambiarDevolucion(${r.id})">Cambiar importe</button></div></div>`;
     else if(Number(r.devolucion)>0) h+=`<div class="pagado-ok">↩️ Devueltos ${euros(r.devolucion)} el ${fechaHora(r.devuelto_at)}</div>`;
+    else if(deMas>0) h+=`<div class="devolver">↩️ Pagó <b>${euros(deMas)}</b> de más
+      <div class="acciones"><button class="fuerte" onclick="devueltoDeMas(${r.id},${deMas})">Ya se lo he devuelto</button><button onclick="cambiarDevolucion(${r.id})">Apuntar otro importe</button></div></div>`;
     else if(r.importe_pagado>0) h+=`<div class="gris">Sin devolución (se queda el pago)</div> <button onclick="cambiarDevolucion(${r.id})">Apuntar una devolución</button>`;
   }
   return h;
@@ -667,10 +671,11 @@ async function cancelarReserva(id){
   if(d>0) alert(`Reserva cancelada. Te queda apuntado que hay que devolver ${euros(d)}.\n\nLo verás en Reservas → «Devoluciones pendientes» hasta que pulses «Ya lo he devuelto».`);
 }
 async function cambiarDevolucion(id){
-  const r=reservasCache[id]; const v=prompt('¿Cuánto hay que devolver? (0 = nada)', String(r.devolucion||r.importe_pagado||0).replace('.',','));
+  const r=reservasCache[id]; const v=prompt('¿Cuánto hay que devolver? (0 = nada)', String(r.devolucion||(r.estado!=='cancelada'&&r.importe_pagado>r.precio_total?r.importe_pagado-r.precio_total:r.importe_pagado)||0).replace('.',','));
   if(v===null) return; const d=Math.max(Number(String(v).replace(',','.'))||0,0);
   actualizar(id,{devolucion:d||null,devuelto_at:null});
 }
+function devueltoDeMas(id,imp){ if(confirm('¿Confirmas que ya le has devuelto '+euros(imp)+'?')) actualizar(id,{devolucion:imp,devuelto_at:new Date().toISOString()}); }
 function marcarDevuelto(id){ if(confirm('¿Confirmas que ya has hecho la devolución?')) actualizar(id,{devuelto_at:new Date().toISOString()}); }
 async function avisarDevoluciones(){
   try{ const l=await api('/rest/v1/reservas?select=id,tipo,estado,precio_total,importe_pagado,retener_hasta&fecha=gte.'+hoyISO()+'&estado=in.(solicitada,confirmada)&pagado=eq.false&precio_total=gt.0');
