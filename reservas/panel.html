@@ -493,7 +493,7 @@ function plantillaGracias(r){
 
 Thank you so much for coming to Bodegas Torres Filoso 🍷 We loved sharing our winery, our stories, our wines and, best of all, such a good time with you ❤️
 
-${amigo?'🍇 You are now Friends of the Winery: you are in our big annual giveaway, and very soon you will receive the invitation to our wine club, with points, exclusive tastings and wines that are never sold in shops.':'🎁 You can join our big annual giveaway here, it only takes a minute:\n👉 '+SORTEO}
+${amigo?'🍇 You are now Friends of the Winery: you are in our big annual giveaway, and very soon you will receive the invitation to our wine club, with points, exclusive tastings and wines that are never sold in shops. If the rest of your group would like to join the giveaway, here is the form:\n👉 '+SORTEO:'🎁 You can join our big annual giveaway here, it only takes a minute:\n👉 '+SORTEO}
 
 ⭐ If you feel like telling others about the experience, a Google review helps us a lot:
 👉 ${RESENA}
@@ -508,7 +508,7 @@ This is your home whenever you want. A big hug!`};
 
 Muchísimas gracias por venir a Bodegas Torres Filoso 🍷 Nos encantó compartir nuestra bodega, historias, vinos y lo mejor, tan buen rato con vosotr@s ❤️
 
-${amigo?'🍇 Ya sois Amigos de la Bodega: estáis dentro de nuestro Gran Sorteo anual y muy pronto os llegará la invitación a nuestro club de vino, con puntos, catas exclusivas y vinos que no salen a la venta.':'🎁 Por haber venido, ya podéis participar en nuestro Gran Sorteo anual. Solo hay que rellenar este formulario, es un minutito:\n👉 '+SORTEO}
+${amigo?'🍇 Ya sois Amigos de la Bodega: estáis dentro de nuestro Gran Sorteo anual y muy pronto os llegará la invitación a nuestro club de vino, con puntos, catas exclusivas y vinos que no salen a la venta. Si el resto del grupo quiere participar en el sorteo, este es el formulario:\n👉 '+SORTEO:'🎁 Por haber venido, ya podéis participar en nuestro Gran Sorteo anual. Solo hay que rellenar este formulario, es un minutito:\n👉 '+SORTEO}
 
 ⭐ Y si os apetece contarle a más gente cómo fue la experiencia, vuestra opinión en Google nos ayuda muchísimo a que más personas nos descubran:
 👉 ${RESENA}
@@ -526,7 +526,15 @@ function enlaces(r,tipo){
   const wa=telWA(r.clientes.telefono); const etiqueta=tipo==='conf'?'Confirmación':'Gracias';
   const marca=tipo==='conf'?'':` onclick="marcarGracias(${r.id})"`;
   const hecho=tipo!=='conf'&&r.gracias_enviada_at?`<span class="pagado-ok" style="display:inline-block;padding:4px 8px">✓ Gracias enviado el ${new Date(r.gracias_enviada_at).toLocaleDateString('es-ES',{day:'numeric',month:'short'})}</span>`:'';
-  return hecho+`<a href="${mail}"${marca}>✉ ${etiqueta}</a>`+(wa?`<a target="_blank"${marca} href="https://wa.me/${wa}?text=${encodeURIComponent(p.texto)}">WhatsApp ${etiqueta}</a>`:'');
+  const correo=tipo==='conf'?`<a href="${mail}">✉ ${etiqueta}</a>`:(r.estado!=='cancelada'&&r.fecha<=hoyISO()&&!r.clientes.email.endsWith('.local')?`<button onclick="enviarGracias(${r.id})">✉ ${r.gracias_enviada_at?'Reenviar':'Enviar'} gracias por correo</button>`:'');
+  return hecho+correo+(wa?`<a target="_blank"${marca} href="https://wa.me/${wa}?text=${encodeURIComponent(p.texto)}">WhatsApp ${etiqueta}</a>`:'');
+}
+async function enviarGracias(id){
+  const r=reservasCache[id]; if(!r) return;
+  if(!confirm('¿Enviar ahora el correo de agradecimiento a '+r.clientes.nombre+' ('+r.clientes.email+')?')) return;
+  const e=await enviarCorreo({reserva_id:id,tipo:'gracias'});
+  alert(e.ok?'Gracias enviado a '+e.para:'No se ha podido enviar: '+textoErrorCorreo(e));
+  if(e.ok) cargarReservas();
 }
 function marcarGracias(id){
   const r=reservasCache[id]; if(r) r.gracias_enviada_at=new Date().toISOString();

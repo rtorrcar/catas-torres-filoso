@@ -18,6 +18,8 @@ const LOGO = 'https://reservas.torresfiloso.com/reservas/icono-192.png';
 const PAGAR = 'https://reservas.torresfiloso.com/reservas/pagar.html';
 const MI_RESERVA = 'https://reservas.torresfiloso.com/reservas/mi-reserva.html';
 const GUIA = 'https://reservas.torresfiloso.com/guia/';
+const RESENA = 'https://g.page/r/CUksIh43PmKjEBE/review';
+const SORTEO = 'https://docs.google.com/forms/d/1gGKbBQAye5RQemRHjgp6YziSsgMUHCy75gT4Tc4vuxg/viewform';
 const POLITICA_ES = 'Puedes cancelar o cambiar la fecha sin coste hasta 48 horas antes de la visita. Después de ese plazo, o si no te presentas, se cobra la visita completa.';
 const POLITICA_EN = 'You can cancel or change the date free of charge up to 48 hours before the visit. After that, or if you do not show up, the full visit is charged.';
 const durTexto = (m: number, en: boolean) => { const h = Math.floor(m / 60), mm = m % 60;
@@ -70,12 +72,60 @@ function plantilla(parrafos: string[], resumen: [string, string][], en: boolean)
     </div>
   </div></body></html>`;
 }
+// Agradecimiento después de la visita: sobrio, con logo, sorteo, reseña y petición de reenviarlo al grupo
+function correoGracias(r: any) {
+  const en = r.idioma === 'en';
+  const nombre = esc(nombreCorto(r.clientes?.nombre));
+  const amigo = !!r.clientes?.acepta_comunicaciones;
+  const bloque = (titulo: string, texto: string, href: string, txt: string, lleno: boolean) => `
+      <div style="border-top:1px solid #e5dccd;padding:24px 0 26px;text-align:center">
+        <p style="margin:0 0 8px;font-size:23px;line-height:1.3;font-style:italic;color:#1c1a17">${titulo}</p>
+        <p style="margin:0 0 18px;font-size:18px;line-height:1.6">${texto}</p>
+        <a href="${href}" style="display:inline-block;background:${lleno ? '#1c1a17' : '#ffffff'};color:${lleno ? '#ffffff' : '#1c1a17'};border:2px solid #1c1a17;text-decoration:none;font-family:Arial,sans-serif;font-weight:700;font-size:17px;padding:14px 28px">${txt}</a>
+      </div>`;
+  const resena = en
+    ? bloque('Tell us how it was', 'Your review on Google helps other people discover a small family winery like ours.', RESENA, 'Write a review', true)
+    : bloque('Cuéntanos cómo fue', 'Tu opinión en Google ayuda a que más gente descubra una bodega pequeña y familiar como la nuestra.', RESENA, 'Escribir una reseña', true);
+  const sorteo = en
+    ? bloque('Our big annual giveaway', amigo
+        ? 'You are already in, as a Friend of the Winery. If the people who came with you would like to take part too, this is their form.'
+        : 'Having visited us, you can take part in our annual giveaway. It only takes a minute to fill in the form.', SORTEO, amigo ? 'Form for your group' : 'Join the giveaway', false)
+    : bloque('Nuestro Gran Sorteo anual', amigo
+        ? 'Tú ya estás dentro, por ser Amigo de la Bodega. Si quienes vinieron contigo también quieren participar, este es su formulario.'
+        : 'Por haber venido a vernos, ya puedes participar en nuestro sorteo anual. Solo hay que rellenar un formulario, se tarda un minuto.', SORTEO, amigo ? 'Formulario para tu grupo' : 'Participar en el sorteo', false);
+  const html = `<!DOCTYPE html><html lang="${en ? 'en' : 'es'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0;background:#f6f1e8;font-family:Georgia,'Times New Roman',serif;color:#1c1a17">
+  <div style="max-width:600px;margin:0 auto;padding:28px 16px">
+    <div style="background:#ffffff;padding:26px 26px 28px;font-size:18px;line-height:1.65">
+      <div style="text-align:center;margin-bottom:18px"><img src="${LOGO}" width="130" height="130" alt="Bodegas Torres Filoso"></div>
+      <h1 style="margin:0 0 20px;font-size:31px;line-height:1.25;font-weight:400;font-style:italic;text-align:center">${en ? 'Thank you for coming' : 'Gracias por venir'}</h1>
+      <p style="margin:0 0 16px">${en ? `Hi ${nombre},` : `Hola, ${nombre}:`}</p>
+      <p style="margin:0 0 16px">${en
+        ? 'Thank you so much for visiting Bodegas Torres Filoso. We loved sharing our winery, our stories and our wines with you and, best of all, such a good time.'
+        : 'Muchísimas gracias por venir a Bodegas Torres Filoso. Nos encantó compartir contigo nuestra bodega, nuestras historias y nuestros vinos y, lo mejor de todo, un rato tan bueno.'}</p>
+      <p style="margin:0 0 28px">${en
+        ? 'Which wine stayed with you? Reply to this email and tell us, we would love to know.'
+        : '¿Qué vino se te quedó en la memoria? Responde a este correo y cuéntanoslo, nos encantará saberlo.'}</p>
+      ${resena}
+      ${sorteo}
+      <div style="border-top:1px solid #e5dccd;padding-top:24px">
+        <p style="margin:0 0 16px">${en
+          ? '<strong>Did you come with more people?</strong> Forward them this email, so they can also leave their review and join the giveaway.'
+          : '<strong>¿Viniste con más gente?</strong> Reenvíales este correo, para que también puedan dejar su opinión y apuntarse al sorteo.'}</p>
+        <p style="margin:0 0 20px">${en ? 'This is your home whenever you want to come back.' : 'Aquí tienes tu casa siempre que quieras volver.'}</p>
+        <p style="margin:0">${en ? 'A big hug,' : 'Un abrazo fuerte,'}<br><strong>Rocío</strong></p>
+      </div>
+    </div>
+    <p style="margin:20px 0 0;text-align:center;font-size:15px;line-height:1.6;color:#5a534b">Bodegas Torres Filoso · C/ Nueva, 9 · Villarrobledo<br>967 14 44 26 · 686 93 07 60 · <a href="https://torresfiloso.com" style="color:#5a534b">torresfiloso.com</a></p>
+  </div></body></html>`;
+  return { asunto: en ? 'Thank you for visiting Bodegas Torres Filoso' : 'Gracias por venir a Bodegas Torres Filoso', html };
+}
 function aTexto(html: string) {
   return html.replace(/<br>/g, '\n').replace(/<\/p>|<\/tr>/g, '\n').replace(/<\/td>/g, '  ').replace(/<a [^>]*href="([^"]+)"[^>]*>([^<]*)<\/a>/g, '$2 ($1)')
     .replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/\n{3,}/g, '\n\n').trim();
 }
 
 function componer(tipo: string, r: any, extra: any = {}) {
+  if (tipo === 'gracias') return correoGracias(r);
   const en = r.idioma === 'en';
   const c = r.clientes || {};
   const nombre = esc(nombreCorto(c.nombre));
@@ -320,10 +370,10 @@ Deno.serve(async (req) => {
       await sb.from('correos_log').insert({ reserva_id: r.id, tipo, para: destinos.join(', '), ok: true });
       return responder({ ok: true, para: destinos.join(', ') });
     }
-    if (!['recibida', 'confirmacion', 'cambio', 'aceptada', 'alternativa'].includes(tipo)) return responder({ error: 'tipo_no_valido' }, 400);
+    if (!['recibida', 'confirmacion', 'cambio', 'aceptada', 'alternativa', 'gracias'].includes(tipo)) return responder({ error: 'tipo_no_valido' }, 400);
     // Las confirmaciones y aceptaciones las pide una administradora desde el panel
     // (o el sistema, con su token, cuando se paga una visita privada ya aceptada)
-    if (tipo === 'alternativa' && !admin) return responder({ error: 'no_autorizado' }, 401);
+    if (['alternativa', 'gracias'].includes(tipo) && !admin) return responder({ error: 'no_autorizado' }, 401);
     if (['confirmacion', 'aceptada'].includes(tipo) && !admin && !tokenOk) return responder({ error: 'no_autorizado' }, 401);
 
     let q = sb.from('reservas').select('*, clientes(nombre,email,acepta_comunicaciones), sesiones(titulo_evento,duracion_min,minimo_personas)');
@@ -331,6 +381,7 @@ Deno.serve(async (req) => {
     const { data: r } = await q.single();
     if (!r) return responder({ error: 'no_existe' }, 404);
     if (tipo === 'recibida' && (r.origen !== 'web' || r.recibida_enviada_at)) return responder({ ok: true, omitido: true });
+    if (tipo === 'gracias' && (r.estado === 'cancelada' || r.fecha > new Date().toISOString().slice(0, 10))) return responder({ error: 'la visita todavía no se ha hecho o está cancelada' }, 400);
     const para = r.clientes?.email;
     if (!para || para.endsWith('.local')) return responder({ error: 'sin_correo' }, 400);
 
@@ -338,7 +389,7 @@ Deno.serve(async (req) => {
       antes_hora: /^\d{2}:\d{2}$/.test(String(body.antes_hora || '')) ? body.antes_hora : null,
       motivo: String(body.motivo || '').trim().slice(0, 300), sabados: !!body.sabados });
     await transporte.sendMail({ from: `"Bodegas Torres Filoso" <${REMITE}>`, to: para, replyTo: RESPONDER_A, subject: m.asunto, html: m.html, text: aTexto(m.html) });
-    const marca: Record<string, string> = { recibida: 'recibida_enviada_at', confirmacion: 'confirmacion_enviada_at', aceptada: 'aceptada_enviada_at', alternativa: 'propuesta_enviada_at' };
+    const marca: Record<string, string> = { recibida: 'recibida_enviada_at', confirmacion: 'confirmacion_enviada_at', aceptada: 'aceptada_enviada_at', alternativa: 'propuesta_enviada_at', gracias: 'gracias_enviada_at' };
     if (marca[tipo]) await sb.from('reservas').update({ [marca[tipo]]: new Date().toISOString() }).eq('id', r.id);
     await sb.from('correos_log').insert({ reserva_id: r.id, tipo, para, ok: true });
     return responder({ ok: true, para });
