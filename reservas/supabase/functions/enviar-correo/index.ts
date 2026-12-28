@@ -81,7 +81,7 @@ function correoGracias(r: any) {
     : 'Os paso el enlace para contar cómo fue la visita a Bodegas Torres Filoso y participar en su sorteo: ') + pagina;
   const bloque = (titulo: string, texto: string, href: string, txt: string, lleno: boolean) => `
       <div style="border-top:1px solid #e5dccd;padding:24px 0 26px;text-align:center">
-        <p style="margin:0 0 8px;font-size:23px;line-height:1.3;font-style:italic;color:#1c1a17">${titulo}</p>
+        <p style="margin:0 0 8px;font-size:23px;line-height:1.3;font-style:italic;font-weight:700;color:#1c1a17">${titulo}</p>
         <p style="margin:0 0 18px;font-size:18px;line-height:1.6">${texto}</p>
         <a href="${href}" style="display:inline-block;background:${lleno ? '#1c1a17' : '#ffffff'};color:${lleno ? '#ffffff' : '#1c1a17'};border:2px solid #1c1a17;text-decoration:none;font-family:Arial,sans-serif;font-weight:700;font-size:17px;padding:14px 28px">${txt}</a>
       </div>`;
@@ -99,7 +99,7 @@ function correoGracias(r: any) {
   <div style="max-width:600px;margin:0 auto;padding:28px 16px">
     <div style="background:#ffffff;padding:26px 26px 28px;font-size:18px;line-height:1.65">
       <div style="text-align:center;margin-bottom:18px"><img src="${LOGO}" width="130" height="130" alt="Bodegas Torres Filoso"></div>
-      <h1 style="margin:0 0 20px;font-size:31px;line-height:1.25;font-weight:400;font-style:italic;text-align:center">${en ? 'Thank you for coming' : 'Gracias por venir'}</h1>
+      <h1 style="margin:0 0 20px;font-size:31px;line-height:1.25;font-weight:700;font-style:italic;text-align:center">${en ? 'Thank you for coming' : 'Gracias por venir'}</h1>
       <p style="margin:0 0 16px">${en ? `Hi ${nombre},` : `Hola, ${nombre}:`}</p>
       <p style="margin:0 0 26px">${en
         ? 'Thank you so much for visiting Bodegas Torres Filoso. We loved sharing our winery, our stories and our wines with you and, best of all, such a good time.'
@@ -109,7 +109,7 @@ function correoGracias(r: any) {
       ${compartir}
       <div style="border-top:1px solid #e5dccd;padding-top:24px">
         <p style="margin:0 0 20px">${en ? 'This is your home whenever you want to come back.' : 'Aquí tienes tu casa siempre que quieras volver.'}</p>
-        <p style="margin:0">${en ? 'A big hug,' : 'Un abrazo fuerte,'}<br><strong>Rocío</strong></p>
+        <p style="margin:0">${en ? 'A big hug,' : 'Un abrazo fuerte,'}<br><strong>${en ? 'The Torres Filoso family' : 'La familia Torres Filoso'}</strong></p>
       </div>
     </div>
     <p style="margin:20px 0 0;text-align:center;font-size:15px;line-height:1.6;color:#5a534b">Bodegas Torres Filoso · C/ Nueva, 9 · Villarrobledo<br>967 14 44 26 · 686 93 07 60 · <a href="https://torresfiloso.com" style="color:#5a534b">torresfiloso.com</a></p>
