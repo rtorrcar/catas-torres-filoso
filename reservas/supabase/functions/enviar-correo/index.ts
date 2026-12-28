@@ -376,8 +376,8 @@ Deno.serve(async (req) => {
     if (!['recibida', 'confirmacion', 'cambio', 'aceptada', 'alternativa', 'gracias'].includes(tipo)) return responder({ error: 'tipo_no_valido' }, 400);
     // Las confirmaciones y aceptaciones las pide una administradora desde el panel
     // (o el sistema, con su token, cuando se paga una visita privada ya aceptada)
-    if (['alternativa', 'gracias'].includes(tipo) && !admin) return responder({ error: 'no_autorizado' }, 401);
-    if (['confirmacion', 'aceptada'].includes(tipo) && !admin && !tokenOk) return responder({ error: 'no_autorizado' }, 401);
+    if (tipo === 'alternativa' && !admin) return responder({ error: 'no_autorizado' }, 401);
+    if (['confirmacion', 'aceptada', 'gracias'].includes(tipo) && !admin && !tokenOk) return responder({ error: 'no_autorizado' }, 401);
 
     let q = sb.from('reservas').select('*, clientes(nombre,email,acepta_comunicaciones), sesiones(titulo_evento,duracion_min,minimo_personas)');
     q = body.reserva_id ? q.eq('id', body.reserva_id) : q.eq('codigo', String(body.codigo || ''));
