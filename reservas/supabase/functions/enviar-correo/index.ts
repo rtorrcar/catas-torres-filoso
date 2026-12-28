@@ -52,7 +52,13 @@ async function esAdmin(req: Request) {
   return !!a;
 }
 const esc = (s: unknown) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const nombreCorto = (n: string) => (n || '').trim().split(/\s+/)[0] || '';
+const nombreCorto = (n: string) => {
+  const p = String(n || '').trim().split(/\s+/).filter(Boolean);
+  if (!p.length) return '';
+  const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+  // «Mª José», «M.ª Ángeles»: con «Mª» solo queda raro, se coge también el segundo nombre
+  return /^m(\.?ª|a?\.)$/i.test(p[0]) && p[1] ? 'Mª ' + cap(p[1]) : cap(p[0]);
+};
 const fechaLarga = (iso: string, en: boolean) =>
   new Date(iso + 'T12:00:00Z').toLocaleDateString(en ? 'en-GB' : 'es-ES', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
 const eur = (v: number) => Number(v).toLocaleString('es-ES', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' €';

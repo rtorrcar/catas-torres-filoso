@@ -363,7 +363,13 @@ const hoyISO=()=>{ const d=new Date(); return d.getFullYear()+'-'+String(d.getMo
 const fechaLarga=(iso,l='es')=>new Date(iso+'T12:00:00').toLocaleDateString(l==='en'?'en-GB':'es-ES',{weekday:'long',day:'numeric',month:'long'});
 const expNombre=id=>(experiencias.find(e=>e.id===id)||{}).nombre_es||'';
 const esc=s=>(s??'').toString().replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const nombreCorto=n=>(n||'').split(' ')[0];
+function nombreCorto(n){
+  const p = String(n || '').trim().split(/\s+/).filter(Boolean);
+  if (!p.length) return '';
+  const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+  // «Mª José», «M.ª Ángeles»: con «Mª» solo queda raro, se coge también el segundo nombre
+  return /^m(\.?ª|a?\.)$/i.test(p[0]) && p[1] ? 'Mª ' + cap(p[1]) : cap(p[0]);
+}
 
 // ---------- Plantillas de mensajes ----------
 function duracionTexto(r,l){ const m=(experiencias.find(e=>e.id===r.experiencia_id)||{}).duracion_min||120; const h=m/60;
