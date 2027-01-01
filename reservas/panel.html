@@ -225,7 +225,7 @@
     </section>
 
     <section id="v-clientes" class="oculto">
-      <div class="acciones"><button class="fuerte grande" onclick="irA('entradas')">🎁 Entradas regalo</button><button class="fuerte grande" onclick="irA('cupones')">🏷️ Cupones descuento</button><button class="grande" onclick="$('cajaNuevoCliente').classList.toggle('oculto')">+ Añadir cliente</button><button class="fuerte grande" onclick="$('cajaEnlaces').classList.toggle('oculto')">🔗 Enlaces para compartir</button></div>
+      <div class="acciones"><button class="fuerte grande" onclick="irA('entradas')">🎁 Entradas regalo</button><button class="fuerte grande" onclick="irA('cupones')">🏷️ Cupones descuento</button><button class="grande" onclick="$('cajaNuevoCliente').classList.toggle('oculto')">+ Añadir cliente</button><button class="fuerte grande" onclick="$('cajaEnlaces').classList.toggle('oculto')">🔗 Enlaces para compartir</button><button class="grande" id="btnCopia" onclick="descargarCopia()">💾 Descargar copia</button></div>
       <div class="tarjeta oculto" id="cajaEnlaces">
         <strong>Enlaces para compartir</strong>
         <div id="listaEnlaces"></div>
@@ -980,6 +980,18 @@ $('eGuardar').onclick=async()=>{
   }catch(e){ $('eMsg').innerHTML='<span class="error">'+(/duplicate|unique/i.test(e.message)?'Ese correo ya es de otro cliente':esc(e.message))+'</span>'; }
   finally{ $('eGuardar').disabled=false; }
 };
+
+// ---------- Copia de seguridad ----------
+async function descargarCopia(){
+  const b=$('btnCopia'); b.disabled=true; b.textContent='Preparando copia...';
+  try{
+    const d=await api('/rest/v1/rpc/descargar_copia',{method:'POST',body:'{}'});
+    const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));
+    a.download='copia-reservas-'+new Date().toLocaleDateString('sv-SE')+'.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+    alert('Copia descargada. Lleva datos de clientes: guárdala en un sitio privado.');
+  }catch(e){ alert('No se pudo descargar la copia: '+e.message); }
+  finally{ b.disabled=false; b.textContent='💾 Descargar copia'; }
+}
 
 // ---------- Enlaces para compartir ----------
 const ENLACES=[
