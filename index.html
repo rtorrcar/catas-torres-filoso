@@ -72,8 +72,13 @@ if (location.hostname === 'reservas.torresfiloso.com' && (location.pathname === 
   .toggle-grupo{ display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap; }
   .toggle-grupo button{ flex:1; min-width:100px; padding:12px 8px; border-radius:12px; border:2px solid var(--acento); background:#fff; color:var(--texto); font-size:15px; font-weight:600; }
   .toggle-grupo button.activo{ background:var(--acento); color:#fff; }
-  .queso-precio{ display:flex; align-items:center; gap:6px; margin-top:4px; }
-  .queso-precio input{ width:80px; padding:8px; border-radius:8px; border:2px solid #ddd6cf; font-size:16px; }
+  .stepper .btn-cuna{ width:auto; height:46px; border-radius:0; padding:0 16px; font-size:17px; background:var(--acento); color:#fff; }
+  .fila-cuna{ display:flex; align-items:center; gap:10px; margin-top:10px; font-weight:700; }
+  .fila-cuna span:first-child{ flex:1; }
+  .precio-cuna{ width:100px; padding:10px; border-radius:0; border:2px solid var(--acento); font-size:20px; font-weight:700; text-align:right; background:#fff; color:var(--texto); }
+  .precio-cuna.falta{ border-color:#b33; background:#fdf0ee; }
+  .stepper .fila-cuna button{ border-radius:0; border-color:#b33; color:#b33; font-size:18px; }
+  .falta-queso{ color:#a11; font-weight:800; font-size:16px; margin-top:8px; }
   .ticket-linea{ display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px dashed #ddd6cf; font-size:16px; }
   .ticket-linea.total{ font-size:26px; font-weight:800; border:none; padding-top:14px; }
   .ticket-linea .desc{ color:var(--acento); font-size:13px; display:block; }
@@ -198,12 +203,14 @@ const GRUPOS_CAJA = {
   APT:    {caja4:87,  caja6:130, nombre:'Ad Pater Tinto'},
 };
 const OTROS = [
+  {id:'vinagre', nombre:'Vinagre',         pvp:5.00,  cata:5.00,  sinDto:true},
+  {id:'azafran', nombre:'Azafrán 1 g',     pvp:15.00, cata:15.00, sinDto:true},
   {id:'jabon',  nombre:'Jabón',            pvp:8.90,  cata:8.90},
   {id:'jabon2', nombre:'Jabón pack de 2',  pvp:17.50, cata:17.50},
 ];
 const QUESOS = [
-  {id:'q_semi',   nombre:'Queso semicurado', precioDefecto:7.50},
-  {id:'q_romero', nombre:'Queso al romero',  precioDefecto:7.50},
+  {id:'q_semi',   nombre:'Queso semicurado'},
+  {id:'q_romero', nombre:'Queso al romero'},
 ];
 const TODOS_PRODUCTOS = PRODUCTOS_VINO.concat(OTROS);
 
@@ -264,13 +271,12 @@ function calcDescuentoDesdeFinal(pvp, precioFinal, esConIva){
 function estadoVacio(){
   const cantidades = {};
   TODOS_PRODUCTOS.forEach(p=>cantidades[p.id]=0);
-  QUESOS.forEach(q=>cantidades[q.id]=0);
-  const quesoPrecios = {};
-  QUESOS.forEach(q=>quesoPrecios[q.id]=q.precioDefecto);
+  const cunas = {}; // cada cuña lleva su propio precio; 0 = todavía sin precio
+  QUESOS.forEach(q=>cunas[q.id]=[]);
   return {
     nombre:'',
     cantidades,
-    quesoPrecios,
+    cunas,
     numCatas:0,
     precioCata:24.00,
     estadoCata:'yapagada',
@@ -325,10 +331,11 @@ function construirItems(){
     }
   });
   QUESOS.forEach(q=>{
-    const n = estado.cantidades[q.id]||0;
-    if(n>0){
-      items.push({ id:q.id, nombre:q.nombre, cantidad:n, tipo:'queso', precioUnidad: estado.quesoPrecios[q.id]||q.precioDefecto });
-    }
+    estado.cunas[q.id].forEach(pr=>{
+      const it = { id:q.id, nombre:q.nombre, cantidad:1, tipo:'queso', precioUnidad: pr };
+      if(!pr) it.sinPrecio = true;
+      items.push(it);
+    });
   });
   return items;
 }
@@ -377,13 +384,14 @@ function calcularTotales(){
   }
 
   const lineasOtros = [];
-  let subtotalOtros = 0;
+  let subtotalOtros = 0, subtotalSinDto = 0;
   OTROS.forEach(p=>{
     const n = estado.cantidades[p.id]||0;
     if(n>0){
       const precio = (modo==='sindescuento') ? p.pvp : p.cata;
       const coste = n*precio;
       subtotalOtros += coste;
+      if(p.sinDto) subtotalSinDto += coste;
       lineasOtros.push({ nombre:p.nombre, cantidad:n, coste });
     }
   });
@@ -391,13 +399,10 @@ function calcularTotales(){
   const lineasQueso = [];
   let subtotalQueso = 0;
   QUESOS.forEach(q=>{
-    const n = estado.cantidades[q.id]||0;
-    if(n>0){
-      const precioUnidad = estado.quesoPrecios[q.id] || q.precioDefecto;
-      const coste = n*precioUnidad;
-      subtotalQueso += coste;
-      lineasQueso.push({ nombre:q.nombre, cantidad:n, coste, precioUnidad });
-    }
+    estado.cunas[q.id].forEach((pr,i)=>{
+      subtotalQueso += pr;
+      lineasQueso.push({ id:q.id, i, nombre:q.nombre, cantidad:1, coste:pr });
+    });
   });
 
   const subtotalProductos = subtotalVinos + subtotalOtros + subtotalQueso;
@@ -409,7 +414,7 @@ function calcularTotales(){
 
   let descuentoExtra = 0;
   if(modo==='extra'){
-    const base = subtotalProductos + subtotalCatas;
+    const base = subtotalProductos + subtotalCatas - subtotalSinDto; // vinagre y azafrán nunca llevan descuento
     descuentoExtra = estado.extraTipo==='%' ? base*(estado.extraValor/100) : estado.extraValor;
     descuentoExtra = clamp0(Math.min(descuentoExtra, base));
   }
@@ -430,6 +435,13 @@ function calcularTotales(){
     subtotalCatas, descuentoExtra, envioCoste, envioGratis, total
   };
 }
+
+/* ==================== CUÑAS DE QUESO ==================== */
+function leerPrecio(txt){ const n = parseFloat(String(txt||'').trim().replace(/[€\s]/g,'').replace(',','.')); return n>0 ? Math.round(n*100)/100 : 0; }
+function precioTexto(n){ return n ? n.toFixed(2).replace('.',',') : ''; }
+function cunasSinPrecio(){ return QUESOS.reduce((s,q)=>s+estado.cunas[q.id].filter(pr=>!pr).length,0); }
+function inputCuna(id,i){ const pr=estado.cunas[id][i]; return `<input type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" class="precio-cuna ${pr?'':'falta'}" id="cuna-${id}-${i}" value="${precioTexto(pr)}" placeholder="0,00" aria-label="Precio de la cuña ${i+1}" data-cuna="${id}" data-i="${i}">`; }
+function faltaPrecioEn(v){ try{ const it = typeof v.items==='string' ? JSON.parse(v.items) : (v.items||[]); return it.some(x=>x.sinPrecio); }catch(e){ return false; } }
 
 /* ==================== NAVEGACION / RENDER ==================== */
 const app = document.getElementById('app');
@@ -507,20 +519,12 @@ function renderRevision(){
 
   const filasQueso = QUESOS.map(q=>`
     <div class="stepper" style="flex-direction:column; align-items:stretch;">
-      <div style="display:flex; align-items:center; justify-content:space-between;">
-        <div class="nombre-prod">${q.nombre}</div>
-        <div class="controles">
-          <button data-action="qty-dec" data-id="${q.id}">−</button>
-          <div class="cantidad" id="cant-${q.id}">${estado.cantidades[q.id]}</div>
-          <button data-action="qty-inc" data-id="${q.id}">+</button>
-        </div>
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+        <div class="nombre-prod">${q.nombre}<span class="precio-prod">Cada cuña con su precio</span></div>
+        <button class="btn-cuna" data-action="cuna-mas" data-id="${q.id}">+ Cuña</button>
       </div>
-      ${estado.cantidades[q.id]>0 ? `
-      <div class="queso-precio">
-        <span>Precio por unidad:</span>
-        <input type="number" step="0.10" value="${estado.quesoPrecios[q.id]}" data-action="queso-precio" data-id="${q.id}">
-        <span>€</span>
-      </div>` : ''}
+      ${estado.cunas[q.id].map((pr,i)=>`
+      <div class="fila-cuna"><span>Cuña ${i+1}</span>${inputCuna(q.id,i)}<span>€</span><button data-action="cuna-menos" data-id="${q.id}" data-i="${i}" aria-label="Quitar cuña">✕</button></div>`).join('')}
     </div>
   `).join('');
 
@@ -543,9 +547,10 @@ function renderRevision(){
     <div class="card">
       <div class="seccion-titulo">Vinos</div>
       ${filasVino}
+      <div class="seccion-titulo">Queso</div>
+      ${filasQueso}
       <div class="seccion-titulo">Otros</div>
       ${filasOtros}
-      ${filasQueso}
     </div>
 
     <div class="card">
@@ -583,7 +588,8 @@ function renderRevision(){
           <button class="${estado.extraTipo==='%'?'activo':''}" data-action="extra-tipo" data-valor="%">%</button>
           <button class="${estado.extraTipo==='€'?'activo':''}" data-action="extra-tipo" data-valor="€">€</button>
         </div>
-      </div>` : ''}
+      </div>
+      <div class="aviso" style="font-weight:700;">El vinagre y el azafrán no llevan descuento.</div>` : ''}
     </div>
 
     <div class="card">
@@ -619,7 +625,7 @@ function renderCobro(){
     lineasHtml.push(`<div class="ticket-linea"><span>${l.nombre} (${l.cantidad})</span><span>${euros(l.coste)}</span></div>`);
   });
   t.lineasQueso.forEach(l=>{
-    lineasHtml.push(`<div class="ticket-linea"><span>${l.nombre} (${l.cantidad} x ${euros(l.precioUnidad)})</span><span>${euros(l.coste)}</span></div>`);
+    lineasHtml.push(`<div class="ticket-linea" style="align-items:center;"><span>${l.nombre}<span class="desc">cuña ${l.i+1}</span></span><span style="display:flex; align-items:center; gap:6px;">${inputCuna(l.id,l.i)} €</span></div>`);
   });
 
   app.innerHTML = `
@@ -635,11 +641,12 @@ function renderCobro(){
       <h3 style="margin-bottom:10px;">${escapeHtml(estado.nombre) || 'Sin nombre'}</h3>
       ${lineasHtml.join('') || '<div class="ticket-linea"><span>Sin productos</span><span>0,00 €</span></div>'}
       ${estado.numCatas>0 ? `<div class="ticket-linea"><span>Catas (${estado.numCatas})<span class="desc">${estado.estadoCata==='sinpagar'?'sin pagar':estado.estadoCata==='mediapagada'?'media pagada':'ya pagada'}</span></span><span>${euros(t.subtotalCatas)}</span></div>` : ''}
-      ${t.descuentoExtra>0 ? `<div class="ticket-linea"><span>Descuento extra</span><span>− ${euros(t.descuentoExtra)}</span></div>` : ''}
-      ${estado.envio ? `<div class="ticket-linea"><span>Envío a casa</span><span>${t.envioGratis ? 'Gratis' : euros(t.envioCoste)}</span></div>` : ''}
+      ${t.descuentoExtra>0 ? `<div class="ticket-linea"><span>Descuento extra</span><span id="cobro-dto">− ${euros(t.descuentoExtra)}</span></div>` : ''}
+      ${estado.envio ? `<div class="ticket-linea"><span>Envío a casa</span><span id="cobro-envio">${t.envioGratis ? 'Gratis' : euros(t.envioCoste)}</span></div>` : ''}
       ${estado.envio && estado.direccion ? `<div class="ticket-linea" style="display:block;"><span style="font-weight:600;">Dirección de envío</span><div style="white-space:pre-wrap; margin-top:4px;">${escapeHtml(estado.direccion)}</div></div>` : ''}
       ${estado.notas ? `<div class="ticket-linea" style="display:block;"><span style="font-weight:600;">Notas</span><div style="white-space:pre-wrap; margin-top:4px;">${escapeHtml(estado.notas)}</div></div>` : ''}
-      <div class="ticket-linea total"><span>TOTAL</span><span>${euros(t.total)}</span></div>
+      <div class="ticket-linea total"><span>TOTAL</span><span id="cobro-total">${euros(t.total)}</span></div>
+      <div class="falta-queso" id="cobro-falta" style="${cunasSinPrecio()?'':'display:none'}">Falta el precio de alguna cuña de queso</div>
     </div>
 
     <div class="btn-fila">
@@ -809,6 +816,7 @@ function pintarHistorial(ventas){
           ${v.direccion ? `<div class="fila2" style="white-space:pre-wrap;">&#128230; ${escapeHtml(v.direccion)}</div>` : ''}
           ${v.notas ? `<div class="fila2" style="white-space:pre-wrap;">&#128221; ${escapeHtml(v.notas)}</div>` : ''}
         </div>
+        ${faltaPrecioEn(v) ? '<div class="falta-queso">Falta el precio del queso</div>' : ''}
         ${esPendiente ? `<div class="cobrar-ahora">
           <button data-action="marcar-cobrada" data-id="${v.id}" data-forma="efectivo">Cobrar · Efectivo</button>
           <button data-action="marcar-cobrada" data-id="${v.id}" data-forma="tarjeta">Cobrar · Tarjeta</button>
@@ -825,7 +833,9 @@ function resumenVenta(v){
   let items = [];
   try{ items = typeof v.items==='string' ? JSON.parse(v.items) : (v.items||[]); }catch(e){ items = []; }
   if(items.length>0){
-    return items.map(it=>it.nombre+' x'+it.cantidad).join(', ');
+    const junto = {};
+    items.forEach(it=>{ junto[it.nombre] = (junto[it.nombre]||0) + Number(it.cantidad||0); });
+    return Object.keys(junto).map(n=>n+' x'+junto[n]).join(', ');
   }
   try{
     const prods = typeof v.productos==='string' ? JSON.parse(v.productos) : v.productos;
@@ -888,7 +898,7 @@ function renderDetalleVenta(){
 
   const lineasVino = vinos.map(it=>`<div class="item-grande">${it.cantidad} × ${escapeHtml(it.nombre)}</div>`).join('');
   const lineasOtros = otros.map(it=>`<div class="item-grande">${it.cantidad} × ${escapeHtml(it.nombre)}</div>`).join('');
-  const lineasQueso = quesos.map(it=>`<div class="item-grande">${it.cantidad} × ${escapeHtml(it.nombre)} <span style="font-size:14px; color:#7a7a79; font-weight:400;">(${euros(Number(it.precioUnidad||0))}/ud)</span></div>`).join('');
+  const lineasQueso = quesos.map(it=>`<div class="item-grande">${it.cantidad} × ${escapeHtml(it.nombre)} <span style="font-size:14px; color:#7a7a79; font-weight:400;">(${it.sinPrecio ? 'falta el precio' : euros(Number(it.precioUnidad||0))+(it.cantidad>1?'/ud':'')})</span></div>`).join('');
 
   const nc = Number(v.num_catas||0);
   const plural = nc===1 ? '' : 's';
@@ -907,7 +917,8 @@ function renderDetalleVenta(){
   if(v.descuento_aplicado==='sindescuento'){
     textoDescuento = 'Sin descuento (precio PVP)';
   } else if(v.descuento_aplicado==='extra'){
-    const base = Number(v.subtotal||0) + Number(v.subtotal_catas||0);
+    const fijos = OTROS.filter(p=>p.sinDto).map(p=>p.id);
+    const base = Number(v.subtotal||0) + Number(v.subtotal_catas||0) - items.filter(it=>fijos.includes(it.id)).reduce((x,it)=>x+it.cantidad*it.precioUnidad,0);
     let desc = v.extra_tipo==='€' ? Number(v.extra_valor||0) : base*(Number(v.extra_valor||0)/100);
     desc = clamp0(Math.min(desc, base));
     textoDescuento = `Descuento extra: ${v.extra_valor||0}${v.extra_tipo==='€'?' €':'%'} (− ${euros(desc)})`;
@@ -1488,7 +1499,8 @@ const ACCIONES = {
   },
   'qty-inc': (btn)=>{ const id=btn.dataset.id; estado.cantidades[id] = (estado.cantidades[id]||0)+1; render(); },
   'qty-dec': (btn)=>{ const id=btn.dataset.id; estado.cantidades[id] = Math.max(0,(estado.cantidades[id]||0)-1); render(); },
-  'queso-precio': (input)=>{ /* handled on input event, ver abajo */ },
+  'cuna-mas': (btn)=>{ const l=estado.cunas[btn.dataset.id]; l.push(0); render(); const i=document.getElementById('cuna-'+btn.dataset.id+'-'+(l.length-1)); if(i) i.focus(); },
+  'cuna-menos': (btn)=>{ estado.cunas[btn.dataset.id].splice(Number(btn.dataset.i),1); render(); },
   'catas-inc': ()=>{ estado.numCatas++; render(); },
   'catas-dec': ()=>{ estado.numCatas = Math.max(0, estado.numCatas-1); render(); },
   'estado-cata': (btn)=>{ estado.estadoCata = btn.dataset.valor; render(); },
@@ -1497,7 +1509,11 @@ const ACCIONES = {
   'toggle-envio': ()=>{ estado.envio = !estado.envio; render(); },
   'cobrar': async (btn)=>{ await cobrarVenta(btn.dataset.forma); },
   'borrar-venta': async (btn)=>{ await borrarVenta(btn.dataset.id); },
-  'marcar-cobrada': async (btn)=>{ await marcarCobrada(btn.dataset.id, btn.dataset.forma); },
+  'marcar-cobrada': async (btn)=>{
+    const v = buscarVenta(btn.dataset.id);
+    if(v && faltaPrecioEn(v)){ cargarVentaParaEditar(btn.dataset.id); ir('cobro'); const i=document.querySelector('.precio-cuna.falta'); if(i) i.focus(); return; }
+    await marcarCobrada(btn.dataset.id, btn.dataset.forma);
+  },
   'exportar-csv': ()=>{ exportarVentasCSV(); },
   'ver-detalle': (btn)=>{
     const id = btn.dataset.id;
@@ -1534,8 +1550,8 @@ function cargarVentaParaEditar(id){
   estado.nombre = v.nombre || '';
   items.forEach(it=>{
     if(Object.prototype.hasOwnProperty.call(estado.cantidades, it.id)) estado.cantidades[it.id] = Number(it.cantidad)||0;
-    if(it.tipo==='queso' && Object.prototype.hasOwnProperty.call(estado.quesoPrecios, it.id)){
-      estado.quesoPrecios[it.id] = Number(it.precioUnidad) || estado.quesoPrecios[it.id];
+    if(it.tipo==='queso' && estado.cunas[it.id]){
+      for(let k=0;k<(Number(it.cantidad)||0);k++) estado.cunas[it.id].push(Number(it.precioUnidad)||0);
     }
   });
   estado.numCatas = Number(v.num_catas)||0;
@@ -1568,8 +1584,14 @@ document.body.addEventListener('input', function(e){
   if(t.id==='input-direccion') estado.direccion = t.value;
   if(t.id==='input-precio-cata') estado.precioCata = parseFloat(t.value)||0;
   if(t.id==='input-extra-valor') estado.extraValor = parseFloat(t.value)||0;
-  if(t.dataset && t.dataset.action==='queso-precio'){
-    estado.quesoPrecios[t.dataset.id] = parseFloat(t.value)||0;
+  if(t.dataset && t.dataset.cuna){
+    const pr = leerPrecio(t.value);
+    estado.cunas[t.dataset.cuna][Number(t.dataset.i)] = pr;
+    t.classList.toggle('falta', !pr);
+    const pon=(id,txt)=>{ const el=document.getElementById(id); if(el) el.textContent=txt; };
+    const tt = calcularTotales();
+    pon('cobro-total', euros(tt.total)); pon('cobro-dto', '− '+euros(tt.descuentoExtra)); pon('cobro-envio', tt.envioGratis ? 'Gratis' : euros(tt.envioCoste));
+    const f=document.getElementById('cobro-falta'); if(f) f.style.display = cunasSinPrecio() ? '' : 'none';
   }
   if(t.id==='calc-pct'){ calc.pctTexto = t.value; actualizarResultadosCalc(); }
   if(t.id==='calc-copas'){ calc.copasTexto = t.value; actualizarResultadosCalc(); }
@@ -1628,7 +1650,7 @@ function archivoABase64(archivo){
 async function leerFichaConIA(base64, mediaType, apiKey){
   const prompt = 'Analiza esta foto de una ficha de pedido manuscrita de una bodega. '+
     'Devuelve SOLO un JSON valido con exactamente este formato, sin texto adicional ni explicaciones:\n'+
-    '{"nombre":"","arboles_blanco":0,"burbu":0,"ad_pater_blanco":0,"arboles_tinto":0,"juan_jose_roble":0,"juan_jose_tinaja":0,"ad_pater_tinto":0,"jabon":0,"jabon_pack2":0,"queso_semicurado":0,"queso_romero":0,"num_catas":0,"notas":"","email":""}\n'+
+    '{"nombre":"","arboles_blanco":0,"burbu":0,"ad_pater_blanco":0,"arboles_tinto":0,"juan_jose_roble":0,"juan_jose_tinaja":0,"ad_pater_tinto":0,"jabon":0,"jabon_pack2":0,"vinagre":0,"azafran":0,"queso_semicurado":0,"queso_romero":0,"num_catas":0,"notas":"","email":""}\n'+
     'Usa 0 para cantidades no legibles o vacias, y "" para textos vacios. Los numeros pueden estar escritos a mano, interpreta con cuidado.';
 
   const cuerpo = {
@@ -1677,8 +1699,10 @@ function aplicarDatosIA(d){
   estado.cantidades.apt = Number(d.ad_pater_tinto)||0;
   estado.cantidades.jabon = Number(d.jabon)||0;
   estado.cantidades.jabon2 = Number(d.jabon_pack2)||0;
-  estado.cantidades.q_semi = Number(d.queso_semicurado)||0;
-  estado.cantidades.q_romero = Number(d.queso_romero)||0;
+  estado.cantidades.vinagre = Number(d.vinagre)||0;
+  estado.cantidades.azafran = Number(d.azafran)||0;
+  estado.cunas.q_semi = Array(Number(d.queso_semicurado)||0).fill(0);
+  estado.cunas.q_romero = Array(Number(d.queso_romero)||0).fill(0);
   estado.numCatas = Number(d.num_catas)||0;
   estado.notas = d.notas || '';
   estado.email = d.email || '';
@@ -1726,7 +1750,19 @@ async function refrescarSesionPanel(){
 refrescarSesionPanel();
 setInterval(refrescarSesionPanel, 5*60*1000);
 
+let guardandoVenta = false;
 async function cobrarVenta(formaPago){
+  if(guardandoVenta) return; // evita cobrar dos veces por un doble toque
+  if(!construirItems().length && !estado.numCatas){ alert('El pedido está vacío. Añade algún producto antes de guardarlo.'); return; }
+  if(formaPago!=='pendiente' && cunasSinPrecio()){
+    alert('Falta el precio de una cuña de queso. Escríbelo y vuelve a cobrar.');
+    const i=document.querySelector('.precio-cuna.falta'); if(i) i.focus();
+    return;
+  }
+  guardandoVenta = true;
+  try{ await guardarCobro(formaPago); } finally { guardandoVenta = false; }
+}
+async function guardarCobro(formaPago){
   const t = calcularTotales();
   const productos = []
     .concat(t.lineasVino.map(l=>({nombre:l.nombre, cantidad:l.cantidad, precio:l.coste, desc:l.desc})))
